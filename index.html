@@ -8,7 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>My Planner</title>
-  <link id="manifestLink" rel="manifest">
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <meta name="mobile-web-app-capable" content="yes">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -532,7 +534,7 @@
     <section id="app" class="hide">
       <header class="topbar">
         <h1>My Planner</h1>
-        <span class="sync-pill" id="sync">Connecting…</span>
+        <div style="display:flex;align-items:center;gap:8px"><button type="button" id="installAppBtn" class="primary hide" style="padding:6px 10px;font-size:12px">Install app</button><span class="sync-pill" id="sync">Connecting…</span></div>
       </header>
 
       <!-- Notification Prompt (shows only if not yet granted) -->
@@ -765,22 +767,13 @@
   </main>
 
   <script>
-    // Dynamic PWA Manifest for Add-to-Home-Screen support
-    (function setupPWA() {
-      const svgIcon = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#0f766e"/><text x="50" y="66" font-size="52" text-anchor="middle" fill="#ffffff" font-family="system-ui">✓</text></svg>`);
-      const manifest = {
-        name: "My Planner",
-        short_name: "Planner",
-        start_url: ".",
-        display: "standalone",
-        background_color: "#f6f5f1",
-        theme_color: "#0f766e",
-        icons: [{ src: "data:image/svg+xml," + svgIcon, sizes: "192x192", type: "image/svg+xml" }]
-      };
-      const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
-      document.getElementById("manifestLink").href = URL.createObjectURL(blob);
-    })();
-
+    // Installable PWA support for Android and desktop Chromium browsers
+    let deferredInstallPrompt = null;
+    const installAppBtn = document.getElementById("installAppBtn");
+    window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); deferredInstallPrompt = event; installAppBtn.classList.remove("hide"); });
+    installAppBtn.addEventListener("click", async () => { if (!deferredInstallPrompt) return; deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; installAppBtn.classList.add("hide"); });
+    window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; installAppBtn.classList.add("hide"); });
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker registration failed:", err)); }); }
     const SUPABASE_URL = "https://pjnrlcijgwcwmjwtvhnp.supabase.co";
     const KEY = "sb_publishable_AZwSSk61gQ6PlZFxYugyaA_8oHY7O-G";
 
@@ -1092,10 +1085,13 @@
           notifiedKeys.add(key);
           try {
             localStorage.setItem("myplanner_notified", JSON.stringify([...notifiedKeys].slice(-50)));
-            new Notification("Up Next: " + t.title, {
+            const notice = {
               body: remindMins > 0 ? `Starts in ${remindMins} min (${t.time})` : `Starting now (${t.time})`,
-              tag: key
-            });
+              tag: key, icon: "./icon.svg", badge: "./icon.svg"
+            };
+            if ("serviceWorker" in navigator) {
+              navigator.serviceWorker.ready.then(reg => reg.showNotification("Up Next: " + t.title, notice)).catch(() => new Notification("Up Next: " + t.title, notice));
+            } else { new Notification("Up Next: " + t.title, notice); }
           } catch (e) {}
         }
       });
