@@ -1144,7 +1144,16 @@
       } else if (progressGroup === "health") {
         let water = records.filter(r => r.water);
         let sleep = records.filter(r => r.sleepStart && r.sleepEnd);
-        let exercise = records.reduce((n, r) => n + (r.exercise || []).length, 0);
+        // V8 fitness values are minutes by activity; retain V7 exercise counts for old records.
+        const fitnessTotals = { "Morning Walk": 0, "Exercise": 0, "Sports": 0 };
+        let legacyWorkouts = 0;
+        records.forEach(r => {
+          legacyWorkouts += (r.exercise || []).length;
+          Object.keys(fitnessTotals).forEach(name => {
+            fitnessTotals[name] += Number(r.fitness && r.fitness[name]) || 0;
+          });
+        });
+        const fitnessMinutes = Object.values(fitnessTotals).reduce((n, minutes) => n + minutes, 0);
         let sleepMinutes = sleep.reduce((n, r) => {
           let [sh, sm] = r.sleepStart.split(":").map(Number);
           let [eh, em] = r.sleepEnd.split(":").map(Number);
@@ -1155,13 +1164,15 @@
         summary = `<div class="cols">
           <div><strong>${water.length ? (water.reduce((n, r) => n + Number(r.water), 0) / water.length).toFixed(1) + " L" : "—"}</strong><div class="muted">Avg water</div></div>
           <div><strong>${sleep.length ? (sleepMinutes / sleep.length / 60).toFixed(1) + " h" : "—"}</strong><div class="muted">Avg sleep</div></div>
-          <div><strong>${exercise}</strong><div class="muted">Workouts</div></div>
+          <div><strong>${fitnessMinutes ? fitnessMinutes + " min" : legacyWorkouts + " legacy"}</strong><div class="muted">Fitness time</div></div>
         </div>`;
 
         rows = [
           ["Water days", water.length, records.length],
-          ["Sleep days", sleep.length, records.length]
-        ];
+          ["Sleep days", sleep.length, records.length],
+          ...Object.entries(fitnessTotals).map(([name, minutes]) => [name + " (min)", minutes, fitnessMinutes || 0])
+        ].filter(row => row[0].includes("Water") || row[0].includes("Sleep") || row[1] > 0);
+        if (legacyWorkouts) rows.push(["V7 workouts", legacyWorkouts, legacyWorkouts]);
       } else if (["books", "religious", "ir", "history"].includes(progressGroup)) {
         let sessions = (state.tracking?.reading || []).filter(x => x.date >= from && x.date <= today() && g.cats.includes(x.category));
         let pages = sessions.reduce((n, x) => n + (Number(x.pages) || 0), 0);
