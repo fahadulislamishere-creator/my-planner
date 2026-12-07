@@ -1,22 +1,32 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>My Planner</title>
+  <link id="manifestLink" rel="manifest">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #f6f5f1;
       --card: #ffffff;
       --tx: #1d1d1b;
-      --mu: #76746d;
+      --mu: #6e6c65;
       --ac: #0f766e;
+      --ac-soft: #e6f4f2;
       --bd: #e3e1da;
+      --danger: #dc2626;
+      --nav-h: 64px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     * {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
@@ -24,59 +34,136 @@
       background: var(--bg);
       color: var(--tx);
       font: 15px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding: 14px;
+      padding: 12px 12px calc(var(--nav-h) + var(--safe-bottom) + 20px);
+      overscroll-behavior-y: contain;
     }
 
     main {
-      max-width: 960px;
+      max-width: 720px;
       margin: auto;
     }
 
+    header.topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 2px 10px;
+      gap: 8px;
+    }
+
     h1 {
-      font-size: 21px;
-      margin-top: 0;
+      font-size: 20px;
+      margin: 0;
+      letter-spacing: -0.01em;
     }
 
     h2 {
-      font-size: 13px;
+      font-size: 12px;
       color: var(--mu);
       text-transform: uppercase;
-      letter-spacing: 0.03em;
-      margin-top: 0;
+      letter-spacing: 0.04em;
+      margin: 0 0 4px;
+    }
+
+    .sync-pill {
+      font-size: 11px;
+      color: var(--mu);
+      background: var(--card);
+      border: 1px solid var(--bd);
+      padding: 4px 9px;
+      border-radius: 99px;
+      white-space: nowrap;
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--bd);
-      border-radius: 14px;
-      padding: 14px;
+      border-radius: 16px;
+      padding: 15px;
       margin: 10px 0;
-      box-shadow: 0 2px 8px rgba(25, 35, 30, 0.025);
+      box-shadow: 0 2px 10px rgba(25, 35, 30, 0.03);
     }
 
     .hide {
       display: none !important;
     }
 
-    .tabs {
+    /* Sticky Up Next Banner */
+    .next-sticky {
+      position: sticky;
+      top: 8px;
+      z-index: 20;
+      background: var(--ac);
+      color: white;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin: 4px 0 12px;
+      box-shadow: 0 6px 18px rgba(15, 118, 110, 0.25);
       display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
 
+    .next-sticky .info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .next-sticky small {
+      display: block;
+      opacity: 0.88;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .next-sticky b {
+      display: block;
+      font-size: 18px;
+      margin: 2px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .next-sticky .sub {
+      font-size: 12px;
+      opacity: 0.92;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .next-done-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: white;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      flex: none;
+    }
+
+    .next-done-btn:active {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Buttons & Inputs (16px prevents mobile auto-zoom) */
     button {
       border: 1px solid var(--bd);
       background: var(--card);
       color: var(--tx);
-      padding: 8px 13px;
-      border-radius: 9px;
+      padding: 10px 14px;
+      border-radius: 11px;
       cursor: pointer;
       font: inherit;
-      transition: background 0.15s, border-color 0.15s, transform 0.15s;
+      font-size: 14px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
     }
 
     button:active {
-      transform: scale(0.98);
+      transform: scale(0.97);
     }
 
     .on,
@@ -84,16 +171,33 @@
       background: var(--ac);
       color: white;
       border-color: var(--ac);
+      font-weight: 600;
+    }
+
+    .primary.full {
+      width: 100%;
+      padding: 13px;
+      font-size: 15px;
+    }
+
+    .danger-btn {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fef2f2;
+      width: 100%;
+      padding: 12px;
+      font-weight: 600;
     }
 
     input,
     select {
-      padding: 9px;
+      padding: 11px 12px;
       border: 1px solid var(--bd);
-      border-radius: 8px;
+      border-radius: 10px;
       background: var(--bg);
       width: 100%;
       font: inherit;
+      font-size: 16px;
       color: var(--tx);
     }
 
@@ -101,62 +205,122 @@
     select:focus {
       outline: 2px solid #99c9c2;
       outline-offset: 1px;
+      background: #fff;
     }
 
     label {
       font-size: 12px;
+      font-weight: 600;
       color: var(--mu);
       display: grid;
-      gap: 4px;
+      gap: 5px;
     }
 
     form.grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-      gap: 9px;
-    }
-
-    .next {
-      background: var(--ac);
-      color: white;
-      border-radius: 14px;
-      padding: 15px;
-      margin: 10px 0;
-    }
-
-    .next b {
-      display: block;
-      font-size: 20px;
-      margin: 2px 0;
-    }
-
-    .cols {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: 12px;
     }
 
-    @media (max-width: 620px) {
-      .cols {
-        grid-template-columns: 1fr;
+    @media (min-width: 540px) {
+      form.grid.two-col {
+        grid-template-columns: 1fr 1fr;
       }
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Quick Chips */
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .chip {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      color: var(--tx);
+    }
+
+    .chip:active {
+      background: var(--ac-soft);
+      border-color: var(--ac);
+    }
+
+    /* Tasks List */
+    .task-wrap {
+      border-bottom: 1px solid var(--bd);
+      padding: 10px 0;
+    }
+
+    .task-wrap:last-child {
+      border: 0;
+      padding-bottom: 2px;
     }
 
     .task {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 9px 0;
-      border-bottom: 1px solid var(--bd);
+      gap: 12px;
     }
 
-    .task:last-child {
+    .circle-hit {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: -6px 0 -6px -6px;
+      background: transparent;
       border: 0;
+      padding: 0;
+      flex: none;
+    }
+
+    .circle {
+      width: 26px;
+      height: 26px;
+      border: 2px solid var(--ac);
+      border-radius: 50%;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 14px;
+    }
+
+    .done .circle {
+      background: var(--ac);
+    }
+
+    .done .circle::after {
+      content: "✓";
+    }
+
+    .done .name {
+      text-decoration: line-through;
+      color: var(--mu);
+    }
+
+    .task-body {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
     }
 
     .task .name {
       font-weight: 600;
-      flex: 1;
+      font-size: 15px;
       overflow-wrap: anywhere;
     }
 
@@ -166,47 +330,41 @@
       color: var(--mu);
     }
 
-    .circle {
-      width: 25px;
-      height: 25px;
-      border: 2px solid var(--ac);
-      border-radius: 50%;
-      background: transparent;
-      flex: none;
-      padding: 0;
+    .task-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      padding-left: 34px;
     }
 
-    .done .circle {
-      background: var(--ac);
-    }
-
-    .done .name {
-      text-decoration: line-through;
-      color: var(--mu);
-    }
-
-    .del {
-      border: 0;
-      background: none;
-      color: var(--mu);
-      padding: 6px;
-    }
-
-    .edit {
-      border: 0;
-      background: none;
-      color: var(--ac);
+    .task-actions button {
+      padding: 6px 12px;
       font-size: 13px;
-      padding: 6px;
     }
 
-    .sync {
-      float: right;
-      font-size: 12px;
-      color: var(--mu);
-      font-weight: normal;
+    /* Horizontal Scroll Strip for Progress Groups */
+    .h-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
     }
 
+    .h-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .h-scroll button {
+      flex: none;
+      white-space: nowrap;
+      padding: 8px 13px;
+      font-size: 13px;
+      border-radius: 99px;
+    }
+
+    /* Stats & Bars */
     .bar {
       height: 9px;
       background: var(--bd);
@@ -222,42 +380,47 @@
 
     .stat {
       display: grid;
-      grid-template-columns: 130px 1fr 55px;
+      grid-template-columns: 110px 1fr 48px;
       gap: 9px;
       align-items: center;
-      margin: 9px 0;
+      margin: 10px 0;
       font-size: 13px;
     }
 
-    #progressGroups button {
-      font-size: 13px;
-      padding: 8px 10px;
-    }
-
-    .trackgrid {
+    .cols {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
       gap: 10px;
+      margin: 10px 0;
     }
 
+    /* Tracking Controls */
     .quick {
       display: flex;
-      gap: 7px;
+      gap: 8px;
       flex-wrap: wrap;
       margin-top: 8px;
+    }
+
+    .quick button {
+      flex: 1 1 auto;
+      min-width: 64px;
+      text-align: center;
+      padding: 10px 12px;
     }
 
     .quick button.selected {
       background: var(--ac);
       color: white;
       border-color: var(--ac);
+      font-weight: 600;
     }
 
     .prayerline {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 0;
+      padding: 9px 0;
       border-bottom: 1px solid var(--bd);
     }
 
@@ -265,76 +428,135 @@
       border: 0;
     }
 
-    .sleepresult {
-      font-size: 22px;
-      font-weight: 700;
-      color: var(--ac);
-      margin-top: 8px;
+    .prayerline span {
+      font-weight: 600;
     }
 
-    @media (max-width: 480px) {
-      body {
-        padding: 9px;
-      }
-      .stat {
-        grid-template-columns: 105px 1fr 42px;
-        font-size: 12px;
-      }
-      .next b {
-        font-size: 18px;
-      }
+    .prayerline button {
+      min-width: 115px;
+      padding: 8px 12px;
+    }
+
+    .prayerline button.selected {
+      background: var(--ac);
+      color: white;
+      border-color: var(--ac);
+      font-weight: 600;
+    }
+
+    .sleepresult {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ac);
+      margin-top: 10px;
+    }
+
+    /* Fixed Bottom Navigation Bar */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--nav-h) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--bd);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 50;
+    }
+
+    nav.bottom-nav button {
+      border: 0;
+      background: transparent;
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      color: var(--mu);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    nav.bottom-nav button .ico {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    nav.bottom-nav button.on {
+      color: var(--ac);
+      background: transparent;
+    }
+
+    /* Notification Permission Banner */
+    .notif-banner {
+      background: var(--ac-soft);
+      border: 1px solid #99c9c2;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
     }
   </style>
 </head>
 <body>
   <main>
     <!-- Authentication Screen -->
-    <section id="auth" class="card" style="max-width: 460px; margin: 40px auto">
-      <h1>My Planner</h1>
+    <section id="auth" class="card" style="max-width: 440px; margin: 36px auto">
+      <h1 style="margin-bottom: 4px;">My Planner</h1>
       <h2>Your day, thoughtfully organised</h2>
-      <p class="muted">Sign in to keep your plans in sync across your devices.</p>
+      <p class="muted">Sign in to keep your plans in sync across your phone and laptop.</p>
       <form id="authform" class="grid">
         <label>Email
-          <input id="email" type="email" required>
+          <input id="email" type="email" autocomplete="email" required>
         </label>
         <label>Password
-          <input id="password" type="password" minlength="6" required>
+          <input id="password" type="password" minlength="6" autocomplete="current-password" required>
         </label>
-        <button class="primary" type="submit">Sign in</button>
-        <button type="button" id="signup">Create account</button>
+        <button class="primary full" type="submit">Sign in</button>
+        <button type="button" id="signup" style="width: 100%;">Create account</button>
       </form>
-      <p id="authmsg" class="muted"></p>
+      <p id="authmsg" class="muted" style="margin-top: 10px;"></p>
     </section>
 
     <!-- Main Application -->
     <section id="app" class="hide">
-      <h1>My Planner <span class="sync" id="sync">Connecting…</span></h1>
-      
-      <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap;">
-        <div class="tabs">
-          <button class="on" data-tab="today">Today</button>
-          <button data-tab="add">Plan activity</button>
-          <button data-tab="track">Daily tracking</button>
-          <button data-tab="progress">My progress</button>
-        </div>
-        <button id="logout">Sign out</button>
+      <header class="topbar">
+        <h1>My Planner</h1>
+        <span class="sync-pill" id="sync">Connecting…</span>
+      </header>
+
+      <!-- Notification Prompt (shows only if not yet granted) -->
+      <div id="notifBanner" class="notif-banner hide">
+        <span>🔔 Enable alerts for upcoming tasks?</span>
+        <button type="button" class="primary" id="enableNotifBtn" style="padding: 6px 10px; font-size: 12px;">Enable</button>
       </div>
 
       <!-- Tab 1: Today -->
       <section id="today">
-        <div class="next" id="next"></div>
-        <div class="cols">
-          <div class="card">
-            <h2>🕒 Scheduled</h2>
-            <p class="muted">Activities with a set start time.</p>
-            <div id="fixed"></div>
-          </div>
-          <div class="card">
-            <h2>🌿 Whenever you can</h2>
-            <p class="muted">Activities without a fixed time.</p>
-            <div id="flex"></div>
-          </div>
+        <div class="next-sticky" id="next"></div>
+
+        <div class="card">
+          <h2>🕒 Scheduled</h2>
+          <p class="muted">Activities with a set start time.</p>
+          <div id="fixed"></div>
         </div>
+
+        <div class="card">
+          <h2>🌿 Whenever you can</h2>
+          <p class="muted">Activities without a fixed time.</p>
+          <div id="flex"></div>
+        </div>
+
         <div class="card">
           <h2>✓ Done for today</h2>
           <p class="muted">A record of what you have accomplished.</p>
@@ -346,19 +568,22 @@
       <section id="add" class="hide">
         <div class="card">
           <h2 id="formhead">Plan something meaningful</h2>
-          <p class="muted">Add an activity. My Planner can suggest its category automatically.</p>
+          <p class="muted">Add an activity. Category is detected automatically as you type.</p>
           <form id="taskform" class="grid">
             <label>Activity
-              <input id="title" required maxlength="120" placeholder="What would you like to do?">
+              <input id="title" required maxlength="120" placeholder="e.g. Math-181 lecture or Read 20 pages">
             </label>
+
             <label>Category <span class="muted">(optional)</span>
               <select id="cat">
                 <option value="auto" selected>✨ Choose automatically</option>
               </select>
             </label>
+
             <label id="bookNameWrap" class="hide">Book or topic
-              <input id="bookName" maxlength="120" placeholder="e.g. The Guns of August">
+              <input id="bookName" maxlength="120" placeholder="e.g. Nuclear War">
             </label>
+
             <label id="prayerWrap" class="hide">Daily prayer
               <select id="prayer">
                 <option value="">Choose prayer</option>
@@ -369,30 +594,49 @@
                 <option>Isha</option>
               </select>
             </label>
-            <label>Date
-              <input id="date" type="date" required>
-            </label>
-            <label>Start time (optional)
-              <input id="time" type="time">
-            </label>
-            <label>Remind me (minutes before)
-              <input id="remind" type="number" min="0" max="1440" value="10">
-            </label>
-            <label>Repeat
-              <select id="repeat">
-                <option value="">None</option>
-                <option value="d">Daily</option>
-                <option value="w">Weekly (every 7 days)</option>
-                <option value="wd">Selected weekdays</option>
-                <option value="m">Monthly</option>
-              </select>
-            </label>
-            <div id="weekdayBox" class="hide" style="grid-column: 1 / -1">
+
+            <div class="row-2">
+              <label>Date
+                <input id="date" type="date" required>
+                <div class="chips">
+                  <button type="button" class="chip" data-quick-date="0">Today</button>
+                  <button type="button" class="chip" data-quick-date="1">Tomorrow</button>
+                </div>
+              </label>
+
+              <label>Start time <span class="muted">(optional)</span>
+                <input id="time" type="time">
+                <div class="chips">
+                  <button type="button" class="chip" data-quick-time="30">+30m</button>
+                  <button type="button" class="chip" data-quick-time="60">+1h</button>
+                  <button type="button" class="chip" data-quick-time="clear">Clear</button>
+                </div>
+              </label>
+            </div>
+
+            <div class="row-2">
+              <label>Alert before (mins)
+                <input id="remind" type="number" min="0" max="1440" value="10">
+              </label>
+
+              <label>Repeat
+                <select id="repeat">
+                  <option value="">None</option>
+                  <option value="d">Daily</option>
+                  <option value="w">Weekly</option>
+                  <option value="wd">Selected weekdays</option>
+                  <option value="m">Monthly</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="weekdayBox" class="hide">
               <label>Repeat on</label>
               <div id="weekdayChoices" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px"></div>
             </div>
-            <button class="primary" id="submitTask">Add to my day</button>
-            <button type="button" id="cancelEdit" class="hide">Cancel edit</button>
+
+            <button class="primary full" id="submitTask">Add to my day</button>
+            <button type="button" id="cancelEdit" class="hide" style="width: 100%;">Cancel edit</button>
           </form>
         </div>
       </section>
@@ -401,92 +645,142 @@
       <section id="track" class="hide">
         <div class="card">
           <h2>Daily tracking</h2>
-          <p class="muted">Record what you actually did. These records are separate from your planned activities.</p>
+          <p class="muted">Log what you actually did today.</p>
           <label>Date
             <input id="trackDate" type="date">
           </label>
         </div>
-        <div class="trackgrid">
-          <div class="card">
+
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
             <h2>🤲 Salat</h2>
-            <p class="muted">Mark each prayer when you complete it.</p>
-            <div id="prayerChecks"></div>
-            <p id="salatCount" class="muted">0 of 5 completed</p>
+            <span id="salatCount" class="muted" style="font-weight: 600; color: var(--ac);">0/5</span>
           </div>
-          <div class="card">
+          <div id="prayerChecks"></div>
+        </div>
+
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
             <h2>💧 Water intake</h2>
-            <p class="muted">Choose your total water intake for the day.</p>
-            <div class="quick" id="waterChoices"></div>
-            <p id="waterValue" class="muted">Not recorded yet</p>
+            <span id="waterValue" class="muted" style="font-weight: 600; color: var(--ac);">0 L</span>
           </div>
-          <div class="card">
-            <h2>😴 Sleep</h2>
-            <p class="muted">Enter when you fell asleep and when you woke up. Overnight sleep is calculated automatically.</p>
-            <form id="sleepForm" class="grid">
-              <label>Sleep time
+          <div class="quick" id="waterChoices"></div>
+        </div>
+
+        <div class="card">
+          <h2>😴 Sleep</h2>
+          <p class="muted">Overnight sleep duration is calculated automatically.</p>
+          <form id="sleepForm" class="grid" style="margin-top: 8px;">
+            <div class="row-2">
+              <label>Fell asleep
                 <input id="sleepStart" type="time" required>
               </label>
-              <label>Wake-up time
+              <label>Woke up
                 <input id="sleepEnd" type="time" required>
               </label>
-              <button class="primary">Save sleep record</button>
-            </form>
-            <div id="sleepResult" class="sleepresult">Not recorded yet</div>
-          </div>
-          <div class="card">
-            <h2>🏃 Exercise & movement</h2>
-            <p class="muted">Tap to record activities completed today.</p>
-            <div class="quick" id="exerciseChoices"></div>
-            <p id="exerciseValue" class="muted">Nothing recorded yet</p>
-          </div>
-          <div class="card">
-            <h2>📚 Reading session</h2>
-            <p class="muted">Record pages read without creating a planned task.</p>
-            <form id="readingForm" class="grid">
-              <label>Reading area
-                <select id="readingCategory">
-                  <option value="book">General reading</option>
-                  <option value="rel">Religious reading</option>
-                  <option value="history">History</option>
-                  <option value="ir">International Relations</option>
-                </select>
-              </label>
-              <label>Book / topic
-                <input id="readingBook" required maxlength="120" placeholder="Book or topic name">
-              </label>
-              <div style="grid-column: 1 / -1">
-                <label>Pages read</label>
-                <div class="quick" id="readingPageChoices"></div>
-              </div>
-              <button class="primary">Save reading session</button>
-            </form>
-            <div id="readingToday" class="muted" style="margin-top: 10px;"></div>
-          </div>
+            </div>
+            <button class="primary">Save sleep record</button>
+          </form>
+          <div id="sleepResult" class="sleepresult">Not recorded yet</div>
+        </div>
+
+        <div class="card">
+          <h2>🏃 Exercise & movement</h2>
+          <div class="quick" id="exerciseChoices"></div>
+          <p id="exerciseValue" class="muted" style="margin-top: 8px; margin-bottom: 0;">Nothing recorded yet</p>
+        </div>
+
+        <div class="card">
+          <h2>📚 Reading session</h2>
+          <form id="readingForm" class="grid">
+            <label>Reading area
+              <select id="readingCategory">
+                <option value="book">General reading</option>
+                <option value="rel">Religious reading</option>
+                <option value="history">History</option>
+                <option value="ir">International Relations</option>
+              </select>
+            </label>
+            <label>Book / topic
+              <input id="readingBook" required maxlength="120" placeholder="Book or topic name">
+            </label>
+            <div>
+              <label>Pages read</label>
+              <div class="quick" id="readingPageChoices"></div>
+            </div>
+            <button class="primary">Save reading session</button>
+          </form>
+          <div id="readingToday" class="muted" style="margin-top: 10px;"></div>
         </div>
       </section>
 
       <!-- Tab 4: My Progress -->
       <section id="progress" class="hide">
-        <div class="tabs">
-          <button class="on" data-range="d">Daily</button>
-          <button data-range="w">Weekly</button>
-          <button data-range="m">Monthly</button>
+        <div class="card" style="padding: 10px;">
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+            <button class="on" data-range="d">Daily</button>
+            <button data-range="w">Weekly</button>
+            <button data-range="m">Monthly</button>
+          </div>
         </div>
+
         <div class="card">
-          <h2>Your growth, by area</h2>
-          <p class="muted">Review the things that matter, one area at a time.</p>
-          <div class="tabs" id="progressGroups"></div>
+          <h2>Focus area</h2>
+          <div class="h-scroll" id="progressGroups" style="margin-top: 8px;"></div>
         </div>
+
         <div class="card">
           <h2 id="stathead">Academic progress</h2>
           <div id="groupSummary"></div>
           <div id="stats"></div>
         </div>
+
+        <div class="card">
+          <h2>Account & Device</h2>
+          <p class="muted" style="margin-bottom: 10px;">Tip: Use your browser's "Add to Home Screen" option to install My Planner as a full-screen phone app.</p>
+          <button id="logout" class="danger-btn">Sign out</button>
+        </div>
       </section>
+
+      <!-- Fixed Bottom Navigation -->
+      <nav class="bottom-nav">
+        <button class="on" data-tab="today">
+          <span class="ico">📅</span>
+          <span>Today</span>
+        </button>
+        <button data-tab="add">
+          <span class="ico">➕</span>
+          <span>Plan</span>
+        </button>
+        <button data-tab="track">
+          <span class="ico">✅</span>
+          <span>Track</span>
+        </button>
+        <button data-tab="progress">
+          <span class="ico">📊</span>
+          <span>Progress</span>
+        </button>
+      </nav>
     </section>
   </main>
 
   <script>
+    // Dynamic PWA Manifest for Add-to-Home-Screen support
+    (function setupPWA() {
+      const svgIcon = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#0f766e"/><text x="50" y="66" font-size="52" text-anchor="middle" fill="#ffffff" font-family="system-ui">✓</text></svg>`);
+      const manifest = {
+        name: "My Planner",
+        short_name: "Planner",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#f6f5f1",
+        theme_color: "#0f766e",
+        icons: [{ src: "data:image/svg+xml," + svgIcon, sizes: "192x192", type: "image/svg+xml" }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+      document.getElementById("manifestLink").href = URL.createObjectURL(blob);
+    })();
+
     const SUPABASE_URL = "https://pjnrlcijgwcwmjwtvhnp.supabase.co";
     const KEY = "sb_publishable_AZwSSk61gQ6PlZFxYugyaA_8oHY7O-G";
 
@@ -506,8 +800,9 @@
 
     const $ = s => document.querySelector(s);
     const pad = n => String(n).padStart(2, "0");
-    const today = () => {
+    const today = (offsetDays = 0) => {
       let d = new Date();
+      if (offsetDays) d.setDate(d.getDate() + offsetDays);
       return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
     };
 
@@ -517,17 +812,19 @@
     let range = "d";
     let saving = false;
     let editingId = null;
+    let expandedTaskId = null;
     let progressGroup = "academic";
+    let notifiedKeys = new Set(JSON.parse(localStorage.getItem("myplanner_notified") || "[]"));
 
     const GROUPS = {
       academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance, assignments and focused study" },
       salat: { label: "🤲 Salat", cats: ["namaz"], hint: "Track each of the five daily prayers separately" },
-      religious: { label: "🕌 Religious reading", cats: ["rel"], hint: "Quran, Hadith and other religious books" },
-      books: { label: "📖 General reading", cats: ["book"], hint: "Record books and reading sessions" },
-      ir: { label: "🌍 International relations", cats: ["ir"], hint: "Track reading and learning in international relations" },
+      religious: { label: "🕌 Religious", cats: ["rel"], hint: "Quran, Hadith and other religious books" },
+      books: { label: "📖 Reading", cats: ["book"], hint: "Record books and reading sessions" },
+      ir: { label: "🌍 Intl Relations", cats: ["ir"], hint: "Track reading and learning in international relations" },
       history: { label: "🏛️ History", cats: ["history"], hint: "Track historical books, topics and reading time" },
-      health: { label: "💪 Health care", cats: ["health"], hint: "Exercise, fitness and health routines" },
-      other: { label: "🌱 Other progress", cats: ["shop", "food", "fam", "other"], hint: "Personal development, daily living and relationships" }
+      health: { label: "💪 Health", cats: ["health"], hint: "Exercise, fitness and health routines" },
+      other: { label: "🌱 Other", cats: ["shop", "food", "fam", "other"], hint: "Personal development, daily living and relationships" }
     };
 
     // Initialize category dropdown & date
@@ -567,9 +864,28 @@
     $("#title").oninput = () => { if ($("#cat").value === "auto") updateExtraFields(); };
     updateExtraFields();
 
+    // Quick Date & Time Chips
+    document.querySelectorAll("[data-quick-date]").forEach(btn => {
+      btn.onclick = () => {
+        $("#date").value = today(Number(btn.dataset.quickDate));
+      };
+    });
+
+    document.querySelectorAll("[data-quick-time]").forEach(btn => {
+      btn.onclick = () => {
+        let val = btn.dataset.quickTime;
+        if (val === "clear") {
+          $("#time").value = "";
+          return;
+        }
+        let d = new Date(Date.now() + Number(val) * 60000);
+        $("#time").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
+      };
+    });
+
     const DAYS = [[0, "Sun"], [1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"]];
     $("#weekdayChoices").innerHTML = DAYS.map(([n, label]) =>
-      `<label style="display:flex;align-items:center;gap:4px"><input type="checkbox" value="${n}" class="weekday" style="width:auto">${label}</label>`
+      `<label style="display:flex;align-items:center;gap:5px;font-size:14px"><input type="checkbox" value="${n}" class="weekday" style="width:18px;height:18px">${label}</label>`
     ).join("");
     $("#repeat").onchange = () => $("#weekdayBox").classList.toggle("hide", $("#repeat").value !== "wd");
 
@@ -604,9 +920,25 @@
         .filter(t => !t.done && t.time && new Date(t.date + "T" + t.time) >= new Date())
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0] || open[0];
 
-      $("#next").innerHTML = upcoming
-        ? `<small>Coming up next</small><b>${esc(upcoming.title)}</b><small>${upcoming.time ? upcoming.date + " " + upcoming.time : "Flexible"} · ${C[upcoming.cat] || "Other"}</small>`
-        : "<small>Coming up next</small><b>All done 🎉 Add a new task</b>";
+      if (upcoming) {
+        $("#next").innerHTML = `
+          <div class="info">
+            <small>Up Next</small>
+            <b>${esc(upcoming.title)}</b>
+            <small class="sub">${upcoming.time ? (upcoming.date === td ? "Today at " + upcoming.time : upcoming.date + " " + upcoming.time) : "Flexible"} · ${C[upcoming.cat] || "Other"}</small>
+          </div>
+          <button type="button" class="next-done-btn" id="nextDoneBtn">✓ Done</button>
+        `;
+        $("#nextDoneBtn").onclick = () => toggle(upcoming.id);
+      } else {
+        $("#next").innerHTML = `
+          <div class="info">
+            <small>Up Next</small>
+            <b>All caught up 🎉</b>
+            <small class="sub">Tap Plan below to add an activity</small>
+          </div>
+        `;
+      }
 
       stats();
     }
@@ -619,16 +951,31 @@
       let el = $(sel);
       el.innerHTML = "";
       if (!arr.length) {
-        el.innerHTML = '<p class="muted">Nothing here</p>';
+        el.innerHTML = '<p class="muted" style="margin: 6px 0 0;">Nothing here</p>';
         return;
       }
       arr.forEach(t => {
-        let row = document.createElement("div");
-        row.className = "task" + (t.done ? " done" : "");
+        let wrapOuter = document.createElement("div");
+        wrapOuter.className = "task-wrap" + (t.done ? " done" : "");
 
-        let b = document.createElement("button");
-        b.className = "circle";
-        b.onclick = () => toggle(t.id);
+        let row = document.createElement("div");
+        row.className = "task";
+
+        let hit = document.createElement("button");
+        hit.className = "circle-hit";
+        hit.setAttribute("aria-label", "Toggle complete");
+        hit.innerHTML = '<span class="circle"></span>';
+        hit.onclick = (e) => {
+          e.stopPropagation();
+          toggle(t.id);
+        };
+
+        let body = document.createElement("div");
+        body.className = "task-body";
+        body.onclick = () => {
+          expandedTaskId = expandedTaskId === t.id ? null : t.id;
+          render();
+        };
 
         let name = document.createElement("div");
         name.className = "name";
@@ -643,28 +990,34 @@
           (t.date !== today() ? " · " + t.date : "") +
           (t.rep ? " · Repeat" : "");
 
-        let wrap = document.createElement("div");
-        wrap.style.flex = "1";
-        wrap.append(name, meta);
+        body.append(name, meta);
+        row.append(hit, body);
+        wrapOuter.append(row);
 
-        let edit = document.createElement("button");
-        edit.className = "edit";
-        edit.textContent = "Edit";
-        edit.onclick = () => editTask(t.id);
+        if (expandedTaskId === t.id) {
+          let actions = document.createElement("div");
+          actions.className = "task-actions";
 
-        let del = document.createElement("button");
-        del.className = "del";
-        del.textContent = "✕";
-        del.title = "Delete activity";
-        del.onclick = () => {
-          if (confirm("Delete this activity? This also removes its saved record.")) {
-            state.tasks = state.tasks.filter(x => x.id !== t.id);
-            save();
-          }
-        };
+          let edit = document.createElement("button");
+          edit.textContent = "✏️ Edit";
+          edit.onclick = () => editTask(t.id);
 
-        row.append(b, wrap, edit, del);
-        el.append(row);
+          let del = document.createElement("button");
+          del.style.color = "var(--danger)";
+          del.textContent = "🗑️ Delete";
+          del.onclick = () => {
+            if (confirm("Delete this activity?")) {
+              state.tasks = state.tasks.filter(x => x.id !== t.id);
+              expandedTaskId = null;
+              save();
+            }
+          };
+
+          actions.append(edit, del);
+          wrapOuter.append(actions);
+        }
+
+        el.append(wrapOuter);
       });
     }
 
@@ -715,6 +1068,48 @@
       save();
     }
 
+    // Pre-activity Notifications
+    function checkNotifications() {
+      if (!("Notification" in window)) return;
+      if (Notification.permission === "default") {
+        $("#notifBanner").classList.remove("hide");
+        return;
+      } else {
+        $("#notifBanner").classList.add("hide");
+      }
+      if (Notification.permission !== "granted") return;
+
+      let now = Date.now();
+      let td = today();
+      state.tasks.forEach(t => {
+        if (t.done || !t.time || t.date !== td) return;
+        let remindMins = Number(t.remind ?? 10);
+        let startMs = new Date(t.date + "T" + t.time).getTime();
+        let triggerMs = startMs - remindMins * 60000;
+        let key = t.id + "_" + t.date + "_" + t.time;
+
+        if (now >= triggerMs && now <= startMs + 60000 && !notifiedKeys.has(key)) {
+          notifiedKeys.add(key);
+          try {
+            localStorage.setItem("myplanner_notified", JSON.stringify([...notifiedKeys].slice(-50)));
+            new Notification("Up Next: " + t.title, {
+              body: remindMins > 0 ? `Starts in ${remindMins} min (${t.time})` : `Starting now (${t.time})`,
+              tag: key
+            });
+          } catch (e) {}
+        }
+      });
+    }
+
+    $("#enableNotifBtn").onclick = async () => {
+      if ("Notification" in window) {
+        await Notification.requestPermission();
+        checkNotifications();
+      }
+    };
+
+    setInterval(checkNotifications, 20000);
+
     function stats() {
       let d = new Date();
       let from = today();
@@ -728,7 +1123,7 @@
       }
 
       let g = GROUPS[progressGroup];
-      let label = { d: "Today", w: "Last 7 days", m: "Last 30 days" }[range];
+      let label = { d: "Today", w: "7 days", m: "30 days" }[range];
       let records = Object.entries(state.tracking?.days || {})
         .filter(([date]) => date >= from && date <= today())
         .map(([date, value]) => ({ date, ...value }));
@@ -741,7 +1136,7 @@
       if (progressGroup === "salat") {
         let completed = records.reduce((n, r) => n + (r.prayers || []).length, 0);
         let possible = records.length * 5;
-        summary = `<div><strong>${completed}/${possible || 0}</strong><div class="muted">Prayers completed across ${records.length} tracked day(s)</div></div>`;
+        summary = `<div><strong>${completed}/${possible || 0}</strong><div class="muted">Prayers across ${records.length} tracked day(s)</div></div>`;
         rows = PRAYERS.map(p => {
           let n = records.filter(r => (r.prayers || []).includes(p)).length;
           return [p, n, records.length];
@@ -758,24 +1153,23 @@
         }, 0);
 
         summary = `<div class="cols">
-          <div><strong>${water.length ? (water.reduce((n, r) => n + Number(r.water), 0) / water.length).toFixed(1) + " L" : "—"}</strong><div class="muted">Average water on recorded days</div></div>
-          <div><strong>${sleep.length ? (sleepMinutes / sleep.length / 60).toFixed(1) + " h" : "—"}</strong><div class="muted">Average sleep duration</div></div>
-          <div><strong>${exercise}</strong><div class="muted">Exercise activities logged</div></div>
+          <div><strong>${water.length ? (water.reduce((n, r) => n + Number(r.water), 0) / water.length).toFixed(1) + " L" : "—"}</strong><div class="muted">Avg water</div></div>
+          <div><strong>${sleep.length ? (sleepMinutes / sleep.length / 60).toFixed(1) + " h" : "—"}</strong><div class="muted">Avg sleep</div></div>
+          <div><strong>${exercise}</strong><div class="muted">Workouts</div></div>
         </div>`;
 
         rows = [
-          ["Water records", water.length, records.length],
-          ["Sleep records", sleep.length, records.length],
-          ["Exercise activities", exercise, records.reduce((n, r) => n + (r.exercise || []).length, 0)]
+          ["Water days", water.length, records.length],
+          ["Sleep days", sleep.length, records.length]
         ];
       } else if (["books", "religious", "ir", "history"].includes(progressGroup)) {
         let sessions = (state.tracking?.reading || []).filter(x => x.date >= from && x.date <= today() && g.cats.includes(x.category));
         let pages = sessions.reduce((n, x) => n + (Number(x.pages) || 0), 0);
         summary = `<div class="cols">
           <div><strong>${pages}</strong><div class="muted">Pages read</div></div>
-          <div><strong>${sessions.length}</strong><div class="muted">Reading sessions</div></div>
+          <div><strong>${sessions.length}</strong><div class="muted">Sessions</div></div>
         </div>`;
-        rows = sessions.length ? [["Pages read", pages, pages], ["Reading sessions", sessions.length, sessions.length]] : [];
+        rows = sessions.length ? [["Pages read", pages, pages], ["Sessions", sessions.length, sessions.length]] : [];
       } else {
         summary = `<div><strong>${done.length}</strong><div class="muted">Completed activities</div></div>`;
         rows = [
@@ -803,7 +1197,7 @@
     }
 
     async function cloudLoad() {
-      status("Loading cloud…");
+      status("Loading…");
       let { data, error } = await db.from("planner_data").select("data").eq("user_id", user.id).maybeSingle();
       if (error) throw error;
       if (data?.data?.tasks) {
@@ -816,7 +1210,8 @@
         if (r.error) throw r.error;
         render();
       }
-      status("✓ Cloud synced");
+      status("✓ Synced");
+      checkNotifications();
     }
 
     async function cloudSave() {
@@ -826,7 +1221,7 @@
       local();
       let { error } = await db.from("planner_data").upsert({ user_id: user.id, data: state, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
       saving = false;
-      status(error ? "Save error: " + error.message : "✓ Saved to cloud");
+      status(error ? "Save error" : "✓ Synced");
     }
 
     function save() {
@@ -844,7 +1239,7 @@
             state = p.new.data;
             local();
             render();
-            status("✓ Updated from another device");
+            status("✓ Updated");
           }
         })
         .subscribe();
@@ -858,8 +1253,9 @@
         await cloudLoad();
         subscribe();
       } catch (e) {
-        status("Connection error");
-        alert(e.message);
+        status("Offline");
+        localLoad();
+        render();
       }
     }
 
@@ -911,11 +1307,16 @@
       user = null;
     };
 
-    document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
-      document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
-      ["today", "add", "track", "progress"].forEach(id => $("#" + id).classList.toggle("hide", id !== b.dataset.tab));
-      if (b.dataset.tab === "track") renderTracking();
-    });
+    // Bottom Tab Navigation
+    function switchTab(tabName) {
+      document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x.dataset.tab === tabName));
+      ["today", "add", "track", "progress"].forEach(id => $("#" + id).classList.toggle("hide", id !== tabName));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (tabName === "track") renderTracking();
+      if (tabName === "progress") stats();
+    }
+
+    document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
     document.querySelectorAll("[data-range]").forEach(b => b.onclick = () => {
       range = b.dataset.range;
@@ -959,10 +1360,13 @@
       $("#formhead").textContent = "Edit activity";
       $("#submitTask").textContent = "Save changes";
       $("#cancelEdit").classList.remove("hide");
-      document.querySelector('[data-tab="add"]').click();
+      switchTab("add");
     }
 
-    $("#cancelEdit").onclick = resetTaskForm;
+    $("#cancelEdit").onclick = () => {
+      resetTaskForm();
+      switchTab("today");
+    };
 
     $("#taskform").onsubmit = e => {
       e.preventDefault();
@@ -992,10 +1396,10 @@
 
       resetTaskForm();
       save();
-      document.querySelector('[data-tab="today"]').click();
+      switchTab("today");
     };
 
-    // Actual daily records: prayers, water, sleep, movement and reading sessions.
+    // Daily Tracking
     const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
     const EXERCISES = ["Running", "Walking", "Workout", "Stretching", "Sports"];
     let selectedReadingPages = 5;
@@ -1020,7 +1424,7 @@
       });
 
       $("#prayerChecks").innerHTML = PRAYERS.map(p =>
-        `<div class="prayerline"><span>${p}</span><button type="button" class="${r.prayers.includes(p) ? 'selected' : ''}" data-prayer="${p}">${r.prayers.includes(p) ? '✓ Completed' : 'Mark complete'}</button></div>`
+        `<div class="prayerline"><span>${p}</span><button type="button" class="${r.prayers.includes(p) ? 'selected' : ''}" data-prayer="${p}">${r.prayers.includes(p) ? '✓ Done' : 'Mark'}</button></div>`
       ).join("");
       document.querySelectorAll('[data-prayer]').forEach(b => b.onclick = () => {
         let x = dayRecord();
@@ -1029,17 +1433,17 @@
         save();
         renderTracking();
       });
-      $("#salatCount").textContent = `${r.prayers.length} of 5 prayers completed`;
+      $("#salatCount").textContent = `${r.prayers.length}/5`;
 
       $("#waterChoices").innerHTML = [1, 2, 3, 4]
-        .map(n => `<button type="button" class="${r.water === n ? 'selected' : ''}" data-water="${n}">${n} litre${n > 1 ? 's' : ''}</button>`)
+        .map(n => `<button type="button" class="${r.water === n ? 'selected' : ''}" data-water="${n}">${n} L</button>`)
         .join("");
       document.querySelectorAll('[data-water]').forEach(b => b.onclick = () => {
         dayRecord().water = Number(b.dataset.water);
         save();
         renderTracking();
       });
-      $("#waterValue").textContent = r.water ? `Today's recorded intake: ${r.water} litre${r.water > 1 ? 's' : ''}` : "Not recorded yet";
+      $("#waterValue").textContent = r.water ? `${r.water} L` : "0 L";
 
       $("#sleepStart").value = r.sleepStart || "";
       $("#sleepEnd").value = r.sleepEnd || "";
@@ -1059,7 +1463,7 @@
 
       let sessions = (state.tracking.reading || []).filter(x => x.date === $("#trackDate").value);
       $("#readingToday").textContent = sessions.length
-        ? "Today's sessions: " + sessions.map(x => `${x.book} — ${x.pages} pages`).join("; ")
+        ? "Today: " + sessions.map(x => `${x.book} (${x.pages}p)`).join(", ")
         : "No reading sessions recorded for this date yet.";
     }
 
