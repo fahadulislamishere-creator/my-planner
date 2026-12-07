@@ -1,0 +1,6 @@
+const CACHE_NAME = "my-planner-shell-v1";
+self.addEventListener("install", event => { self.skipWaiting(); });
+self.addEventListener("activate", event => { event.waitUntil(self.clients.claim()); });
+self.addEventListener("fetch", event => { if (event.request.method !== "GET") return; const url = new URL(event.request.url); if (url.origin !== self.location.origin) return; event.respondWith(fetch(event.request)); });
+self.addEventListener("push", event => { let data = {}; try { data = event.data ? event.data.json() : {}; } catch (_) { data = { body: event.data ? event.data.text() : "" }; } const title = data.title || "My Planner"; const options = { body: data.body || "You have a planner reminder.", icon: data.icon || "./icon.svg", badge: data.badge || "./icon.svg", tag: data.tag || "my-planner-reminder", data: { url: data.url || "./" } }; event.waitUntil(self.registration.showNotification(title, options)); });
+self.addEventListener("notificationclick", event => { event.notification.close(); const target = new URL(event.notification.data && event.notification.data.url || "./", self.location.origin).href; event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => { for (const client of list) if ("focus" in client) return client.focus(); return self.clients.openWindow ? self.clients.openWindow(target) : undefined; })); });
