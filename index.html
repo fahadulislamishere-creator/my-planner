@@ -550,9 +550,9 @@
         <div class="card hide" id="quickAddCard">
           <h2 id="formhead">Add activity</h2>
           <form id="taskform" class="grid">
+            <label>Date <span class="muted">(defaults to today)</span><input id="date" type="date" required></label>
             <label>Activity<input id="title" required maxlength="120" placeholder="What do you need to do?"></label>
             <button class="primary full" id="submitTask">Add</button>
-            <label>Date <span class="muted">(defaults to today)</span><input id="date" type="date" required></label>
             <div class="hide">
               <select id="cat"><option value="auto" selected>Automatic</option></select>
               <label id="bookNameWrap"><input id="bookName" list="savedBookOptions" maxlength="120"></label>
