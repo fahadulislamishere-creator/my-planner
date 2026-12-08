@@ -1049,7 +1049,7 @@
       state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];
       state.tracking=state.tracking||{};state.tracking.reading=Array.isArray(state.tracking.reading)?state.tracking.reading:[];
       let book=state.v8.books.find(b=>b.id===t.bookId)||findKnownBook(t.title,t.bookName);
-      let name=(t.bookName||(book&&book.name)||String(t.title||"").replace(/^read(?:ing)?\\s*[:\\-]?\\s*/i,"").trim()).trim();
+      let name=(t.bookName||(book&&book.name)||String(t.title||"").replace(/^read(?:ing)?\s*[:\-]?\s*/i,"").trim()).trim();
       if(!name) return true;
       const raw=prompt("How many pages did you read in "+name+"?","5");
       if(raw===null) return false;
