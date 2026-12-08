@@ -769,25 +769,6 @@
   <div id="plannerToast" class="planner-toast hide" role="status" aria-live="polite"></div>
 
   <script>
-    const plannerDialogEl=$("#plannerDialog"), plannerDialogTitle=$("#plannerDialogTitle"), plannerDialogMessage=$("#plannerDialogMessage"), plannerDialogInput=$("#plannerDialogInput");
-    let plannerDialogResolve=null, plannerToastTimer=null;
-    function showPlannerDialog({title="My Planner",message="",input=false,value="",okText="OK",cancelText="Cancel",confirm=false}={}){
-      return new Promise(resolve=>{
-        plannerDialogResolve=resolve;plannerDialogTitle.textContent=title;plannerDialogMessage.textContent=message;
-        plannerDialogInput.classList.toggle("hide",!input);plannerDialogInput.value=value;
-        $("#plannerDialogCancel").textContent=cancelText;$("#plannerDialogCancel").classList.toggle("hide",!input&&!confirm);
-        $("#plannerDialogOK").textContent=okText;plannerDialogEl.classList.remove("hide");
-        if(input){setTimeout(()=>{plannerDialogInput.focus();plannerDialogInput.select();},30);}else $("#plannerDialogOK").focus();
-      });
-    }
-    function closePlannerDialog(value){plannerDialogEl.classList.add("hide");const done=plannerDialogResolve;plannerDialogResolve=null;if(done)done(value);}
-    $("#plannerDialogOK").onclick=()=>closePlannerDialog(plannerDialogInput.classList.contains("hide")?true:plannerDialogInput.value);
-    $("#plannerDialogCancel").onclick=()=>closePlannerDialog(null);
-    plannerDialogEl.addEventListener("click",e=>{if(e.target===plannerDialogEl)closePlannerDialog(null);});
-    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!plannerDialogEl.classList.contains("hide"))closePlannerDialog(null);if(e.key==="Enter"&&!plannerDialogEl.classList.contains("hide"))closePlannerDialog(plannerDialogInput.classList.contains("hide")?true:plannerDialogInput.value);});
-    const plannerPrompt=(message,value="")=>showPlannerDialog({message,input:true,value});
-    const plannerConfirm=message=>showPlannerDialog({title:"Please confirm",message,confirm:true,okText:"Delete"});
-    function plannerAlert(message){const el=$("#plannerToast");el.textContent=message;el.classList.remove("hide");clearTimeout(plannerToastTimer);plannerToastTimer=setTimeout(()=>el.classList.add("hide"),2800);}
     // Installable PWA support for Android and desktop Chromium browsers
     let deferredInstallPrompt = null;
     const installAppBtn = document.getElementById("installAppBtn");
@@ -813,6 +794,26 @@
     };
 
     const $ = s => document.querySelector(s);
+    const plannerDialogEl=$("#plannerDialog"), plannerDialogTitle=$("#plannerDialogTitle"), plannerDialogMessage=$("#plannerDialogMessage"), plannerDialogInput=$("#plannerDialogInput");
+    let plannerDialogResolve=null, plannerToastTimer=null;
+    function showPlannerDialog({title="My Planner",message="",input=false,value="",okText="OK",cancelText="Cancel",confirm=false}={}){
+      return new Promise(resolve=>{
+        plannerDialogResolve=resolve;plannerDialogTitle.textContent=title;plannerDialogMessage.textContent=message;
+        plannerDialogInput.classList.toggle("hide",!input);plannerDialogInput.value=value;
+        $("#plannerDialogCancel").textContent=cancelText;$("#plannerDialogCancel").classList.toggle("hide",!input&&!confirm);
+        $("#plannerDialogOK").textContent=okText;plannerDialogEl.classList.remove("hide");
+        if(input){setTimeout(()=>{plannerDialogInput.focus();plannerDialogInput.select();},30);}else $("#plannerDialogOK").focus();
+      });
+    }
+    function closePlannerDialog(value){plannerDialogEl.classList.add("hide");const done=plannerDialogResolve;plannerDialogResolve=null;if(done)done(value);}
+    $("#plannerDialogOK").onclick=()=>closePlannerDialog(plannerDialogInput.classList.contains("hide")?true:plannerDialogInput.value);
+    $("#plannerDialogCancel").onclick=()=>closePlannerDialog(null);
+    plannerDialogEl.addEventListener("click",e=>{if(e.target===plannerDialogEl)closePlannerDialog(null);});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!plannerDialogEl.classList.contains("hide"))closePlannerDialog(null);if(e.key==="Enter"&&!plannerDialogEl.classList.contains("hide"))closePlannerDialog(plannerDialogInput.classList.contains("hide")?true:plannerDialogInput.value);});
+    const plannerPrompt=(message,value="")=>showPlannerDialog({message,input:true,value});
+    const plannerConfirm=message=>showPlannerDialog({title:"Please confirm",message,confirm:true,okText:"Delete"});
+    function plannerAlert(message){const el=$("#plannerToast");el.textContent=message;el.classList.remove("hide");clearTimeout(plannerToastTimer);plannerToastTimer=setTimeout(()=>el.classList.add("hide"),2800);}
+
     const pad = n => String(n).padStart(2, "0");
     const today = (offsetDays = 0) => {
       let d = new Date();
