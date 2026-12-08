@@ -550,14 +550,17 @@
         <div class="card hide" id="quickAddCard">
           <h2 id="formhead">Add activity</h2>
           <form id="taskform" class="grid">
-            <label>Date <span class="muted">(defaults to today)</span><input id="date" type="date" required></label>
             <label>Activity<input id="title" required maxlength="120" placeholder="What do you need to do?"></label>
+            <details class="optional-fields"><summary>Date &amp; time (optional)</summary><div class="optional-grid">
+              <label>Date<input id="date" type="date" required></label>
+              <label>Time<input id="time" type="time"></label>
+            </div></details>
             <button class="primary full" id="submitTask">Add</button>
             <div class="hide">
-              <select id="cat"><option value="auto" selected>Automatic</option></select>
+              <select id="cat"><option value="other" selected>Other</option></select>
               <label id="bookNameWrap"><input id="bookName" list="savedBookOptions" maxlength="120"></label>
               <label id="prayerWrap"><select id="prayer"><option value="">Choose prayer</option><option>Fajr</option><option>Dhuhr</option><option>Asr</option><option>Maghrib</option><option>Isha</option></select></label>
-              <input id="time" type="time"><input id="remind" type="number" value="10">
+              <input id="remind" type="number" value="10">
               <select id="repeat"><option value="">None</option><option value="d">Daily</option><option value="w">Weekly</option><option value="wd">Selected weekdays</option><option value="m">Monthly</option></select>
               <div id="weekdayBox"><div id="weekdayChoices"></div></div>
             </div>
@@ -703,7 +706,7 @@
       <section id="shopping" class="hide">
         <div class="card">
           <h2>Shopping list</h2>
-          <form id="v8ShopForm" class="row-2"><input id="v8Item" required maxlength="120" placeholder="What do you need to buy?"><button class="primary">Add</button></form>
+          <form id="v8ShopForm" class="grid"><div class="row-2"><input id="v8Item" required maxlength="120" placeholder="What do you need to buy?"><button class="primary">Add</button></div><details class="optional-fields"><summary>Date &amp; time (optional)</summary><div class="optional-grid"><label>Date<input id="v8ShopDate" type="date"></label><label>Time<input id="v8ShopTime" type="time"></label></div></details></form>
           <h2 style="margin-top:16px">To buy</h2><div id="v8Pending"></div>
           <h2 style="margin-top:16px">Purchased</h2><div id="v8Purchased"></div>
         </div>
@@ -839,13 +842,7 @@
     }
 
     function resolvedCategory() {
-      let chosen = $("#cat").value;
-      if(chosen==="auto"){
-        const known=findKnownBook($("#title").value,$("#bookName").value);
-        if(known) return taskCategoryForBook(known);
-        return inferCategory($("#title").value, $("#bookName").value, $("#prayer").value);
-      }
-      return chosen;
+      return $("#cat").value || "other";
     }
 
     function updateExtraFields() {
@@ -859,8 +856,8 @@
     }
 
     $("#cat").onchange = updateExtraFields;
-    $("#title").oninput = () => { if ($("#cat").value === "auto") updateExtraFields(); };
-    $("#bookName").oninput = () => { if ($("#cat").value === "auto") updateExtraFields(); };
+    $("#title").oninput = () => {};
+    $("#bookName").oninput = () => {};
     updateExtraFields();
 
     // Quick Date & Time Chips
@@ -1129,26 +1126,21 @@
 
       let now = Date.now();
       let td = today();
-      state.tasks.forEach(t => {
-        if (t.done || !t.time || t.date !== td) return;
-        let remindMins = Number(t.remind ?? 10);
-        let startMs = new Date(t.date + "T" + t.time).getTime();
-        let triggerMs = startMs - remindMins * 60000;
-        let key = t.id + "_" + t.date + "_" + t.time;
-
-        if (now >= triggerMs && now <= startMs + 60000 && !notifiedKeys.has(key)) {
+      const scheduled=[
+        ...state.tasks.filter(t=>!t.done&&t.time&&t.date===td).map(t=>({id:t.id,title:t.title,date:t.date,time:t.time,remind:t.remind??10})),
+        ...((state.v8&&Array.isArray(state.v8.shopping))?state.v8.shopping.filter(x=>!x.purchased&&x.time&&(x.date||td)===td).map(x=>({id:"shop-"+x.id,title:"Shopping: "+x.name,date:x.date||td,time:x.time,remind:x.remind??10})):[])
+      ];
+      scheduled.forEach(t=>{
+        let remindMins=Number(t.remind??10),startMs=new Date(t.date+"T"+t.time).getTime(),triggerMs=startMs-remindMins*60000,key=t.id+"_"+t.date+"_"+t.time;
+        if(now>=triggerMs&&now<=startMs+60000&&!notifiedKeys.has(key)){
           notifiedKeys.add(key);
-          try {
-            localStorage.setItem("myplanner_notified", JSON.stringify([...notifiedKeys].slice(-50)));
-            if(document.visibilityState==="visible") playReminderSound();
-            const notice = {
-              body: remindMins > 0 ? `Starts in ${remindMins} min (${t.time})` : `Starting now (${t.time})`,
-              tag: key, icon: "./icon.svg", badge: "./icon.svg", silent: false, vibrate: [250,100,250]
-            };
-            if ("serviceWorker" in navigator) {
-              navigator.serviceWorker.ready.then(reg => reg.showNotification("Up Next: " + t.title, notice)).catch(() => new Notification("Up Next: " + t.title, notice));
-            } else { new Notification("Up Next: " + t.title, notice); }
-          } catch (e) {}
+          try{
+            localStorage.setItem("myplanner_notified",JSON.stringify([...notifiedKeys].slice(-50)));
+            if(document.visibilityState==="visible")playReminderSound();
+            const notice={body:remindMins>0?"Starts in "+remindMins+" min ("+t.time+")":"Starting now ("+t.time+")",tag:key,icon:"./icon.svg",badge:"./icon.svg",silent:false,vibrate:[250,100,250]};
+            if("serviceWorker"in navigator)navigator.serviceWorker.ready.then(reg=>reg.showNotification("Up Next: "+t.title,notice)).catch(()=>new Notification("Up Next: "+t.title,notice));
+            else new Notification("Up Next: "+t.title,notice);
+          }catch(e){}
         }
       });
     }
@@ -1407,7 +1399,9 @@
       $("#prayer").value = "";
       updateExtraFields();
       $("#date").value = today();
+      $("#time").value = "";
       $("#remind").value = 10;
+      const optional=$("#taskform .optional-fields");if(optional)optional.open=false;
       $("#weekdayBox").classList.add("hide");
       document.querySelectorAll(".weekday").forEach(c => c.checked = false);
     }
@@ -1421,8 +1415,9 @@
       $("#bookName").value = t.bookName || "";
       $("#prayer").value = t.prayer || "";
       updateExtraFields();
-      $("#date").value = t.date;
+      $("#date").value = t.date || today();
       $("#time").value = t.time || "";
+      const optional=$("#taskform .optional-fields");if(optional)optional.open=!!(t.time || t.date!==today());
       $("#remind").value = t.remind ?? 10;
       $("#repeat").value = t.rep || "";
       document.querySelectorAll(".weekday").forEach(c => c.checked = (t.weekdays || []).includes(Number(c.value)));
@@ -1431,7 +1426,7 @@
       $("#submitTask").textContent = "Save";
       $("#quickAddCard").classList.remove("hide");
       $("#cancelEdit").classList.remove("hide");
-      switchTab("add");
+      switchTab("today");
     }
 
     $("#cancelEdit").onclick = () => {
@@ -1562,20 +1557,21 @@
       const sleep = state.tracking.sleep.slice().sort((a,b)=>(b.endDate+b.endTime).localeCompare(a.endDate+a.endTime));
       const lastSleep = sleep[0];
       $("#sleepResult").textContent = lastSleep
-        ? formatDuration(lastSleep.durationMins || durationMinutes(lastSleep.startDate,lastSleep.startTime,lastSleep.endDate,lastSleep.endTime)) + " sleep · " + lastSleep.startDate + " " + lastSleep.startTime + " → " + lastSleep.endDate + " " + lastSleep.endTime
+        ? formatDuration(lastSleep.durationMins || durationMinutes(lastSleep.startDate,lastSleep.startTime,lastSleep.endDate,lastSleep.endTime))
         : "Not recorded yet";
-      $("#sleepHistory").innerHTML = sleep.slice(0,8).map(x=>"<div>"+esc(x.startDate+" "+x.startTime+" → "+x.endDate+" "+x.endTime)+" · "+formatDuration(x.durationMins || durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime))+"</div>").join("") || "No sleep history yet.";
+      $("#sleepHistory").innerHTML = sleep.slice(0,8).map(x=>"<div>"+formatDuration(x.durationMins || durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime))+"</div>").join("") || "";
 
       const naps = state.tracking.naps.slice().sort((a,b)=>(b.endDate+b.endTime).localeCompare(a.endDate+a.endTime));
       const lastNap = naps[0];
       $("#napResult").textContent = lastNap
         ? "Last nap: " + formatDuration(lastNap.durationMins || durationMinutes(lastNap.startDate,lastNap.startTime,lastNap.endDate,lastNap.endTime))
         : "No nap recorded";
-      $("#napHistory").innerHTML = naps.slice(0,8).map(x=>"<div>"+esc(x.startDate+" "+x.startTime+" → "+x.endDate+" "+x.endTime)+" · "+formatDuration(x.durationMins || durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime))+"</div>").join("") || "No nap history yet.";
+      $("#napHistory").innerHTML = naps.slice(0,8).map(x=>"<div>"+formatDuration(x.durationMins || durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime))+"</div>").join("") || "";
     }
 
     $("#trackDate").value = today();
     $("#trackDate").onchange = renderTracking;
+    $("#v8ShopDate").value = today();
 
     $("#sleepForm").onsubmit = e => {
       e.preventDefault();
@@ -1668,7 +1664,28 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
   .v8-book-info{flex:1 1 100%!important;overflow-wrap:anywhere;}
   .v8-book-actions{display:flex;gap:6px;flex-wrap:wrap;width:100%;}
   .v8-book-actions button{flex:1 1 30%;min-width:0;padding:8px 6px;font-size:13px;}
-  .card{padding:14px;}
+  .card{padding:12px;margin:7px 0;}
+  #track>.card{padding:10px 12px;}
+  #track h2{margin-bottom:2px;}
+  .prayerline{padding:5px 0;align-items:center;flex-wrap:nowrap;}
+  .prayerline>span{flex:1 1 auto;min-width:0;}
+  .prayerline button{min-height:36px;padding:5px 8px;font-size:12px;}
+  #prayerChecks .quick{gap:4px;}
+  #prayerChecks .quick button{min-height:34px;padding:4px 6px!important;font-size:11px;}
+  #dailyQuranChecks .prayerline{padding:5px 0;}
+  #dailyQuranChecks input{min-height:24px;width:24px!important;}
+  #sleepForm,#napForm{gap:7px!important;}
+  #sleepForm .row-2,#napForm .row-2{grid-template-columns:1fr 1fr;gap:7px;}
+  #sleepForm label,#napForm label{font-size:11px;gap:3px;}
+  #sleepForm input,#napForm input{padding:8px 7px;min-height:40px;}
+  #sleepForm button,#napForm button{min-height:38px;padding:7px 10px;}
+  .sleepresult{font-size:17px;margin-top:6px;}
+  #sleepHistory,#napHistory{font-size:11px;margin-top:4px!important;}
+  .optional-fields{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;}
+  .optional-fields summary{font-size:13px;color:var(--mu);font-weight:600;cursor:pointer;padding:3px 0;}
+  .optional-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+  .optional-grid label{font-size:11px;}
+  .optional-grid input{min-height:42px;padding:8px;}
 }
 .v8-book-row{align-items:center;}
 .v8-book-info{min-width:0;flex:1;}
@@ -1706,9 +1723,9 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       document.querySelectorAll("[data-v8pages]").forEach(b=>b.onclick=()=>$("#v8Pages").value=b.dataset.v8pages);
       $("#v8ReadDate").value=today();
       $("#v8ReadForm").onsubmit=e=>{e.preventDefault();let b=state.v8.books.find(x=>x.id===$("#v8BookSelect").value),p=Number($("#v8Pages").value);if(!b||!Number.isInteger(p)||p<1)return;state.tracking.reading.push({id:uid(),bookId:b.id,book:b.name,category:({Academic:"book","General Reading":"book","International Relations":"ir",History:"history",Religion:"rel",Fiction:"book",Biography:"book",Other:"book"})[b.category],pages:p,date:$("#v8ReadDate").value});let total=Number(b.totalPages)||0,read=state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0);if(total&&read>=total)b.done=true;persist();renderBooks();$("#v8Pages").value=5;};
-      function renderShop(){let a=state.v8.shopping.filter(x=>!x.purchased),d=state.v8.shopping.filter(x=>x.purchased);const row=x=>'<div class="prayerline"><span>'+safe(x.name)+'</span><span><button type="button" data-v8buy="'+x.id+'">'+(x.purchased?"Undo":"Purchased")+'</button> <button type="button" data-v8remove="'+x.id+'">×</button></span></div>';$("#v8Pending").innerHTML=a.map(row).join("")||'<p class="muted">Nothing to buy.</p>';$("#v8Purchased").innerHTML=d.map(row).join("")||'<p class="muted">Nothing purchased yet.</p>';document.querySelectorAll("[data-v8buy]").forEach(b=>b.onclick=()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8buy);x.purchased=!x.purchased;persist();renderShop();});document.querySelectorAll("[data-v8remove]").forEach(b=>b.onclick=()=>{state.v8.shopping=state.v8.shopping.filter(z=>z.id!==b.dataset.v8remove);persist();renderShop();});}
+      function renderShop(){let a=state.v8.shopping.filter(x=>!x.purchased),d=state.v8.shopping.filter(x=>x.purchased);const row=x=>'<div class="prayerline"><span>'+safe(x.name)+'<small class="muted" style="display:block">'+(x.date||today())+(x.time?' · '+safe(x.time):' · Whenever')+'</small></span><span><button type="button" data-v8buy="'+x.id+'">'+(x.purchased?"Undo":"Purchased")+'</button> <button type="button" data-v8remove="'+x.id+'">×</button></span></div>';$("#v8Pending").innerHTML=a.map(row).join("")||'<p class="muted">Nothing to buy.</p>';$("#v8Purchased").innerHTML=d.map(row).join("")||'<p class="muted">Nothing purchased yet.</p>';document.querySelectorAll("[data-v8buy]").forEach(b=>b.onclick=()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8buy);x.purchased=!x.purchased;persist();renderShop();});document.querySelectorAll("[data-v8remove]").forEach(b=>b.onclick=()=>{state.v8.shopping=state.v8.shopping.filter(z=>z.id!==b.dataset.v8remove);persist();renderShop();});}
       window.renderShoppingTab=()=>{ensure();renderShop();};
-      $("#v8ShopForm").onsubmit=e=>{e.preventDefault();let name=$("#v8Item").value.trim();if(!name)return;state.v8.shopping.push({id:uid(),name,purchased:false});$("#v8Item").value="";persist();renderShop();};
+      $("#v8ShopForm").onsubmit=e=>{e.preventDefault();let name=$("#v8Item").value.trim();if(!name)return;state.v8.shopping.push({id:uid(),name,date:$("#v8ShopDate").value||today(),time:$("#v8ShopTime").value||"",remind:10,purchased:false});$("#v8Item").value="";$("#v8ShopTime").value="";$("#v8ShopDate").value=today();const d=$("#v8ShopForm .optional-fields");if(d)d.open=false;persist();renderShop();};
 function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       const oldTrack=renderTracking;
       renderTracking=function(){oldTrack();ensure();let r=dayRecord();r.prayerStatus=r.prayerStatus||{};$("#prayerChecks").innerHTML=PRAYERS.map(p=>{let s=r.prayerStatus[p]||(r.prayers.includes(p)?"Alone":"");return '<div class="prayerline"><span>'+p+'</span><div class="quick" style="margin:0">'+["Jamaat","Alone","Qaza"].map(v=>'<button type="button" data-v8prayer="'+p+'" data-v8status="'+v+'" class="'+(s===v?"selected":"")+'" style="padding:6px 8px;min-width:0">'+v+'</button>').join("")+'</div></div>';}).join("");document.querySelectorAll("[data-v8prayer]").forEach(b=>b.onclick=()=>{let x=dayRecord();x.prayerStatus=x.prayerStatus||{};x.prayerStatus[b.dataset.v8prayer]=b.dataset.v8status;x.prayers=PRAYERS.filter(p=>x.prayerStatus[p]);persist();renderTracking();});$("#salatCount").textContent=PRAYERS.filter(p=>r.prayerStatus[p]||r.prayers.includes(p)).length+"/5";};
