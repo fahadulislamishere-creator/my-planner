@@ -559,24 +559,8 @@
               </select>
             </label>
 
-            <label iivity -->
-      <section id="add" class="hide">
-        <div class="card">
-          <h2 id="formhead">Plan something meaningful</h2>
-          <p class="muted">Add an activity. Category is detected automatically as you type.</p>
-          <form id="taskform" class="grid">
-            <label>Activity
-              <input id="title" required maxlength="120" placeholder="e.g. Math-181 lecture or Read 20 pages">
-            </label>
-
-            <label>Category <span class="muted">(optional)</span>
-              <select id="cat">
-                <option value="auto" selected>✨ Choose automatically</option>
-              </select>
-            </label>
-
             <label id="bookNameWrap" class="hide">Book or topic
-              <input id="bookName" maxlength="120" placeholder="e.g. Nuclear War">
+              <input id="bookName" list="savedBookOptions" maxlength="120" placeholder="Choose a saved book or type a new name"><datalist id="savedBookOptions"></datalist>
             </label>
 
             <label id="prayerWrap" class="hide">Daily prayer
@@ -633,6 +617,25 @@
             <button class="primary full" id="submitTask">Add to my day</button>
             <button type="button" id="cancelEdit" class="hide" style="width: 100%;">Cancel edit</button>
           </form>
+        </div>
+        <div class="next-sticky" id="next"></div>
+
+        <div class="card">
+          <h2>🕒 Scheduled</h2>
+          <p class="muted">Activities with a set start time.</p>
+          <div id="fixed"></div>
+        </div>
+
+        <div class="card">
+          <h2>🌿 Whenever you can</h2>
+          <p class="muted">Activities without a fixed time.</p>
+          <div id="flex"></div>
+        </div>
+
+        <div class="card">
+          <h2>✓ Done for today</h2>
+          <p class="muted">A record of what you have accomplished.</p>
+          <div id="completed"></div>
         </div>
       </section>
 
@@ -871,7 +874,7 @@
 
     function findKnownBook(title, bookName="") {
       const books=state.v8&&Array.isArray(state.v8.books)?state.v8.books:[];
-      const norm=x=>String(x||"").trim().toLowerCase().replace(/\s+/g," ");
+      const norm=x=>String(x||"").trim().toLowerCase().replace(/\\s+/g," ");
       const a=norm(bookName),b=norm(title);
       return books.find(x=>{const n=norm(x.name);return n&&(a===n||b===n||b==="read "+n||b.startsWith("read "+n+" "));})||null;
     }
