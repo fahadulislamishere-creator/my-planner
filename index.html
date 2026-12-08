@@ -871,7 +871,7 @@
 
     function findKnownBook(title, bookName="") {
       const books=state.v8&&Array.isArray(state.v8.books)?state.v8.books:[];
-      const norm=x=>String(x||"").trim().toLowerCase().replace(/\\s+/g," ");
+      const norm=x=>String(x||"").trim().toLowerCase().replace(/\s+/g," ");
       const a=norm(bookName),b=norm(title);
       return books.find(x=>{const n=norm(x.name);return n&&(a===n||b===n||b==="read "+n||b.startsWith("read "+n+" "));})||null;
     }
@@ -1410,6 +1410,7 @@
 
     // Bottom Tab Navigation
     function switchTab(tabName) {
+      if(tabName==="add") tabName="today";
       document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x.dataset.tab === tabName));
       ["today", "track", "progress"].forEach(id => $("#" + id).classList.toggle("hide", id !== tabName));
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1692,7 +1693,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       $("#app").insertBefore(sec,document.querySelector("nav.bottom-nav"));
       const account=document.querySelector("#progress .card:last-child");
       const openBtn=document.createElement("button");openBtn.type="button";openBtn.className="primary full";openBtn.textContent="Open Life Modules";openBtn.style.marginBottom="10px";openBtn.onclick=openModules;account.insertBefore(openBtn,account.firstChild);
-      function openModules(){["today","add","track","progress"].forEach(id=>$("#"+id).classList.add("hide"));sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));renderAll();}
+      function openModules(){["today","track","progress"].forEach(id=>$("#"+id).classList.add("hide"));sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));renderAll();}
       $("#v8Back").onclick=()=>switchTab("progress");
       document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");});
       let editClass=null;
