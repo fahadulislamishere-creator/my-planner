@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1652,6 +1652,29 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
 .v8-class-cell strong{font-size:12px}.v8-class-cell span{font-size:12px;font-weight:700;color:var(--accent,#75baff)}.v8-class-cell small{font-size:10px;color:var(--muted)}
 .v8-cell-actions{display:flex;justify-content:center;gap:4px;margin-top:3px}.v8-cell-actions button{font-size:10px;padding:3px 6px;min-height:24px}
 @media(max-width:600px){.v8-grid-wrap{margin-left:-4px;width:calc(100% + 8px)}.v8-routine-grid{min-width:820px}}
+@media(max-width:600px){
+  html{ -webkit-text-size-adjust:100%; }
+  body{padding-left:10px;padding-right:10px;padding-bottom:calc(var(--nav-h) + var(--safe-bottom) + 24px);}
+  input,select,textarea{font-size:16px!important;min-height:46px;}
+  button{min-height:44px;touch-action:manipulation;}
+  nav.bottom-nav button{min-height:64px;padding:7px 2px;}
+  nav.bottom-nav button .ico{font-size:21px;}
+  #addFab{width:58px;height:58px;right:16px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 12px);}
+  .row-2{grid-template-columns:minmax(0,1fr);gap:8px;}
+  .prayerline{gap:8px;align-items:flex-start;flex-wrap:wrap;}
+  .prayerline>span{min-width:0;flex:1 1 100%;}
+  .prayerline button{min-width:0;flex:1 1 auto;}
+  .v8-book-row{align-items:flex-start;}
+  .v8-book-info{flex:1 1 100%!important;overflow-wrap:anywhere;}
+  .v8-book-actions{display:flex;gap:6px;flex-wrap:wrap;width:100%;}
+  .v8-book-actions button{flex:1 1 30%;min-width:0;padding:8px 6px;font-size:13px;}
+  .card{padding:14px;}
+}
+.v8-book-row{align-items:center;}
+.v8-book-info{min-width:0;flex:1;}
+.v8-book-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+.v8-book-actions button{min-width:0;padding:7px 9px;}
+.v8-book-actions .danger{color:var(--danger);border-color:var(--danger);}
 `;document.head.appendChild(routineStyle);
       const sec=document.createElement("section");sec.id="v8modules";sec.className="hide";
       sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="classes">🎓 Classes</button><button data-v8="books">📚 Library</button></div></div>'+
@@ -1678,7 +1701,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       }
       $("#v8Enabled").onchange=()=>{state.v8.routineEnabled=$("#v8Enabled").checked;persist();renderClasses();};
       $("#v8ClassForm").onsubmit=e=>{e.preventDefault();let c={id:editClass||uid(),course:$("#v8Course").value.trim(),code:$("#v8Code").value.trim(),teacher:$("#v8Teacher").value.trim(),day:Number($("#v8Day").value),start:$("#v8Start").value,end:$("#v8End").value};if(c.end<=c.start){alert("End time must be later than start time.");return;}if(editClass){let i=state.v8.classes.findIndex(x=>x.id===editClass);if(i>=0)state.v8.classes[i]=c;}else state.v8.classes.push(c);editClass=null;$("#v8ClassForm").reset();$("#v8ClassForm").querySelector("button.primary").textContent="Add class";persist();renderClasses();};
-      function renderBooks(){ensure();let books=state.v8.books;$("#v8BookSelect").innerHTML=books.map(b=>'<option value="'+b.id+'">'+safe(b.name)+'</option>').join("");const dl=$("#savedBookOptions");if(dl)dl.innerHTML=books.map(b=>'<option value="'+safe(b.name)+'"></option>').join("");$("#v8BookList").innerHTML=books.map(b=>{let ss=state.tracking.reading.filter(s=>s.bookId===b.id),pg=ss.reduce((n,s)=>n+(+s.pages||0),0),total=Number(b.totalPages)||0,done=!!b.done||(total>0&&pg>=total),pct=total?Math.min(100,Math.round(pg/total*100)):0;return '<div class="prayerline"><span>'+safe(b.name)+'<small class="muted" style="display:block">'+safe(b.category)+' · '+pg+(total?' / '+total:'')+' pages · '+ss.length+' sessions'+(done?' · ✓ Done':'')+'</small>'+(total?'<span style="display:block;height:5px;background:var(--line);border-radius:8px;margin-top:5px;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:var(--ac)"></i></span>':'')+'</span><button type="button" data-v8bookpages="'+b.id+'">'+(total?'Edit pages':'Set pages')+'</button><button type="button" data-v8bookdone="'+b.id+'">'+(done?'Undo done':'Mark done')+'</button></div>';}).join("")||'<p class="muted">Library is empty.</p>';document.querySelectorAll("[data-v8bookpages]").forEach(btn=>btn.onclick=()=>{let b=books.find(x=>x.id===btn.dataset.v8bookpages);if(!b)return;let raw=prompt("Total pages in "+b.name+":",String(b.totalPages||""));if(raw===null)return;let total=Number(raw);if(!Number.isInteger(total)||total<1){alert("Enter a valid total page count.");return;}b.totalPages=total;let read=state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0);if(read>=total)b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8bookdone]").forEach(btn=>btn.onclick=()=>{let b=books.find(x=>x.id===btn.dataset.v8bookdone);if(b){b.done=!b.done;persist();renderBooks();}});$("#v8History").innerHTML=state.tracking.reading.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40).map(s=>'<div class="prayerline"><span>'+safe(s.book)+'<small class="muted" style="display:block">'+safe(s.date)+' · '+s.pages+' pages</small></span></div>').join("");}
+      function renderBooks(){ensure();let books=state.v8.books;$("#v8BookSelect").innerHTML=books.map(b=>'<option value="'+b.id+'">'+safe(b.name)+'</option>').join("");const dl=$("#savedBookOptions");if(dl)dl.innerHTML=books.map(b=>'<option value="'+safe(b.name)+'"></option>').join("");$("#v8BookList").innerHTML=books.map(b=>{let ss=state.tracking.reading.filter(s=>s.bookId===b.id),pg=ss.reduce((n,s)=>n+(+s.pages||0),0),total=Number(b.totalPages)||0,done=!!b.done||(total>0&&pg>=total),pct=total?Math.min(100,Math.round(pg/total*100)):0;return '<div class="prayerline v8-book-row"><span class="v8-book-info">'+safe(b.name)+'<small class="muted" style="display:block">'+safe(b.category)+' · '+pg+(total?' / '+total:'')+' pages · '+ss.length+' sessions'+(done?' · ✓ Done':'')+'</small>'+(total?'<span style="display:block;height:5px;background:var(--line);border-radius:8px;margin-top:5px;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:var(--ac)"></i></span>':'')+'</span><div class="v8-book-actions"><button type="button" data-v8bookpages="'+b.id+'">'+(total?'Edit pages':'Set pages')+'</button><button type="button" data-v8bookdone="'+b.id+'">'+(done?'Undo done':'Mark done')+'</button><button type="button" class="danger" data-v8bookdelete="'+b.id+'">Delete</button></div></div>';}).join("")||'<p class="muted">Library is empty.</p>';document.querySelectorAll("[data-v8bookpages]").forEach(btn=>btn.onclick=()=>{let b=books.find(x=>x.id===btn.dataset.v8bookpages);if(!b)return;let raw=prompt("Total pages in "+b.name+":",String(b.totalPages||""));if(raw===null)return;let total=Number(raw);if(!Number.isInteger(total)||total<1){alert("Enter a valid total page count.");return;}b.totalPages=total;let read=state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0);if(read>=total)b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8bookdone]").forEach(btn=>btn.onclick=()=>{let b=books.find(x=>x.id===btn.dataset.v8bookdone);if(b){b.done=!b.done;persist();renderBooks();}});document.querySelectorAll("[data-v8bookdelete]").forEach(btn=>btn.onclick=()=>{let b=books.find(x=>x.id===btn.dataset.v8bookdelete);if(!b)return;if(!confirm('Remove "'+b.name+'" from your Library? Its reading history will be kept.'))return;state.v8.books=state.v8.books.filter(x=>x.id!==b.id);persist();renderBooks();});$("#v8History").innerHTML=state.tracking.reading.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40).map(s=>'<div class="prayerline"><span>'+safe(s.book)+'<small class="muted" style="display:block">'+safe(s.date)+' · '+s.pages+' pages</small></span></div>').join("");}
       $("#v8BookForm").onsubmit=e=>{e.preventDefault();let n=$("#v8BookName").value.trim(),total=Number($("#v8BookTotal").value);if(state.v8.books.some(b=>b.name.toLowerCase()===n.toLowerCase())){alert("Book already exists.");return;}if(!Number.isInteger(total)||total<1){alert("Enter the book's total page count.");return;}state.v8.books.push({id:uid(),name:n,category:$("#v8BookCat").value,totalPages:total,done:false});$("#v8BookForm").reset();persist();renderBooks();};
       document.querySelectorAll("[data-v8pages]").forEach(b=>b.onclick=()=>$("#v8Pages").value=b.dataset.v8pages);
       $("#v8ReadDate").value=today();
