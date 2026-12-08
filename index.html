@@ -622,7 +622,7 @@
 
         <div class="card">
           <h2>😴 Overnight sleep</h2>
-          <p class="muted">Record the actual date and time you fell asleep and woke up.</p>
+          
           <form id="sleepForm" class="grid" style="margin-top: 8px;">
             <div class="row-2">
               <label>Sleep date
@@ -648,7 +648,7 @@
 
         <div class="card">
           <h2>🌙 Nap tracker</h2>
-          <p class="muted">Naps are recorded separately from overnight sleep.</p>
+          
           <form id="napForm" class="grid" style="margin-top:8px">
             <div class="row-2">
               <label>Nap date
@@ -806,8 +806,8 @@
     };
 
     // Initialize category dropdown & date
-    $("#cat").innerHTML = '<option value="auto">✨ Choose automatically</option>' +
-      Object.entries(C).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+    $("#cat").innerHTML = Object.entries(C).map(([k, v]) => '<option value="'+k+'">'+v+'</option>').join("");
+    $("#cat").value = "other";
     $("#date").value = today();
     $("#quickAddCard").classList.add("hide");
 
@@ -1394,7 +1394,7 @@
       $("#submitTask").textContent = "Add";
       $("#cancelEdit").classList.add("hide");
       $("#taskform").reset();
-      $("#cat").value = "auto";
+      $("#cat").value = "other";
       $("#bookName").value = "";
       $("#prayer").value = "";
       updateExtraFields();
