@@ -1197,8 +1197,8 @@
 
         rows = [
           ["Water days", water.length, records.length],
-          ...sleepEntries.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>["Sleep · "+x.date, Number(x.hours).toFixed(1)+" h", 7]),
-          ...napEntries.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>["Nap · "+x.date, Number(x.hours).toFixed(1)+" h", 2]),
+          ...sleepEntries.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>["Sleep · "+x.date, Number(x.hours), 7]),
+          ...napEntries.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>["Nap · "+x.date, Number(x.hours), 2]),
           ...Object.entries(fitnessTotals).map(([name, minutes]) => [name + " (min)", minutes, fitnessMinutes || 0])
         ].filter(row => row[0].includes("Water") || row[0].includes("Sleep") || row[1] > 0);
         if (legacyWorkouts) rows.push(["V7 workouts", legacyWorkouts, legacyWorkouts]);
@@ -1561,23 +1561,6 @@
     $("#trackDate").value = today();
     $("#trackDate").onchange = renderTracking;
 
-    $("#readingForm").onsubmit = e => {
-      e.preventDefault();
-      state.tracking = state.tracking || { days: {}, reading: [] };
-      state.tracking.reading = state.tracking.reading || [];
-      state.tracking.reading.push({
-        id: crypto.randomUUID(),
-        date: $("#trackDate").value,
-        category: $("#readingCategory").value,
-        book: $("#readingBook").value.trim(),
-        pages: selectedReadingPages
-      });
-      $("#readingBook").value = "";
-      save();
-      renderTracking();
-    };
-
-
     /* V8 additive life modules; all new data is stored in the existing per-user JSONB document. */
     (function(){
       const days=[["Saturday",6],["Sunday",0],["Monday",1],["Tuesday",2],["Wednesday",3]];
@@ -1589,6 +1572,17 @@
         state.tracking.reading=Array.isArray(state.tracking.reading)?state.tracking.reading:[];
         state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep:[];
         state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps:[];
+        // Migrate existing time-based sleep/nap records into daily hour totals without deleting them.
+        state.tracking.sleep=state.tracking.sleep.map(x=>{
+          if(x.date&&Number.isFinite(Number(x.hours)))return x;
+          const mins=Number(x.durationMins)||((x.startDate&&x.startTime&&x.endDate&&x.endTime)?Math.max(0,durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime)):0);
+          return {...x,date:x.endDate||x.startDate||today(),hours:Math.round(mins/60*10)/10};
+        });
+        state.tracking.naps=state.tracking.naps.map(x=>{
+          if(x.date&&Number.isFinite(Number(x.hours)))return x;
+          const mins=Number(x.durationMins)||((x.startDate&&x.startTime&&x.endDate&&x.endTime)?Math.max(0,durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime)):0);
+          return {...x,date:x.endDate||x.startDate||today(),hours:Math.round(mins/60*10)/10};
+        });
         Object.entries(state.tracking.days).forEach(([day,rec])=>{
           if(rec&&rec.sleepStart&&rec.sleepEnd&&!rec.sleepMigrated){
             let startDate=day;
