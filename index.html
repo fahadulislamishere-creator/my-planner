@@ -1528,6 +1528,17 @@
       });
       $("#exerciseValue").textContent = Object.entries(r.fitness).filter(x=>Number(x[1])>0).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ") || "Nothing recorded yet";
 
+      const qDate = $("#trackDate").value || today();
+      state.tracking.quran = state.tracking.quran || {};
+      state.tracking.quran[qDate] = state.tracking.quran[qDate] || {};
+      const quranItems = [["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];
+      if (new Date(qDate + "T12:00:00").getDay() === 5) quranItems.push(["kahf10","Surah Al-Kahf · First 10 verses"]);
+      $("#dailyQuranChecks").innerHTML = quranItems.map(x => '<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");
+      document.querySelectorAll("[data-daily-quran]").forEach(b => b.onchange = () => {
+        state.tracking.quran[qDate][b.dataset.dailyQuran] = b.checked;
+        save();
+      });
+
       let sessions = (state.tracking.reading || []).filter(x => x.date === $("#trackDate").value);
       $("#readingToday").textContent = sessions.length
         ? "Today: " + sessions.map(x => `${x.book} (${x.pages}p)`).join(", ")
