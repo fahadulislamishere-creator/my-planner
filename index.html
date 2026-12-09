@@ -630,55 +630,25 @@
         </div>
 
         <div class="card">
-          <h2>😴 Overnight sleep</h2>
-          
-          <form id="sleepForm" class="grid" style="margin-top: 8px;">
-            <div class="row-2">
-              <label>Sleep date
-                <input id="sleepStartDate" type="date" required>
-              </label>
-              <label>Sleep time
-                <input id="sleepStartTime" type="time" required>
-              </label>
-            </div>
-            <div class="row-2">
-              <label>Wake-up date
-                <input id="sleepEndDate" type="date" required>
-              </label>
-              <label>Wake-up time
-                <input id="sleepEndTime" type="time" required>
-              </label>
-            </div>
-            <button class="primary">Save sleep record</button>
-          </form>
-          <div id="sleepResult" class="sleepresult">Not recorded yet</div>
-          <div id="sleepHistory" class="muted" style="margin-top:8px"></div>
+          <h2>😴 Sleep</h2>
+          <p class="muted">Select your total overnight sleep.</p>
+          <div class="quick" id="sleepChoices">
+            <button type="button" data-sleep-hours="4">4 hours</button>
+            <button type="button" data-sleep-hours="5">5 hours</button>
+            <button type="button" data-sleep-hours="6">6 hours</button>
+            <button type="button" data-sleep-hours="7">7 hours</button>
+          </div>
         </div>
 
         <div class="card">
-          <h2>🌙 Nap tracker</h2>
-          
-          <form id="napForm" class="grid" style="margin-top:8px">
-            <div class="row-2">
-              <label>Nap date
-                <input id="napStartDate" type="date" required>
-              </label>
-              <label>Start time
-                <input id="napStartTime" type="time" required>
-              </label>
-            </div>
-            <div class="row-2">
-              <label>End date
-                <input id="napEndDate" type="date" required>
-              </label>
-              <label>End time
-                <input id="napEndTime" type="time" required>
-              </label>
-            </div>
-            <button class="primary">Save nap</button>
-          </form>
-          <div id="napResult" class="sleepresult">No nap recorded</div>
-          <div id="napHistory" class="muted" style="margin-top:8px"></div>
+          <h2>🌙 Nap</h2>
+          <p class="muted">Select how long you napped.</p>
+          <div class="quick" id="napChoices">
+            <button type="button" data-nap-hours="0.5">0.5 hour</button>
+            <button type="button" data-nap-hours="1">1 hour</button>
+            <button type="button" data-nap-hours="1.5">1.5 hours</button>
+            <button type="button" data-nap-hours="2">2 hours</button>
+          </div>
         </div>
 
         <div class="card">
@@ -687,28 +657,6 @@
           <p id="exerciseValue" class="muted" style="margin-top: 8px; margin-bottom: 0;">Nothing recorded yet</p>
         </div>
 
-        <div class="card">
-          <h2>📚 Reading session</h2>
-          <form id="readingForm" class="grid">
-            <label>Reading area
-              <select id="readingCategory">
-                <option value="book">General reading</option>
-                <option value="rel">Religious reading</option>
-                <option value="history">History</option>
-                <option value="ir">International Relations</option>
-              </select>
-            </label>
-            <label>Book / topic
-              <input id="readingBook" required maxlength="120" placeholder="Book or topic name">
-            </label>
-            <div>
-              <label>Pages read</label>
-              <div class="quick" id="readingPageChoices"></div>
-            </div>
-            <button class="primary">Save reading session</button>
-          </form>
-          <div id="readingToday" class="muted" style="margin-top: 10px;"></div>
-        </div>
       </section>
 
       <!-- Tab 3: Shopping -->
@@ -828,17 +776,15 @@
     let saving = false;
     let editingId = null;
     let expandedTaskId = null;
-    let progressGroup = "academic";
+    let progressGroup = "salat";
     let notifiedKeys = new Set(JSON.parse(localStorage.getItem("myplanner_notified") || "[]"));
 
     const GROUPS = {
-      academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance, assignments and focused study" },
       salat: { label: "🤲 Salat", cats: ["namaz"], hint: "Track each of the five daily prayers separately" },
-      religious: { label: "🕌 Religious", cats: ["rel"], hint: "Quran, Hadith and other religious books" },
-      books: { label: "📖 Reading", cats: ["book"], hint: "Record books and reading sessions" },
-      ir: { label: "🌍 Intl Relations", cats: ["ir"], hint: "Track reading and learning in international relations" },
-      history: { label: "🏛️ History", cats: ["history"], hint: "Track historical books, topics and reading time" },
-      health: { label: "💪 Health", cats: ["health"], hint: "Exercise, fitness and health routines" },
+      health: { label: "💪 Health", cats: ["health"], hint: "Water, sleep, naps, exercise and movement" },
+      religious: { label: "🕌 Religious", cats: ["rel"], hint: "Quran, Hadith and religious reading" },
+      academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance, assignments and focused study" },
+      books: { label: "📖 Reading", cats: ["book", "ir", "history"], hint: "Books, page progress and reading consistency" },
       other: { label: "🌱 Other", cats: ["shop", "food", "fam", "other"], hint: "Personal development, daily living and relationships" }
     };
 
@@ -1206,7 +1152,7 @@
         from = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
       }
 
-      let g = GROUPS[progressGroup];
+      let g = GROUPS[progressGroup] || GROUPS.salat;
       let label = { d: "Today", w: "7 days", m: "30 days" }[range];
       let records = Object.entries(state.tracking?.days || {})
         .filter(([date]) => date >= from && date <= today())
@@ -1227,7 +1173,8 @@
         });
       } else if (progressGroup === "health") {
         let water = records.filter(r => r.water);
-        let sleep = records.filter(r => r.sleepStart && r.sleepEnd);
+        const sleepEntries = (state.tracking?.sleep || []).filter(x => x.date >= from && x.date <= today());
+        const napEntries = (state.tracking?.naps || []).filter(x => x.date >= from && x.date <= today());
         // V8 fitness values are minutes by activity; retain V7 exercise counts for old records.
         const fitnessTotals = { "Morning Walk": 0, "Exercise": 0, "Sports": 0 };
         let legacyWorkouts = 0;
@@ -1238,33 +1185,35 @@
           });
         });
         const fitnessMinutes = Object.values(fitnessTotals).reduce((n, minutes) => n + minutes, 0);
-        let sleepMinutes = sleep.reduce((n, r) => {
-          let [sh, sm] = r.sleepStart.split(":").map(Number);
-          let [eh, em] = r.sleepEnd.split(":").map(Number);
-          let v = eh * 60 + em - (sh * 60 + sm);
-          return n + (v <= 0 ? v + 1440 : v);
-        }, 0);
+        const avgSleep = sleepEntries.length ? sleepEntries.reduce((n,x)=>n+Number(x.hours||0),0)/sleepEntries.length : 0;
+        const avgNap = napEntries.length ? napEntries.reduce((n,x)=>n+Number(x.hours||0),0)/napEntries.length : 0;
 
         summary = `<div class="cols">
           <div><strong>${water.length ? (water.reduce((n, r) => n + Number(r.water), 0) / water.length).toFixed(1) + " L" : "—"}</strong><div class="muted">Avg water</div></div>
-          <div><strong>${sleep.length ? (sleepMinutes / sleep.length / 60).toFixed(1) + " h" : "—"}</strong><div class="muted">Avg sleep</div></div>
+          <div><strong>${avgSleep ? avgSleep.toFixed(1) + " h" : "—"}</strong><div class="muted">Avg sleep</div></div>
+          <div><strong>${avgNap ? avgNap.toFixed(1) + " h" : "—"}</strong><div class="muted">Avg nap</div></div>
           <div><strong>${fitnessMinutes ? fitnessMinutes + " min" : legacyWorkouts + " legacy"}</strong><div class="muted">Fitness time</div></div>
         </div>`;
 
         rows = [
           ["Water days", water.length, records.length],
-          ["Sleep days", sleep.length, records.length],
+          ...sleepEntries.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>["Sleep · "+x.date, Number(x.hours).toFixed(1)+" h", 7]),
+          ...napEntries.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>["Nap · "+x.date, Number(x.hours).toFixed(1)+" h", 2]),
           ...Object.entries(fitnessTotals).map(([name, minutes]) => [name + " (min)", minutes, fitnessMinutes || 0])
         ].filter(row => row[0].includes("Water") || row[0].includes("Sleep") || row[1] > 0);
         if (legacyWorkouts) rows.push(["V7 workouts", legacyWorkouts, legacyWorkouts]);
-      } else if (["books", "religious", "ir", "history"].includes(progressGroup)) {
-        let sessions = (state.tracking?.reading || []).filter(x => x.date >= from && x.date <= today() && g.cats.includes(x.category));
-        let pages = sessions.reduce((n, x) => n + (Number(x.pages) || 0), 0);
+      } else if (progressGroup === "books") {
+        const logs = (state.v8?.readingLog || []).filter(x => x.date >= from && x.date <= today());
+        const pages = logs.reduce((n,x)=>n+Number(x.pages||0),0);
+        const daysRead = new Set(logs.filter(x=>Number(x.pages)>0).map(x=>x.date)).size;
+        const avgPages = daysRead ? pages/daysRead : 0;
         summary = `<div class="cols">
           <div><strong>${pages}</strong><div class="muted">Pages read</div></div>
-          <div><strong>${sessions.length}</strong><div class="muted">Sessions</div></div>
+          <div><strong>${avgPages ? avgPages.toFixed(1) : "—"}</strong><div class="muted">Avg pages / reading day</div></div>
         </div>`;
-        rows = sessions.length ? [["Pages read", pages, pages], ["Sessions", sessions.length, sessions.length]] : [];
+        const byBook = {};
+        logs.forEach(x=>{byBook[x.book]=(byBook[x.book]||0)+Number(x.pages||0);});
+        rows = Object.entries(byBook).map(([name,n])=>[name,n,n]);
       } else {
         summary = `<div><strong>${done.length}</strong><div class="muted">Completed activities</div></div>`;
         rows = [
@@ -1590,51 +1539,27 @@
       state.tracking.sleep = Array.isArray(state.tracking.sleep) ? state.tracking.sleep : [];
       state.tracking.naps = Array.isArray(state.tracking.naps) ? state.tracking.naps : [];
       const selected = $("#trackDate").value || today();
-      const previous = (() => { const d=new Date(selected+"T12:00:00"); d.setDate(d.getDate()-1); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); })();
-      if (!$("#sleepStartDate").value) $("#sleepStartDate").value = previous;
-      if (!$("#sleepEndDate").value) $("#sleepEndDate").value = selected;
-      if (!$("#napStartDate").value) $("#napStartDate").value = selected;
-      if (!$("#napEndDate").value) $("#napEndDate").value = selected;
-
-      const sleep = state.tracking.sleep.slice().sort((a,b)=>(b.endDate+b.endTime).localeCompare(a.endDate+a.endTime));
-      const lastSleep = sleep[0];
-      $("#sleepResult").textContent = lastSleep
-        ? formatDuration(lastSleep.durationMins || durationMinutes(lastSleep.startDate,lastSleep.startTime,lastSleep.endDate,lastSleep.endTime))
-        : "Not recorded yet";
-      $("#sleepHistory").innerHTML = sleep.slice(0,8).map(x=>"<div>"+formatDuration(x.durationMins || durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime))+"</div>").join("") || "";
-
-      const naps = state.tracking.naps.slice().sort((a,b)=>(b.endDate+b.endTime).localeCompare(a.endDate+a.endTime));
-      const lastNap = naps[0];
-      $("#napResult").textContent = lastNap
-        ? "Last nap: " + formatDuration(lastNap.durationMins || durationMinutes(lastNap.startDate,lastNap.startTime,lastNap.endDate,lastNap.endTime))
-        : "No nap recorded";
-      $("#napHistory").innerHTML = naps.slice(0,8).map(x=>"<div>"+formatDuration(x.durationMins || durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime))+"</div>").join("") || "";
+      const sleep = state.tracking.sleep.find(x=>x.date===selected);
+      const nap = state.tracking.naps.find(x=>x.date===selected);
+      document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.sleepHours)===Number(sleep?.hours)));
+      document.querySelectorAll("[data-nap-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.napHours)===Number(nap?.hours)));
     }
+
+    document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.onclick=()=>{
+      const date=$("#trackDate").value||today(), hours=Number(b.dataset.sleepHours);
+      state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep.filter(x=>x.date!==date):[];
+      state.tracking.sleep.push({id:"sleep-"+date,date,hours});
+      save();renderTracking();
+    });
+    document.querySelectorAll("[data-nap-hours]").forEach(b=>b.onclick=()=>{
+      const date=$("#trackDate").value||today(), hours=Number(b.dataset.napHours);
+      state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps.filter(x=>x.date!==date):[];
+      state.tracking.naps.push({id:"nap-"+date,date,hours});
+      save();renderTracking();
+    });
 
     $("#trackDate").value = today();
     $("#trackDate").onchange = renderTracking;
-
-    $("#sleepForm").onsubmit = e => {
-      e.preventDefault();
-      const startDate=$("#sleepStartDate").value, startTime=$("#sleepStartTime").value;
-      const endDate=$("#sleepEndDate").value, endTime=$("#sleepEndTime").value;
-      const mins=durationMinutes(startDate,startTime,endDate,endTime);
-      if (!Number.isFinite(mins) || mins<=0) { plannerAlert("Wake-up date and time must be after sleep date and time."); return; }
-      state.tracking=state.tracking||{};state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep:[];
-      state.tracking.sleep.push({id:crypto.randomUUID(),startDate,startTime,endDate,endTime,durationMins:mins});
-      save();renderTracking();
-    };
-
-    $("#napForm").onsubmit = e => {
-      e.preventDefault();
-      const startDate=$("#napStartDate").value, startTime=$("#napStartTime").value;
-      const endDate=$("#napEndDate").value, endTime=$("#napEndTime").value;
-      const mins=durationMinutes(startDate,startTime,endDate,endTime);
-      if (!Number.isFinite(mins) || mins<=0) { plannerAlert("Nap end date and time must be after its start."); return; }
-      state.tracking=state.tracking||{};state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps:[];
-      state.tracking.naps.push({id:crypto.randomUUID(),startDate,startTime,endDate,endTime,durationMins:mins});
-      save();renderTracking();
-    };
 
     $("#readingForm").onsubmit = e => {
       e.preventDefault();
@@ -1672,7 +1597,7 @@
             rec.sleepMigrated=true;
           }
         });
-        state.v8=state.v8||{};state.v8.books=state.v8.books||[];state.v8.classes=state.v8.classes||[];
+        state.v8=state.v8||{};state.v8.books=state.v8.books||[];state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.classes=state.v8.classes||[];
         state.v8.classDone=state.v8.classDone||{};state.v8.shopping=state.v8.shopping||[];
         state.v8.quran=state.v8.quran||{};state.v8.routineEnabled=state.v8.routineEnabled!==false;
         state.tracking.reading.forEach(s=>{let n=String(s.book||"").trim();if(!n)return;let b=state.v8.books.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!b){b={id:uid(),name:n,category:({rel:"Religion",history:"History",ir:"Other",book:"Other"})[s.category]||"Other",legacy:true};state.v8.books.push(b);}if(!s.bookId)s.bookId=b.id;});
@@ -1759,7 +1684,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       }
       $("#v8Enabled").onchange=()=>{state.v8.routineEnabled=$("#v8Enabled").checked;persist();renderClasses();};
       $("#v8ClassForm").onsubmit=e=>{e.preventDefault();let c={id:editClass||uid(),course:$("#v8Course").value.trim(),code:$("#v8Code").value.trim(),teacher:$("#v8Teacher").value.trim(),day:Number($("#v8Day").value),start:$("#v8Start").value,end:$("#v8End").value};if(c.end<=c.start){plannerAlert("End time must be later than start time.");return;}if(editClass){let i=state.v8.classes.findIndex(x=>x.id===editClass);if(i>=0)state.v8.classes[i]=c;}else state.v8.classes.push(c);editClass=null;$("#v8ClassForm").reset();$("#v8ClassForm").querySelector("button.primary").textContent="Add class";persist();renderClasses();};
-      function renderBooks(){ensure();const books=state.v8.books;books.forEach(b=>{if(!Number.isFinite(Number(b.currentPage)))b.currentPage=state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0);if(Number(b.totalPages)>0&&Number(b.currentPage)>=Number(b.totalPages))b.done=true;});const active=books.filter(b=>!b.done);const completed=books.filter(b=>b.done);const dl=$("#savedBookOptions");if(dl)dl.innerHTML=active.map(b=>'<option value="'+safe(b.name)+'"></option>').join("");$("#activeBookSelect").innerHTML=active.map(b=>'<option value="'+b.id+'">'+safe(b.name)+'</option>').join("")||'<option value="">No books currently being read</option>';$("#v8BookList").innerHTML=active.map(b=>{const total=Number(b.totalPages)||0;const current=Math.max(0,Math.min(total||Infinity,Number.isFinite(Number(b.currentPage))?Number(b.currentPage):state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0)));b.currentPage=current;if(total&&current>=total)b.done=true;const pct=total?Math.min(100,Math.round(current/total*100)):0;return '<div class="prayerline v8-book-row"><div class="v8-book-info"><strong>'+safe(b.name)+'</strong><div class="row" style="gap:6px;margin-top:7px;align-items:center"><input type="number" min="0" max="'+total+'" value="'+current+'" data-v8current="'+b.id+'" aria-label="Current page" placeholder="Page" autocomplete="off" style="width:78px;min-height:38px"><span class="muted">/ '+total+' pages</span></div><span style="display:block;height:5px;background:var(--line);border-radius:8px;margin-top:7px;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:var(--ac)"></i></span></div><div class="v8-book-actions"><button type="button" data-v8plus="5" data-book="'+b.id+'">+5</button><button type="button" data-v8plus="10" data-book="'+b.id+'">+10</button><button type="button" data-v8total="'+b.id+'">Total</button><button type="button" data-v8bookdone="'+b.id+'">Done</button><button type="button" class="danger" data-v8bookdelete="'+b.id+'">Delete</button></div></div>';}).join("")||'<p class="muted">No books currently being read.</p>';$("#v8CompletedBooks").innerHTML=completed.map(b=>'<div class="prayerline"><span>'+safe(b.name)+'</span><details class="book-more"><summary aria-label="Book options">⋮</summary><button type="button" data-v8bookundo="'+b.id+'">Undo completion</button></details></div>').join("")||'<p class="muted">No completed books yet.</p>';document.querySelectorAll("[data-v8current]").forEach(input=>input.onchange=()=>{const b=books.find(x=>x.id===input.dataset.v8current);const n=Number(input.value);if(!b||!Number.isInteger(n)||n<0||n>Number(b.totalPages)){plannerAlert("Enter a page between 0 and the total pages.");renderBooks();return;}b.currentPage=n;if(n>=Number(b.totalPages))b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8plus]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.book);if(!b)return;b.currentPage=Math.min(Number(b.totalPages),Number(b.currentPage||0)+Number(btn.dataset.v8plus));if(b.currentPage>=Number(b.totalPages))b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8total]").forEach(btn=>btn.onclick=async()=>{const b=books.find(x=>x.id===btn.dataset.v8total);if(!b)return;const raw=await plannerPrompt("Total pages in "+b.name+":",String(b.totalPages||""));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n<Number(b.currentPage||0)){plannerAlert("Total pages must be at least the current page.");return;}b.totalPages=n;persist();renderBooks();});document.querySelectorAll("[data-v8bookdone]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.v8bookdone);if(b){b.done=true;persist();renderBooks();}});document.querySelectorAll("[data-v8bookundo]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.v8bookundo);if(!b)return;b.done=false;if(Number(b.totalPages)>0&&Number(b.currentPage)>=Number(b.totalPages))b.currentPage=Math.max(0,Number(b.totalPages)-1);persist();renderBooks();});document.querySelectorAll("[data-v8bookdelete]").forEach(btn=>btn.onclick=async()=>{const b=books.find(x=>x.id===btn.dataset.v8bookdelete);if(!b)return;if(!(await plannerConfirm('Permanently delete "'+b.name+'" and all its reading history?')))return;state.v8.books=state.v8.books.filter(x=>x.id!==b.id);state.tracking.reading=state.tracking.reading.filter(x=>x.bookId!==b.id&&String(x.book||"").toLowerCase()!==b.name.toLowerCase());state.tasks=state.tasks.filter(t=>t.bookId!==b.id&&String(t.bookName||"").toLowerCase()!==b.name.toLowerCase());persist();renderBooks();});}
+      function renderBooks(){ensure();const books=state.v8.books;books.forEach(b=>{if(!Number.isFinite(Number(b.currentPage)))b.currentPage=state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0);if(Number(b.totalPages)>0&&Number(b.currentPage)>=Number(b.totalPages))b.done=true;});const active=books.filter(b=>!b.done);const completed=books.filter(b=>b.done);const dl=$("#savedBookOptions");if(dl)dl.innerHTML=active.map(b=>'<option value="'+safe(b.name)+'"></option>').join("");$("#activeBookSelect").innerHTML=active.map(b=>'<option value="'+b.id+'">'+safe(b.name)+'</option>').join("")||'<option value="">No books currently being read</option>';$("#v8BookList").innerHTML=active.map(b=>{const total=Number(b.totalPages)||0;const current=Math.max(0,Math.min(total||Infinity,Number.isFinite(Number(b.currentPage))?Number(b.currentPage):state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0)));b.currentPage=current;if(total&&current>=total)b.done=true;const pct=total?Math.min(100,Math.round(current/total*100)):0;return '<div class="prayerline v8-book-row"><div class="v8-book-info"><strong>'+safe(b.name)+'</strong><div class="row" style="gap:6px;margin-top:7px;align-items:center"><input type="number" min="0" max="'+total+'" value="'+current+'" data-v8current="'+b.id+'" aria-label="Current page" placeholder="Page" autocomplete="off" style="width:78px;min-height:38px"><span class="muted">/ '+total+' pages</span></div><span style="display:block;height:5px;background:var(--line);border-radius:8px;margin-top:7px;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:var(--ac)"></i></span></div><div class="v8-book-actions"><button type="button" data-v8plus="5" data-book="'+b.id+'">+5</button><button type="button" data-v8plus="10" data-book="'+b.id+'">+10</button><button type="button" data-v8total="'+b.id+'">Total</button><button type="button" data-v8bookdone="'+b.id+'">Done</button><button type="button" class="danger" data-v8bookdelete="'+b.id+'">Delete</button></div></div>';}).join("")||'<p class="muted">No books currently being read.</p>';$("#v8CompletedBooks").innerHTML=completed.map(b=>'<div class="prayerline"><span>'+safe(b.name)+'</span><details class="book-more"><summary aria-label="Book options">⋮</summary><button type="button" data-v8bookundo="'+b.id+'">Undo completion</button></details></div>').join("")||'<p class="muted">No completed books yet.</p>';document.querySelectorAll("[data-v8current]").forEach(input=>input.onchange=()=>{const b=books.find(x=>x.id===input.dataset.v8current);const n=Number(input.value);if(!b||!Number.isInteger(n)||n<0||n>Number(b.totalPages)){plannerAlert("Enter a page between 0 and the total pages.");renderBooks();return;}const delta=n-Number(b.currentPage||0);b.currentPage=n;if(delta>0){state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.readingLog.push({date:today(),book:b.name,pages:delta});}if(n>=Number(b.totalPages))b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8plus]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.book);if(!b)return;const old=Number(b.currentPage||0);b.currentPage=Math.min(Number(b.totalPages),old+Number(btn.dataset.v8plus));const delta=b.currentPage-old;if(delta>0){state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.readingLog.push({date:today(),book:b.name,pages:delta});}if(b.currentPage>=Number(b.totalPages))b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8total]").forEach(btn=>btn.onclick=async()=>{const b=books.find(x=>x.id===btn.dataset.v8total);if(!b)return;const raw=await plannerPrompt("Total pages in "+b.name+":",String(b.totalPages||""));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n<Number(b.currentPage||0)){plannerAlert("Total pages must be at least the current page.");return;}b.totalPages=n;persist();renderBooks();});document.querySelectorAll("[data-v8bookdone]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.v8bookdone);if(b){b.done=true;persist();renderBooks();}});document.querySelectorAll("[data-v8bookundo]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.v8bookundo);if(!b)return;b.done=false;if(Number(b.totalPages)>0&&Number(b.currentPage)>=Number(b.totalPages))b.currentPage=Math.max(0,Number(b.totalPages)-1);persist();renderBooks();});document.querySelectorAll("[data-v8bookdelete]").forEach(btn=>btn.onclick=async()=>{const b=books.find(x=>x.id===btn.dataset.v8bookdelete);if(!b)return;if(!(await plannerConfirm('Permanently delete "'+b.name+'" and all its reading history?')))return;state.v8.books=state.v8.books.filter(x=>x.id!==b.id);state.tracking.reading=state.tracking.reading.filter(x=>x.bookId!==b.id&&String(x.book||"").toLowerCase()!==b.name.toLowerCase());state.tasks=state.tasks.filter(t=>t.bookId!==b.id&&String(t.bookName||"").toLowerCase()!==b.name.toLowerCase());persist();renderBooks();});}
       $("#v8BookForm").onsubmit=e=>{e.preventDefault();let n=$("#v8BookName").value.trim(),total=Number($("#v8BookTotal").value);if(state.v8.books.some(b=>b.name.toLowerCase()===n.toLowerCase())){plannerAlert("Book already exists.");return;}if(!Number.isInteger(total)||total<1){plannerAlert("Enter the book's total page count.");return;}state.v8.books.push({id:uid(),name:n,category:$("#v8BookCat").value,totalPages:total,currentPage:0,done:false});$("#v8BookForm").reset();persist();renderBooks();};
       function renderShop(){let a=state.v8.shopping.filter(x=>!x.purchased),d=state.v8.shopping.filter(x=>x.purchased);const row=(x,isDone)=>'<div class="prayerline"><span>'+safe(x.name)+(isDone&&x.price?'<small class="muted" style="display:block">Price: '+safe(String(x.price))+'</small>':'')+'</span><span class="shop-actions"><button type="button" data-v8buy="'+x.id+'">'+(isDone?"Undo":"Purchased")+'</button>'+(isDone?' <button type="button" data-v8price="'+x.id+'">Price</button>':' <button type="button" data-v8up="'+x.id+'" aria-label="Move up">↑</button> <button type="button" data-v8down="'+x.id+'" aria-label="Move down">↓</button>')+' <button type="button" data-v8remove="'+x.id+'">×</button></span></div>';$("#v8Pending").innerHTML=a.map(x=>row(x,false)).join("")||'<p class="muted">Nothing to buy.</p>';$("#v8Purchased").innerHTML=d.map(x=>row(x,true)).join("")||'<p class="muted">Nothing purchased yet.</p>';document.querySelectorAll("[data-v8buy]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8buy);if(!x)return;if(!x.purchased){const p=await plannerPrompt("Price (optional). Leave blank to skip:","");if(p!==null&&p.trim())x.price=p.trim();x.purchased=true;}else{x.purchased=false;}persist();renderShop();});document.querySelectorAll("[data-v8price]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8price);if(!x)return;const p=await plannerPrompt("Enter price (leave blank to remove):",String(x.price||""));if(p===null)return;x.price=p.trim();persist();renderShop();});document.querySelectorAll("[data-v8up],[data-v8down]").forEach(b=>b.onclick=()=>{const id=b.dataset.v8up||b.dataset.v8down;const list=state.v8.shopping.filter(x=>!x.purchased);const i=list.findIndex(x=>x.id===id),j=i+(b.dataset.v8up?-1:1);if(i<0||j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];const purchased=state.v8.shopping.filter(x=>x.purchased);state.v8.shopping=[...list,...purchased];persist();renderShop();});document.querySelectorAll("[data-v8remove]").forEach(b=>b.onclick=()=>{state.v8.shopping=state.v8.shopping.filter(z=>z.id!==b.dataset.v8remove);persist();renderShop();});}
       window.renderShoppingTab=()=>{ensure();renderShop();};
