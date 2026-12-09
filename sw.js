@@ -1,4 +1,4 @@
-const CACHE_NAME = "my-planner-shell-v9";
+const CACHE_NAME = "my-planner-shell-v10";
 const APP_SHELL = ["./", "./index.html", "./app.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
