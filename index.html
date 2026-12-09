@@ -1474,14 +1474,6 @@
       if (!$("#trackDate").value) $("#trackDate").value = today();
       let r = dayRecord();
 
-      $("#readingPageChoices").innerHTML = [5, 10, 15, 20, 25, 30, 40, 50]
-        .map(n => `<button type="button" class="${selectedReadingPages === n ? 'selected' : ''}" data-pages="${n}">${n}</button>`)
-        .join("");
-      document.querySelectorAll("[data-pages]").forEach(b => b.onclick = () => {
-        selectedReadingPages = Number(b.dataset.pages);
-        renderTracking();
-      });
-
       $("#prayerChecks").innerHTML = PRAYERS.map(p =>
         `<div class="prayerline"><span>${p}</span><button type="button" class="${r.prayers.includes(p) ? 'selected' : ''}" data-prayer="${p}">${r.prayers.includes(p) ? '✓ Done' : 'Mark'}</button></div>`
       ).join("");
