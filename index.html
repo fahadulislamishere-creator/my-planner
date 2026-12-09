@@ -411,6 +411,8 @@
       padding: 10px 12px;
     }
 
+    #sleepChoices button,#napChoices button{min-width:0;flex:1 1 0;padding:9px 3px;font-size:clamp(11px,3.1vw,14px);white-space:nowrap}
+    #prayerChecks .prayerline button{min-width:0!important;flex:0 1 auto;padding:7px 5px;font-size:clamp(10px,2.8vw,12px);white-space:nowrap}
     .quick button.selected {
       background: var(--ac);
       color: white;
@@ -632,7 +634,7 @@
         <div class="card">
           <h2>😴 Sleep</h2>
           <p class="muted">Select your total overnight sleep.</p>
-          <div class="quick" id="sleepChoices">
+          <div class="quick" id="sleepChoices" style="display:flex;flex-wrap:nowrap;gap:5px">
             <button type="button" data-sleep-hours="4">4 hours</button>
             <button type="button" data-sleep-hours="5">5 hours</button>
             <button type="button" data-sleep-hours="6">6 hours</button>
@@ -643,7 +645,7 @@
         <div class="card">
           <h2>🌙 Nap</h2>
           <p class="muted">Select how long you napped.</p>
-          <div class="quick" id="napChoices">
+          <div class="quick" id="napChoices" style="display:flex;flex-wrap:nowrap;gap:5px">
             <button type="button" data-nap-hours="0.5">0.5 hour</button>
             <button type="button" data-nap-hours="1">1 hour</button>
             <button type="button" data-nap-hours="1.5">1.5 hours</button>
@@ -1493,17 +1495,18 @@
       if (!$("#trackDate").value) $("#trackDate").value = today();
       let r = dayRecord();
 
-      $("#prayerChecks").innerHTML = PRAYERS.map(p =>
-        `<div class="prayerline"><span>${p}</span><button type="button" class="${r.prayers.includes(p) ? 'selected' : ''}" data-prayer="${p}">${r.prayers.includes(p) ? '✓ Done' : 'Mark'}</button></div>`
-      ).join("");
-      document.querySelectorAll('[data-prayer]').forEach(b => b.onclick = () => {
-        let x = dayRecord();
-        let p = b.dataset.prayer;
-        x.prayers = x.prayers.includes(p) ? x.prayers.filter(v => v !== p) : [...x.prayers, p];
-        save();
-        renderTracking();
+      r.prayerStatus = r.prayerStatus || {};
+      $("#prayerChecks").innerHTML = PRAYERS.map(p => {
+        const status = r.prayerStatus[p] || (r.prayers.includes(p) ? "Alone" : "");
+        return '<div class="prayerline" style="gap:5px;flex-wrap:nowrap;padding:7px 0"><strong style="flex:1;min-width:42px;font-size:13px">'+p+'</strong><div style="display:flex;gap:3px;flex-shrink:0">'+["Jamaat","Alone","Qaza"].map(v=>'<button type="button" data-prayer="'+p+'" data-status="'+v+'" class="'+(status===v?"selected":"")+'" style="min-width:0;width:auto;flex:0 1 auto;padding:7px 5px;font-size:11px;white-space:nowrap">'+v+'</button>').join("")+'</div></div>';
+      }).join("");
+      document.querySelectorAll('[data-prayer][data-status]').forEach(b => b.onclick = () => {
+        let x = dayRecord(); x.prayerStatus = x.prayerStatus || {};
+        x.prayerStatus[b.dataset.prayer] = b.dataset.status;
+        x.prayers = PRAYERS.filter(p => x.prayerStatus[p]);
+        save(); renderTracking();
       });
-      $("#salatCount").textContent = `${r.prayers.length}/5`;
+      $("#salatCount").textContent = PRAYERS.filter(p=>r.prayerStatus[p]||r.prayers.includes(p)).length+"/5";
 
       $("#waterChoices").innerHTML = [1, 2, 3, 4]
         .map(n => `<button type="button" class="${r.water === n ? 'selected' : ''}" data-water="${n}">${n} L</button>`)
