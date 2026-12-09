@@ -1510,7 +1510,11 @@
       });
       $("#exerciseValue").textContent = r.exercise.length ? "Completed: " + r.exercise.join(", ") : "Nothing recorded yet";
 
-      // Library page updates are the single source of reading progress.    }
+      let sessions = (state.tracking.reading || []).filter(x => x.date === $("#trackDate").value);
+      $("#readingToday").textContent = sessions.length
+        ? "Today: " + sessions.map(x => `${x.book} (${x.pages}p)`).join(", ")
+        : "No reading sessions recorded for this date yet.";
+    }
 
     function durationMinutes(startDate, startTime, endDate, endTime) {
       const a = new Date(startDate + "T" + startTime).getTime();
