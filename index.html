@@ -1182,9 +1182,11 @@
             const status = r.prayerStatus && r.prayerStatus[p] ? r.prayerStatus[p] : ((r.prayers || []).includes(p) ? "Alone" : "");
             if (counts[status] !== undefined) counts[status]++;
           });
-          return [p + " · Jamaat", counts.Jamaat, records.length],
-                 [p + " · Alone", counts.Alone, records.length],
-                 [p + " · Qaza", counts.Qaza, records.length];
+          return [
+            [p + " · Jamaat", counts.Jamaat, records.length],
+            [p + " · Alone", counts.Alone, records.length],
+            [p + " · Qaza", counts.Qaza, records.length]
+          ];
         }).flat();
       } else if (progressGroup === "health") {
         let water = records.filter(r => r.water);
