@@ -782,9 +782,8 @@
     const GROUPS = {
       salat: { label: "🤲 Salat", cats: ["namaz"], hint: "Track each of the five daily prayers separately" },
       health: { label: "💪 Health", cats: ["health"], hint: "Water, sleep, naps, exercise and movement" },
-      religious: { label: "🕌 Religious", cats: ["rel"], hint: "Quran, Hadith and religious reading" },
       academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance, assignments and focused study" },
-      books: { label: "📖 Reading", cats: ["book", "ir", "history"], hint: "Books, page progress and reading consistency" },
+      books: { label: "📖 Reading", cats: ["book", "ir", "history", "rel"], hint: "Books, International Relations, History and religious reading" },
       other: { label: "🌱 Other", cats: ["shop", "food", "fam", "other"], hint: "Personal development, daily living and relationships" }
     };
 
@@ -1166,11 +1165,27 @@
       if (progressGroup === "salat") {
         let completed = records.reduce((n, r) => n + (r.prayers || []).length, 0);
         let possible = records.length * 5;
-        summary = `<div><strong>${completed}/${possible || 0}</strong><div class="muted">Prayers across ${records.length} tracked day(s)</div></div>`;
+        const statusCount = { Jamaat: 0, Alone: 0, Qaza: 0 };
+        records.forEach(r => PRAYERS.forEach(p => {
+          const status = r.prayerStatus && r.prayerStatus[p] ? r.prayerStatus[p] : ((r.prayers || []).includes(p) ? "Alone" : "");
+          if (statusCount[status] !== undefined) statusCount[status]++;
+        }));
+        summary = `<div class="cols">
+          <div><strong>${completed}/${possible || 0}</strong><div class="muted">Prayers recorded</div></div>
+          <div><strong>${statusCount.Jamaat}</strong><div class="muted">Jamaat</div></div>
+          <div><strong>${statusCount.Alone}</strong><div class="muted">Alone</div></div>
+          <div><strong>${statusCount.Qaza}</strong><div class="muted">Qaza</div></div>
+        </div>`;
         rows = PRAYERS.map(p => {
-          let n = records.filter(r => (r.prayers || []).includes(p)).length;
-          return [p, n, records.length];
-        });
+          const counts = { Jamaat: 0, Alone: 0, Qaza: 0 };
+          records.forEach(r => {
+            const status = r.prayerStatus && r.prayerStatus[p] ? r.prayerStatus[p] : ((r.prayers || []).includes(p) ? "Alone" : "");
+            if (counts[status] !== undefined) counts[status]++;
+          });
+          return [p + " · Jamaat", counts.Jamaat, records.length],
+                 [p + " · Alone", counts.Alone, records.length],
+                 [p + " · Qaza", counts.Qaza, records.length];
+        }).flat();
       } else if (progressGroup === "health") {
         let water = records.filter(r => r.water);
         const sleepEntries = (state.tracking?.sleep || []).filter(x => x.date >= from && x.date <= today());
@@ -1214,6 +1229,12 @@
         const byBook = {};
         logs.forEach(x=>{byBook[x.book]=(byBook[x.book]||0)+Number(x.pages||0);});
         rows = Object.entries(byBook).map(([name,n])=>[name,n,n]);
+        const readingCats = ["book","ir","history","rel"];
+        readingCats.forEach(k => {
+          const categoryTasks = state.tasks.filter(t => t.cat === k && t.date >= from && t.date <= today());
+          const categoryDone = categoryTasks.filter(t => t.done).length;
+          if (categoryTasks.length) rows.push([(C[k] || k) + " activities", categoryDone, categoryTasks.length]);
+        });
       } else {
         summary = `<div><strong>${done.length}</strong><div class="muted">Completed activities</div></div>`;
         rows = [
@@ -1498,17 +1519,13 @@
 
       renderSleepNap();
 
-      $("#exerciseChoices").innerHTML = EXERCISES
-        .map(x => `<button type="button" class="${r.exercise.includes(x) ? 'selected' : ''}" data-exercise="${x}">${x}</button>`)
-        .join("");
-      document.querySelectorAll('[data-exercise]').forEach(b => b.onclick = () => {
-        let x = dayRecord();
-        let v = b.dataset.exercise;
-        x.exercise = x.exercise.includes(v) ? x.exercise.filter(a => a !== v) : [...x.exercise, v];
-        save();
-        renderTracking();
+      r.fitness = r.fitness || {};
+      const durationGroups = [["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];
+      $("#exerciseChoices").innerHTML = durationGroups.map(g => '<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-basefit="'+g[0]+'" data-min="'+v+'" class="'+(Number(r.fitness[g[0]])===v?"selected":"")+'">'+(v>=60?(v/60)+' hour'+(v>60?'s':''):v+' min')+'</button>').join("")+'</div></div>').join("");
+      document.querySelectorAll("[data-basefit]").forEach(b=>b.onclick=()=>{
+        const x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.basefit]=Number(b.dataset.min);save();renderTracking();
       });
-      $("#exerciseValue").textContent = r.exercise.length ? "Completed: " + r.exercise.join(", ") : "Nothing recorded yet";
+      $("#exerciseValue").textContent = Object.entries(r.fitness).filter(x=>Number(x[1])>0).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ") || "Nothing recorded yet";
 
       let sessions = (state.tracking.reading || []).filter(x => x.date === $("#trackDate").value);
       $("#readingToday").textContent = sessions.length
