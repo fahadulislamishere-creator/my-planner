@@ -1583,6 +1583,12 @@
             rec.sleepMigrated=true;
           }
         });
+        // Include legacy sleep records created from older daily tracking entries.
+        state.tracking.sleep=state.tracking.sleep.map(x=>{
+          if(x.date&&Number.isFinite(Number(x.hours)))return x;
+          const mins=Number(x.durationMins)||((x.startDate&&x.startTime&&x.endDate&&x.endTime)?Math.max(0,durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime)):0);
+          return {...x,date:x.endDate||x.startDate||today(),hours:Math.round(mins/60*10)/10};
+        });
         state.v8=state.v8||{};state.v8.books=state.v8.books||[];state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.classes=state.v8.classes||[];
         state.v8.classDone=state.v8.classDone||{};state.v8.shopping=state.v8.shopping||[];
         state.v8.quran=state.v8.quran||{};state.v8.routineEnabled=state.v8.routineEnabled!==false;
