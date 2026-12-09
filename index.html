@@ -1576,13 +1576,20 @@
       function ensure(){
         state.tasks=Array.isArray(state.tasks)?state.tasks:[];
         state.tracking=state.tracking||{};state.tracking.days=state.tracking.days||{};
-        state.tracking.reading=Array.isArray(state.tracking.reading)?state.tracking.reading:[];
-        state.tracking.sleep=[];
-        state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps:[];
-        state.tracking.reading=[];
         state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];
-        state.v8.readingLog=[];
-        // Migrate existing time-based sleep/nap records into daily hour totals without deleting them.
+        state.tracking.reading=Array.isArray(state.tracking.reading)?state.tracking.reading:[];
+        state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps:[];
+        state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep:[];
+        state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];
+        // One-time reset requested by the user: preserve Library book details and Nap history.
+        if(!state.v8.freshTrackReset){
+          state.tracking.sleep=[];
+          state.tracking.reading=[];
+          state.v8.readingLog=[];
+          Object.values(state.tracking.days).forEach(rec=>{if(rec){rec.sleepStart="";rec.sleepEnd="";rec.sleepMigrated=true;}});
+          state.v8.freshTrackReset=true;
+        }
+        // Normalize any newly recorded sleep/nap entries.
         state.tracking.sleep=state.tracking.sleep.map(x=>{
           if(x.date&&Number.isFinite(Number(x.hours)))return x;
           const mins=Number(x.durationMins)||((x.startDate&&x.startTime&&x.endDate&&x.endTime)?Math.max(0,durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime)):0);
@@ -1593,15 +1600,7 @@
           const mins=Number(x.durationMins)||((x.startDate&&x.startTime&&x.endDate&&x.endTime)?Math.max(0,durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime)):0);
           return {...x,date:x.endDate||x.startDate||today(),hours:Math.round(mins/60*10)/10};
         });
-        Object.entries(state.tracking.days).forEach(([day,rec])=>{
-          if(rec){rec.sleepStart="";rec.sleepEnd="";rec.sleepMigrated=true;}
-          if(false && rec&&rec.sleepStart&&rec.sleepEnd&&!rec.sleepMigrated){
-            let startDate=day;
-            if(rec.sleepEnd<=rec.sleepStart){const d=new Date(day+"T12:00:00");d.setDate(d.getDate()-1);startDate=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-            state.tracking.sleep.push({id:"legacy-sleep-"+day,startDate,startTime:rec.sleepStart,endDate:day,endTime:rec.sleepEnd,durationMins:null,legacy:true});
-            rec.sleepMigrated=true;
-          }
-        });
+
         // Include legacy sleep records created from older daily tracking entries.
         state.tracking.sleep=state.tracking.sleep.map(x=>{
           if(x.date&&Number.isFinite(Number(x.hours)))return x;
