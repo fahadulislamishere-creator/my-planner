@@ -791,6 +791,7 @@
     let syncConflict = false;
     let retryDelay = 2000;
     let localDataLoaded = false;
+    let pendingSync = false;
     let editingId = null;
     let expandedTaskId = null;
     let progressGroup = "salat";
@@ -912,17 +913,19 @@
     }
 
     function hasPendingLocal() {
+      if (pendingSync) return true;
       try { return localStorage.getItem("myplanner_pending") === "1"; }
       catch (e) { return false; }
     }
 
     function setPendingLocal(value) {
+      pendingSync = !!value;
       try {
-        if (value) localStorage.setItem("myplanner_pending", "1");
+        if (pendingSync) localStorage.setItem("myplanner_pending", "1");
         else localStorage.removeItem("myplanner_pending");
         return true;
       } catch (e) {
-        status("Local storage unavailable · sync state cannot be saved");
+        status("Local storage unavailable · sync state kept for this session");
         return false;
       }
     }
