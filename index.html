@@ -556,7 +556,7 @@
     <section id="app" class="hide">
       <header class="topbar">
         <h1>My Planner</h1>
-        <div style="display:flex;align-items:center;gap:8px"><button type="button" id="installAppBtn" class="primary hide" style="padding:6px 10px;font-size:12px">Install app</button><span class="sync-pill" id="sync">Connecting…</span></div>
+        <div style="display:flex;align-items:center;gap:8px"><button type="button" id="backupDataBtn" style="padding:6px 9px;font-size:12px">Backup</button><button type="button" id="mergeLegacyBtn" class="hide" style="padding:6px 9px;font-size:12px">Merge local data</button><button type="button" id="installAppBtn" class="primary hide" style="padding:6px 10px;font-size:12px">Install app</button><span class="sync-pill" id="sync">Connecting…</span></div>
       </header>
 
       <!-- Notification Prompt (shows only if not yet granted) -->
@@ -793,6 +793,8 @@
     let retryDelay = 2000;
     let localDataLoaded = false;
     let pendingSync = false;
+    let legacyRecoveryRequired = false;
+    let legacyBackupDone = false;
     let editingId = null;
     let expandedTaskId = null;
     let progressGroup = "salat";
@@ -959,6 +961,54 @@
         return false;
       }
     }
+
+    function exportPlannerBackup() {
+      try {
+        const payload = {
+          format: "my-planner-backup",
+          version: 1,
+          exported_at: new Date().toISOString(),
+          data: state
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "my-planner-backup-" + today() + ".json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (legacyRecoveryRequired) {
+          legacyBackupDone = true;
+          $("#mergeLegacyBtn").classList.remove("hide");
+          status("Backup exported · review it before merging");
+        } else {
+          plannerAlert("Planner backup downloaded");
+        }
+      } catch (e) {
+        plannerAlert("Backup could not be created");
+      }
+    }
+
+    $("#backupDataBtn").onclick = exportPlannerBackup;
+    $("#mergeLegacyBtn").onclick = async () => {
+      if (!legacyRecoveryRequired || !legacyBackupDone) return;
+      if (!confirm("A backup has been downloaded. Merge this device's older local data with Cloud now? Conflicting or deleted records may need manual review.")) return;
+      legacyRecoveryRequired = false;
+      $("#mergeLegacyBtn").classList.add("hide");
+      setPendingLocal(true);
+      setCloudBase(null);
+      status("Merging backed-up local data…");
+      try {
+        await cloudLoad();
+        if (!syncConflict) subscribe();
+      } catch (e) {
+        legacyRecoveryRequired = true;
+        $("#mergeLegacyBtn").classList.remove("hide");
+        status("Merge failed · local data and backup kept");
+      }
+    };
 
     function sameData(a, b) {
       return JSON.stringify(a) === JSON.stringify(b);
@@ -1462,6 +1512,15 @@
         saveRevision++;
         await cloudSave();
       } else if (data?.data?.tasks) {
+        // Legacy clients did not persist a pending marker or a last-synced
+        // baseline. Never replace a differing local copy before the user exports it.
+        if (localDataLoaded && !readCloudBase() && !sameData(state, data.data)) {
+          legacyRecoveryRequired = true;
+          $("#mergeLegacyBtn").classList.add("hide");
+          status("Older local data differs · export Backup before merging");
+          render();
+          return;
+        }
         state=data.data;
         localDataLoaded=true;
         setCloudVersion(data.updated_at);
