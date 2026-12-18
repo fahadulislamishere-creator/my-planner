@@ -790,6 +790,7 @@
     let syncedRevision = 0;
     let syncConflict = false;
     let retryDelay = 2000;
+    let localDataLoaded = false;
     let editingId = null;
     let expandedTaskId = null;
     let progressGroup = "salat";
@@ -890,6 +891,7 @@
     function local() {
       try {
         localStorage.setItem("myplanner", JSON.stringify(state));
+        localDataLoaded = true;
         return true;
       } catch (e) {
         status("Local save failed · storage may be full");
@@ -901,7 +903,8 @@
       try {
         let x = JSON.parse(localStorage.getItem("myplanner") || localStorage.getItem("planner") || "null");
         if (x?.tasks) state = x;
-        return !!x?.tasks;
+        localDataLoaded = !!x?.tasks;
+        return localDataLoaded;
       } catch (e) {
         status("Local data could not be read");
         return false;
@@ -1345,7 +1348,15 @@
           await cloudSave();
         }
       } else if (data?.data?.tasks) {
+        if (localDataLoaded && !cloudVersion() && JSON.stringify(state) !== JSON.stringify(data.data)) {
+          setPendingLocal(true);
+          syncConflict = true;
+          status("Local/cloud differ · local data kept");
+          render();
+          return;
+        }
         state = data.data;
+        localDataLoaded = true;
         setCloudVersion(data.updated_at);
         local();
         render();
