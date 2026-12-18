@@ -786,6 +786,7 @@
     let channel = null;
     let range = "d";
     let saving = false;
+    let saveRequestedWhileSaving = false;
     let saveRevision = 0;
     let syncedRevision = 0;
     let syncConflict = false;
@@ -1377,7 +1378,12 @@
         status("Offline · changes saved locally");
         return;
       }
-      if (saving) return;
+      if (saving) {
+        // A reconnect or another save may request sync while a request is in flight.
+        // Remember it so the pending write is retried after the current request settles.
+        saveRequestedWhileSaving = true;
+        return;
+      }
       saving = true;
       status("Syncing…");
       try {
@@ -1434,6 +1440,13 @@
         }
       } finally {
         saving = false;
+        if (saveRequestedWhileSaving) {
+          saveRequestedWhileSaving = false;
+          if (navigator.onLine && hasPendingLocal() && !syncConflict) {
+            clearTimeout(window.syncRetryTimer);
+            Promise.resolve().then(() => cloudSave());
+          }
+        }
       }
     }
 
@@ -1505,6 +1518,7 @@
       status("Internet restored · syncing…");
       try {
         await cloudLoad();
+        if (hasPendingLocal() && !syncConflict) await cloudSave();
         if (!channel) subscribe();
       } catch (e) {
         status("Sync unavailable · local data kept");
@@ -1519,6 +1533,7 @@
       if (document.visibilityState !== "visible" || !user || !db || !navigator.onLine || saving) return;
       try {
         await cloudLoad();
+        if (hasPendingLocal() && !syncConflict) await cloudSave();
         if (!channel) subscribe();
       } catch (e) {
         if (hasPendingLocal()) status("Sync pending · local data kept");
