@@ -1003,6 +1003,22 @@
         }
         if (base !== null && sameData(localValue,base)) return cloudValue;
         if (base !== null && sameData(cloudValue,base)) return localValue;
+        const primitiveArrays=[...localValue,...cloudValue].every(x=>x===null || ["string","number","boolean"].includes(typeof x));
+        if(primitiveArrays) {
+          const before=Array.isArray(base)?base:[];
+          const values=new Set([...before,...localValue,...cloudValue].map(x=>JSON.stringify(x)));
+          const out=[];
+          for(const encoded of values) {
+            const value=JSON.parse(encoded);
+            const was=before.some(x=>sameData(x,value));
+            const inLocal=localValue.some(x=>sameData(x,value));
+            const inCloud=cloudValue.some(x=>sameData(x,value));
+            const keep=base===null||base===undefined ? (inLocal||inCloud) :
+              (inLocal===was ? inCloud : inLocal);
+            if(keep) out.push(value);
+          }
+          return out;
+        }
         if (base === null || base === undefined) {
           const merged=[...localValue];
           for(const item of cloudValue) if(!merged.some(x=>sameData(x,item))) merged.push(item);
