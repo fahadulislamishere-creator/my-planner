@@ -1456,6 +1456,7 @@
       } else {
         // First cloud save for a genuinely new account.
         saveRevision++;
+        setPendingLocal(true);
         await cloudSave();
       }
       checkNotifications();
@@ -1477,6 +1478,7 @@
         let attempts=0;
         while(hasPendingLocal() && attempts<6) {
           attempts++;
+          const revision=saveRevision;
           const {data:current,error:readError}=await db.from("planner_data")
             .select("data, updated_at").eq("user_id",user.id).maybeSingle();
           if(readError) throw readError;
@@ -1519,7 +1521,8 @@
             setCloudBase(snapshot);
           }
 
-          syncedRevision=saveRevision;
+          syncedRevision=revision;
+          if(revision!==saveRevision) continue; // a newer local edit arrived during this request
           if(!setPendingLocal(false)) {
             status("Cloud synced · local pending marker could not be cleared");
             return;
