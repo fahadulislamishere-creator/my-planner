@@ -1492,6 +1492,7 @@
       status("Syncing…");
       try {
         let attempts=0;
+        let overlapCount=0;
         while(hasPendingLocal() && attempts<6) {
           attempts++;
           const revision=saveRevision;
@@ -1505,6 +1506,7 @@
             if(!baseline || baseline!==current.updated_at) {
               const conflicts={count:0};
               snapshot=mergePlannerData(readCloudBase(),snapshot,current.data,conflicts);
+              overlapCount=Math.max(overlapCount,conflicts.count);
               state=snapshot;
               local();
               setCloudVersion(current.updated_at);
@@ -1545,7 +1547,9 @@
           }
           syncConflict=false;
           retryDelay=2000;
-          status("✓ Synced");
+          status(overlapCount
+            ? "✓ Synced · this device's edits kept in "+overlapCount+" overlapping field(s)"
+            : "✓ Synced");
           render();
           return;
         }
