@@ -367,6 +367,16 @@
     }
 
     /* Stats & Bars */
+    /* Compact Salat progress */
+    .salat-summary{display:grid;gap:10px}
+    .salat-counts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mu)}
+    .salat-counts strong{color:var(--tx);margin-left:3px}
+    .salat-today{border-top:1px solid var(--bd);padding-top:9px}
+    .salat-today-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin-bottom:6px}
+    .salat-prayers{display:flex;flex-wrap:wrap;gap:6px 14px}
+    .salat-prayers span{font-size:12px;color:var(--mu)}
+    .salat-prayers b{color:var(--tx);font-weight:600}
+
     .bar {
       height: 9px;
       background: var(--bd);
@@ -1165,31 +1175,34 @@
       let rows = [];
 
       if (progressGroup === "salat") {
-        let completed = records.reduce((n, r) => n + (r.prayers || []).length, 0);
-        let possible = records.length * 5;
         const statusCount = { Jamaat: 0, Alone: 0, Qaza: 0 };
         records.forEach(r => PRAYERS.forEach(p => {
           const status = r.prayerStatus && r.prayerStatus[p] ? r.prayerStatus[p] : ((r.prayers || []).includes(p) ? "Alone" : "");
           if (statusCount[status] !== undefined) statusCount[status]++;
         }));
-        summary = `<div class="cols">
-          <div><strong>${completed}/${possible || 0}</strong><div class="muted">Prayers recorded</div></div>
-          <div><strong>${statusCount.Jamaat}</strong><div class="muted">Jamaat</div></div>
-          <div><strong>${statusCount.Alone}</strong><div class="muted">Alone</div></div>
-          <div><strong>${statusCount.Qaza}</strong><div class="muted">Qaza</div></div>
+
+        const todayRecord = state.tracking?.days?.[today()] || {};
+        const todayStatuses = PRAYERS.map(p => {
+          const status = todayRecord.prayerStatus && todayRecord.prayerStatus[p]
+            ? todayRecord.prayerStatus[p]
+            : ((todayRecord.prayers || []).includes(p) ? "Alone" : "");
+          return status ? [p, status] : null;
+        }).filter(Boolean);
+
+        summary = `<div class="salat-summary">
+          <div class="salat-counts">
+            <span>Jamat <strong>${statusCount.Jamaat}</strong></span>
+            <span>Alone <strong>${statusCount.Alone}</strong></span>
+            <span>Qaza <strong>${statusCount.Qaza}</strong></span>
+          </div>
+          ${range === "d" ? `<div class="salat-today">
+            <div class="salat-today-head"><strong>Today's Salat</strong><span class="muted">Completed ${todayStatuses.length}/5</span></div>
+            <div class="salat-prayers">${todayStatuses.length
+              ? todayStatuses.map(([prayer, status]) => `<span>${prayer} — <b>${status === "Jamaat" ? "Jamat" : status}</b></span>`).join("")
+              : '<span class="muted">No prayers recorded yet.</span>'}</div>
+          </div>` : ""}
         </div>`;
-        rows = PRAYERS.map(p => {
-          const counts = { Jamaat: 0, Alone: 0, Qaza: 0 };
-          records.forEach(r => {
-            const status = r.prayerStatus && r.prayerStatus[p] ? r.prayerStatus[p] : ((r.prayers || []).includes(p) ? "Alone" : "");
-            if (counts[status] !== undefined) counts[status]++;
-          });
-          return [
-            [p + " · Jamaat", counts.Jamaat, records.length],
-            [p + " · Alone", counts.Alone, records.length],
-            [p + " · Qaza", counts.Qaza, records.length]
-          ];
-        }).flat();
+        rows = [];
       } else if (progressGroup === "health") {
         let water = records.filter(r => r.water);
         const sleepEntries = (state.tracking?.sleep || []).filter(x => x.date >= from && x.date <= today());
@@ -1245,9 +1258,9 @@
 
       $("#stathead").textContent = g.label + " · " + label;
       $("#groupSummary").innerHTML = `<p class="muted">${g.hint}</p>${summary}`;
-      $("#stats").innerHTML = rows.length
+      $("#stats").innerHTML = progressGroup === "salat" ? "" : (rows.length
         ? rows.map(([n, a, b]) => `<div class="stat"><span>${n}</span><div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span>${a}/${b}</span></div>`).join("")
-        : '<p class="muted">No records in this period yet.</p>';
+        : '<p class="muted">No records in this period yet.</p>');
     }
 
     function renderProgressGroups() {
