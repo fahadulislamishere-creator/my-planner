@@ -1039,11 +1039,11 @@
           const cv=Object.prototype.hasOwnProperty.call(cloudValue,key)?cloudValue[key]:undefined;
           if(lv===undefined && cv===undefined) continue;
           if(lv===undefined){
-            if(bv!==undefined && !sameData(cv,bv)) out[key]=cv;
+            if(bv===undefined || !sameData(cv,bv)) out[key]=cv;
             continue;
           }
           if(cv===undefined){
-            if(bv!==undefined && !sameData(lv,bv)) out[key]=lv;
+            if(bv===undefined || !sameData(lv,bv)) out[key]=lv;
             continue;
           }
           out[key]=mergePlannerData(bv,lv,cv,conflicts);
