@@ -1443,7 +1443,8 @@
             return;
           }
           if (!p.new?.data) return;
-          if (saving || hasPendingLocal()) {
+          if (saving) return;
+          if (hasPendingLocal()) {
             if (p.new.updated_at !== cloudVersion()) {
               syncConflict = true;
               status("Sync conflict · local changes kept");
