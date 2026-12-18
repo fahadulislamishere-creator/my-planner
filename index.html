@@ -786,6 +786,10 @@
     let channel = null;
     let range = "d";
     let saving = false;
+    let saveRevision = 0;
+    let syncedRevision = 0;
+    let syncConflict = false;
+    let retryDelay = 2000;
     let editingId = null;
     let expandedTaskId = null;
     let progressGroup = "salat";
@@ -886,14 +890,52 @@
     function local() {
       try {
         localStorage.setItem("myplanner", JSON.stringify(state));
-      } catch (e) {}
+        return true;
+      } catch (e) {
+        status("Local save failed · storage may be full");
+        return false;
+      }
     }
 
     function localLoad() {
       try {
         let x = JSON.parse(localStorage.getItem("myplanner") || localStorage.getItem("planner") || "null");
         if (x?.tasks) state = x;
-      } catch (e) {}
+        return !!x?.tasks;
+      } catch (e) {
+        status("Local data could not be read");
+        return false;
+      }
+    }
+
+    function hasPendingLocal() {
+      try { return localStorage.getItem("myplanner_pending") === "1"; }
+      catch (e) { return false; }
+    }
+
+    function setPendingLocal(value) {
+      try {
+        if (value) localStorage.setItem("myplanner_pending", "1");
+        else localStorage.removeItem("myplanner_pending");
+        return true;
+      } catch (e) {
+        status("Local storage unavailable · sync state cannot be saved");
+        return false;
+      }
+    }
+
+    function cloudVersion() {
+      try { return localStorage.getItem("myplanner_cloud_updated_at") || ""; }
+      catch (e) { return ""; }
+    }
+
+    function setCloudVersion(value) {
+      try {
+        if (value) localStorage.setItem("myplanner_cloud_updated_at", value);
+        else localStorage.removeItem("myplanner_cloud_updated_at");
+      } catch (e) {
+        status("Cloud synced · local sync marker could not be saved");
+      }
     }
 
     function render() {
@@ -1275,36 +1317,118 @@
     }
 
     async function cloudLoad() {
-      status("Loading…");
-      let { data, error } = await db.from("planner_data").select("data").eq("user_id", user.id).maybeSingle();
+      if (!user || !db || !navigator.onLine) throw new Error("Cloud unavailable");
+      status("Checking sync…");
+      const pending = hasPendingLocal();
+      let { data, error } = await db.from("planner_data").select("data, updated_at").eq("user_id", user.id).maybeSingle();
       if (error) throw error;
-      if (data?.data?.tasks) {
+
+      if (pending) {
+        const baseline = cloudVersion();
+        if (data?.data?.tasks) {
+          if (!baseline || baseline !== data.updated_at) {
+            syncConflict = true;
+            status("Sync conflict · local changes kept");
+            render();
+            return;
+          }
+          syncConflict = false;
+          saveRevision++;
+          await cloudSave();
+        } else if (baseline) {
+          syncConflict = true;
+          status("Cloud record missing · local data kept");
+          render();
+          return;
+        } else {
+          saveRevision++;
+          await cloudSave();
+        }
+      } else if (data?.data?.tasks) {
         state = data.data;
+        setCloudVersion(data.updated_at);
         local();
         render();
+        status("✓ Synced");
       } else {
-        localLoad();
-        let r = await db.from("planner_data").upsert({ user_id: user.id, data: state, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-        if (r.error) throw r.error;
-        render();
+        saveRevision++;
+        await cloudSave();
       }
-      status("✓ Synced");
       checkNotifications();
     }
 
     async function cloudSave() {
-      if (!user || saving) return;
+      if (!user || !db) return;
+      if (!navigator.onLine) {
+        status("Offline · changes saved locally");
+        return;
+      }
+      if (saving) return;
       saving = true;
-      status("Saving…");
-      local();
-      let { error } = await db.from("planner_data").upsert({ user_id: user.id, data: state, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-      saving = false;
-      status(error ? "Save error" : "✓ Synced");
+      status("Syncing…");
+      try {
+        while (syncedRevision < saveRevision) {
+          const revision = saveRevision;
+          const snapshot = JSON.parse(JSON.stringify(state));
+          const updatedAt = new Date().toISOString();
+          const baseline = cloudVersion();
+          let result;
+
+          if (baseline) {
+            result = await db.from("planner_data")
+              .update({ data: snapshot, updated_at: updatedAt })
+              .eq("user_id", user.id)
+              .eq("updated_at", baseline)
+              .select("updated_at")
+              .maybeSingle();
+            if (result.error) throw result.error;
+            if (!result.data) {
+              syncConflict = true;
+              status("Sync conflict · local changes kept");
+              return;
+            }
+          } else {
+            result = await db.from("planner_data")
+              .insert({ user_id: user.id, data: snapshot, updated_at: updatedAt })
+              .select("updated_at")
+              .maybeSingle();
+            if (result.error) {
+              if (result.error.code === "23505") {
+                syncConflict = true;
+                status("Sync conflict · local changes kept");
+                return;
+              }
+              throw result.error;
+            }
+          }
+
+          setCloudVersion(result.data?.updated_at || updatedAt);
+          syncedRevision = revision;
+          if (revision === saveRevision) {
+            setPendingLocal(false);
+            syncConflict = false;
+            retryDelay = 2000;
+            status("✓ Synced");
+          }
+        }
+      } catch (e) {
+        status(navigator.onLine ? "Sync failed · saved locally" : "Offline · changes saved locally");
+        if (navigator.onLine && !syncConflict) {
+          clearTimeout(window.syncRetryTimer);
+          window.syncRetryTimer = setTimeout(() => cloudSave(), retryDelay);
+          retryDelay = Math.min(retryDelay * 2, 60000);
+        }
+      } finally {
+        saving = false;
+      }
     }
 
     function save() {
-      local();
+      saveRevision++;
+      const stored = local();
+      setPendingLocal(true);
       render();
+      if (!stored) status("Local save failed · trying cloud sync");
       clearTimeout(window.st);
       window.st = setTimeout(cloudSave, 450);
     }
@@ -1312,30 +1436,79 @@
     function subscribe() {
       if (channel) db.removeChannel(channel);
       channel = db.channel("planner-sync")
-        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "planner_data", filter: "user_id=eq." + user.id }, p => {
-          if (p.new?.data && !saving) {
-            state = p.new.data;
-            local();
-            render();
-            status("✓ Updated");
+        .on("postgres_changes", { event: "*", schema: "public", table: "planner_data", filter: "user_id=eq." + user.id }, p => {
+          if (p.eventType === "DELETE") {
+            syncConflict = true;
+            status("Cloud record deleted · local data kept");
+            return;
           }
+          if (!p.new?.data) return;
+          if (saving || hasPendingLocal()) {
+            if (p.new.updated_at !== cloudVersion()) {
+              syncConflict = true;
+              status("Sync conflict · local changes kept");
+            }
+            return;
+          }
+          state = p.new.data;
+          setCloudVersion(p.new.updated_at);
+          local();
+          render();
+          status("✓ Updated");
         })
-        .subscribe();
+        .subscribe((subscriptionStatus) => {
+          if (subscriptionStatus === "SUBSCRIBED") {
+            if (!hasPendingLocal()) status("✓ Connected");
+          } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT" || subscriptionStatus === "CLOSED") {
+            status("Live sync unavailable");
+          }
+        });
     }
 
     async function enter(u) {
       user = u;
       $("#auth").classList.add("hide");
       $("#app").classList.remove("hide");
+      localLoad();
+      if (!navigator.onLine) {
+        render();
+        status(hasPendingLocal() ? "Offline · changes pending" : "Offline · local data");
+        return;
+      }
       try {
         await cloudLoad();
         subscribe();
       } catch (e) {
-        status("Offline");
+        status(hasPendingLocal() ? "Offline · changes pending" : "Offline · local data");
         localLoad();
         render();
       }
     }
+
+    window.addEventListener("online", async () => {
+      if (!user || !db) return;
+      status("Internet restored · syncing…");
+      try {
+        await cloudLoad();
+        if (!channel) subscribe();
+      } catch (e) {
+        status("Sync unavailable · local data kept");
+      }
+    });
+
+    window.addEventListener("offline", () => {
+      if (user) status("Offline · changes saved locally");
+    });
+
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState !== "visible" || !user || !db || !navigator.onLine || saving) return;
+      try {
+        await cloudLoad();
+        if (!channel) subscribe();
+      } catch (e) {
+        if (hasPendingLocal()) status("Sync pending · local data kept");
+      }
+    });
 
     async function start() {
       if (!window.supabase) {
@@ -1608,14 +1781,9 @@
         state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps:[];
         state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep:[];
         state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];
-        // One-time reset requested by the user: preserve Library book details and Nap history.
-        if(!state.v8.freshTrackReset){
-          state.tracking.sleep=[];
-          state.tracking.reading=[];
-          state.v8.readingLog=[];
-          Object.values(state.tracking.days).forEach(rec=>{if(rec){rec.sleepStart="";rec.sleepEnd="";rec.sleepMigrated=true;}});
-          state.v8.freshTrackReset=true;
-        }
+        // Preserve existing history when older data has no migration marker.
+        // The marker is added without clearing Sleep or Reading records.
+        if(!state.v8.freshTrackReset) state.v8.freshTrackReset=true;
         // Normalize any newly recorded sleep/nap entries.
         state.tracking.sleep=state.tracking.sleep.map(x=>{
           if(x.date&&Number.isFinite(Number(x.hours)))return x;
