@@ -945,6 +945,102 @@
       }
     }
 
+    function readCloudBase() {
+      try { return JSON.parse(localStorage.getItem("myplanner_cloud_base") || "null"); }
+      catch (e) { return null; }
+    }
+
+    function setCloudBase(value) {
+      try {
+        localStorage.setItem("myplanner_cloud_base", JSON.stringify(value));
+        return true;
+      } catch (e) {
+        status("Synced · local merge history could not be saved");
+        return false;
+      }
+    }
+
+    function sameData(a, b) {
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+
+    // Three-way merge: keep independent edits from both devices. When the same
+    // field changed on both, prefer this device's edit and report that choice.
+    function mergePlannerData(base, localValue, cloudValue, conflicts) {
+      if (sameData(localValue, cloudValue)) return localValue;
+      if (base !== null && base !== undefined) {
+        if (sameData(localValue, base)) return cloudValue;
+        if (sameData(cloudValue, base)) return localValue;
+      }
+
+      if (Array.isArray(localValue) && Array.isArray(cloudValue)) {
+        const hasIds = [...localValue, ...cloudValue].every(x =>
+          x && typeof x === "object" && !Array.isArray(x) && x.id !== undefined && x.id !== null
+        );
+        if (hasIds) {
+          const b = new Map((Array.isArray(base) ? base : []).filter(x => x && x.id != null).map(x => [String(x.id), x]));
+          const l = new Map(localValue.map(x => [String(x.id), x]));
+          const c = new Map(cloudValue.map(x => [String(x.id), x]));
+          const ids = new Set([...b.keys(), ...l.keys(), ...c.keys()]);
+          const out = [];
+          for (const id of ids) {
+            const bv=b.get(id), lv=l.get(id), cv=c.get(id);
+            if (bv === undefined) {
+              if (lv !== undefined && cv !== undefined) out.push(mergePlannerData(null,lv,cv,conflicts));
+              else if (lv !== undefined) out.push(lv);
+              else if (cv !== undefined) out.push(cv);
+            } else if (lv === undefined && cv === undefined) {
+              continue;
+            } else if (lv === undefined) {
+              if (!sameData(cv,bv)) out.push(cv); // preserve a concurrent cloud edit
+            } else if (cv === undefined) {
+              if (!sameData(lv,bv)) out.push(lv); // preserve a concurrent local edit
+            } else {
+              out.push(mergePlannerData(bv,lv,cv,conflicts));
+            }
+          }
+          return out;
+        }
+        if (base !== null && sameData(localValue,base)) return cloudValue;
+        if (base !== null && sameData(cloudValue,base)) return localValue;
+        if (base === null || base === undefined) {
+          const merged=[...localValue];
+          for(const item of cloudValue) if(!merged.some(x=>sameData(x,item))) merged.push(item);
+          return merged;
+        }
+        conflicts.count++;
+        return localValue;
+      }
+
+      const isObject = x => x && typeof x === "object" && !Array.isArray(x);
+      if (isObject(localValue) && isObject(cloudValue)) {
+        const b=isObject(base)?base:{};
+        const out={};
+        const keys=new Set([...Object.keys(b),...Object.keys(localValue),...Object.keys(cloudValue)]);
+        for(const key of keys){
+          const bv=Object.prototype.hasOwnProperty.call(b,key)?b[key]:undefined;
+          const lv=Object.prototype.hasOwnProperty.call(localValue,key)?localValue[key]:undefined;
+          const cv=Object.prototype.hasOwnProperty.call(cloudValue,key)?cloudValue[key]:undefined;
+          if(lv===undefined && cv===undefined) continue;
+          if(lv===undefined){
+            if(bv!==undefined && !sameData(cv,bv)) out[key]=cv;
+            continue;
+          }
+          if(cv===undefined){
+            if(bv!==undefined && !sameData(lv,bv)) out[key]=lv;
+            continue;
+          }
+          out[key]=mergePlannerData(bv,lv,cv,conflicts);
+        }
+        return out;
+      }
+
+      if (base !== null && base !== undefined && sameData(localValue,base)) return cloudValue;
+      if (base !== null && base !== undefined && sameData(cloudValue,base)) return localValue;
+      conflicts.count++;
+      return localValue;
+    }
+
     function render() {
       let td = today();
       let open = state.tasks
@@ -1327,45 +1423,38 @@
       if (!user || !db || !navigator.onLine) throw new Error("Cloud unavailable");
       status("Checking sync…");
       const pending = hasPendingLocal();
-      let { data, error } = await db.from("planner_data").select("data, updated_at").eq("user_id", user.id).maybeSingle();
+      const { data, error } = await db.from("planner_data")
+        .select("data, updated_at").eq("user_id", user.id).maybeSingle();
       if (error) throw error;
 
-      if (pending) {
-        const baseline = cloudVersion();
-        if (data?.data?.tasks) {
-          if (!baseline || baseline !== data.updated_at) {
-            syncConflict = true;
-            status("Sync conflict · local changes kept");
-            render();
-            return;
-          }
-          syncConflict = false;
-          saveRevision++;
-          await cloudSave();
-        } else if (baseline) {
-          syncConflict = true;
+      if (pending && data?.data?.tasks) {
+        const conflicts={count:0};
+        const merged=mergePlannerData(readCloudBase(),state,data.data,conflicts);
+        state=merged;
+        local();
+        setCloudVersion(data.updated_at);
+        saveRevision++;
+        await cloudSave();
+        if(!syncConflict && conflicts.count) status("✓ Synced · local edits kept in "+conflicts.count+" overlapping field(s)");
+      } else if (pending && !data?.data?.tasks) {
+        if (cloudVersion()) {
+          syncConflict=true;
           status("Cloud record missing · local data kept");
           render();
           return;
-        } else {
-          saveRevision++;
-          await cloudSave();
         }
+        saveRevision++;
+        await cloudSave();
       } else if (data?.data?.tasks) {
-        if (localDataLoaded && !cloudVersion() && JSON.stringify(state) !== JSON.stringify(data.data)) {
-          setPendingLocal(true);
-          syncConflict = true;
-          status("Local/cloud differ · local data kept");
-          render();
-          return;
-        }
-        state = data.data;
-        localDataLoaded = true;
+        state=data.data;
+        localDataLoaded=true;
         setCloudVersion(data.updated_at);
+        setCloudBase(data.data);
         local();
         render();
         status("✓ Synced");
       } else {
+        // First cloud save for a genuinely new account.
         saveRevision++;
         await cloudSave();
       }
@@ -1379,73 +1468,86 @@
         return;
       }
       if (saving) {
-        // A reconnect or another save may request sync while a request is in flight.
-        // Remember it so the pending write is retried after the current request settles.
-        saveRequestedWhileSaving = true;
+        saveRequestedWhileSaving=true;
         return;
       }
-      saving = true;
+      saving=true;
       status("Syncing…");
       try {
-        while (syncedRevision < saveRevision) {
-          const revision = saveRevision;
-          const snapshot = JSON.parse(JSON.stringify(state));
-          const updatedAt = new Date().toISOString();
-          const baseline = cloudVersion();
-          let result;
+        let attempts=0;
+        while(hasPendingLocal() && attempts<6) {
+          attempts++;
+          const {data:current,error:readError}=await db.from("planner_data")
+            .select("data, updated_at").eq("user_id",user.id).maybeSingle();
+          if(readError) throw readError;
 
-          if (baseline) {
-            result = await db.from("planner_data")
-              .update({ data: snapshot, updated_at: updatedAt })
-              .eq("user_id", user.id)
-              .eq("updated_at", baseline)
-              .select("updated_at")
-              .maybeSingle();
-            if (result.error) throw result.error;
-            if (!result.data) {
-              syncConflict = true;
-              status("Sync conflict · local changes kept");
+          let snapshot=JSON.parse(JSON.stringify(state));
+          let baseline=cloudVersion();
+          if(current?.data?.tasks) {
+            if(!baseline || baseline!==current.updated_at) {
+              const conflicts={count:0};
+              snapshot=mergePlannerData(readCloudBase(),snapshot,current.data,conflicts);
+              state=snapshot;
+              local();
+              setCloudVersion(current.updated_at);
+              if(conflicts.count) status("Merging changes · local edits take priority on overlapping fields");
+            }
+            const nextTime=new Date(Math.max(Date.now(),(Date.parse(current.updated_at)||0)+1)).toISOString();
+            const result=await db.from("planner_data")
+              .update({data:snapshot,updated_at:nextTime})
+              .eq("user_id",user.id).eq("updated_at",current.updated_at)
+              .select("data, updated_at").maybeSingle();
+            if(result.error) throw result.error;
+            if(!result.data) continue; // another device wrote first; fetch and merge again
+            setCloudVersion(result.data.updated_at);
+            setCloudBase(snapshot);
+          } else {
+            if(baseline) {
+              syncConflict=true;
+              status("Cloud record missing · local data kept");
               return;
             }
-          } else {
-            result = await db.from("planner_data")
-              .insert({ user_id: user.id, data: snapshot, updated_at: updatedAt })
-              .select("updated_at")
-              .maybeSingle();
-            if (result.error) {
-              if (result.error.code === "23505") {
-                syncConflict = true;
-                status("Sync conflict · local changes kept");
-                return;
-              }
-              throw result.error;
+            const inserted=await db.from("planner_data")
+              .insert({user_id:user.id,data:snapshot,updated_at:new Date().toISOString()})
+              .select("data, updated_at").maybeSingle();
+            if(inserted.error) {
+              if(inserted.error.code==="23505") continue; // another device created the row
+              throw inserted.error;
             }
+            if(!inserted.data) throw new Error("Cloud insert returned no row");
+            setCloudVersion(inserted.data.updated_at);
+            setCloudBase(snapshot);
           }
 
-          setCloudVersion(result.data?.updated_at || updatedAt);
-          syncedRevision = revision;
-          if (revision === saveRevision) {
-            setPendingLocal(false);
-            syncConflict = false;
-            retryDelay = 2000;
-            status("✓ Synced");
+          syncedRevision=saveRevision;
+          if(!setPendingLocal(false)) {
+            status("Cloud synced · local pending marker could not be cleared");
+            return;
           }
+          syncConflict=false;
+          retryDelay=2000;
+          status("✓ Synced");
+          render();
+          return;
         }
-      } catch (e) {
-        status(navigator.onLine ? "Sync failed · saved locally" : "Offline · changes saved locally");
-        if (navigator.onLine && !syncConflict) {
+        if(hasPendingLocal() && attempts>=6) {
+          status("Sync busy · will retry automatically");
           clearTimeout(window.syncRetryTimer);
-          window.syncRetryTimer = setTimeout(() => cloudSave(), retryDelay);
-          retryDelay = Math.min(retryDelay * 2, 60000);
+          window.syncRetryTimer=setTimeout(()=>cloudLoad().catch(()=>{}),retryDelay);
+          retryDelay=Math.min(retryDelay*2,60000);
+        }
+      } catch(e) {
+        status(navigator.onLine ? "Sync failed · local changes kept" : "Offline · changes saved locally");
+        if(navigator.onLine) {
+          clearTimeout(window.syncRetryTimer);
+          window.syncRetryTimer=setTimeout(()=>cloudLoad().catch(()=>{}),retryDelay);
+          retryDelay=Math.min(retryDelay*2,60000);
         }
       } finally {
-        saving = false;
-        if (saveRequestedWhileSaving) {
-          saveRequestedWhileSaving = false;
-          if (navigator.onLine && hasPendingLocal() && !syncConflict) {
-            clearTimeout(window.syncRetryTimer);
-            Promise.resolve().then(() => cloudSave());
-          }
+        saving=false;
+        if(saveRequestedWhileSaving) {
+          saveRequestedWhileSaving=false;
+          if(navigator.onLine && hasPendingLocal() && !syncConflict) Promise.resolve().then(()=>cloudLoad().catch(()=>{}));
         }
       }
     }
