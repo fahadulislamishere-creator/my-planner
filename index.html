@@ -1308,8 +1308,9 @@
       $("#todayTrackLink").onclick=()=>switchTab("track");
       const fitness=record.fitness||{}, summary=[];
       if(record.water)summary.push("Water "+record.water+" L");
-      if(record.sleepHours)summary.push("Sleep "+record.sleepHours+" h");
-      if(record.napHours)summary.push("Nap "+record.napHours+" h");
+      const sleep=(state.tracking.sleep||[]).find(x=>x.date===td), nap=(state.tracking.naps||[]).find(x=>x.date===td);
+      if(sleep&&sleep.hours)summary.push("Sleep "+sleep.hours+" h");
+      if(nap&&nap.hours)summary.push("Nap "+nap.hours+" h");
       Object.entries(fitness).filter(x=>Number(x[1])>0).forEach(x=>summary.push(x[0]+" "+x[1]+"m"));
       $("#todayTrackSummary").textContent=summary.join(" · ");
       const now=new Date(), mins=now.getHours()*60+now.getMinutes();
