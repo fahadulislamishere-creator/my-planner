@@ -7,6 +7,9 @@ on:
     paths:
       - "index.html"
       - ".github/workflows/health-progress-smoke.yml"
+  push:
+    branches: [feature/compact-health-progress]
+    paths: [index.html]
   workflow_dispatch:
 
 permissions:
