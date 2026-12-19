@@ -67,7 +67,8 @@ jobs:
               range = 'w';
               stats();
             });
-            const summary = page.locator('#groupSummary');
+            await page.locator('[data-tab="progress"]').click();
+          const summary = page.locator('#groupSummary');
             await summary.waitFor();
             const text = await summary.innerText();
             if (!text.includes('Avg water') || !text.includes('3.0 L')) throw new Error('Weekly water average incorrect: ' + text);
