@@ -2161,6 +2161,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       }
       document.querySelectorAll("[data-rmode]").forEach(b=>b.onclick=()=>renderReligion(b.dataset.rmode));
       $("#religionItemForm").onsubmit=e=>{e.preventDefault();const item={id:uid(),title:$("#religionTitle").value.trim(),type:$("#religionType").value,schedule:$("#religionSchedule").value,arabic:$("#religionArabic").value.trim(),transliteration:$("#religionTranslit").value.trim(),meaning:$("#religionMeaning").value.trim(),createdAt:today()};if(!item.title)return;state.v8.religious.items.push(item);$("#religionItemForm").reset();persist();renderReligion(religionMode);plannerAlert("Saved to your religious library.");};
+      ensure();
       applyReligiousVisibility();
 
       let editClass=null;
