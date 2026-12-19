@@ -689,6 +689,9 @@
       .circle-hit { min-width: 44px; min-height: 44px; }
     }
 
+    @media(max-width:600px){
+      #quickAddCard:not(.hide){left:0!important;right:0!important;bottom:0!important;max-width:none!important;border-radius:20px 20px 0 0!important;max-height:calc(100dvh - 12px)!important;padding:10px 16px max(20px,env(safe-area-inset-bottom))!important}
+    }
 </style>
 </head>
 <body>
@@ -738,7 +741,7 @@
               <label>Date<input id="date" type="date" required autocomplete="off"></label>
               <label>Time<input id="time" type="time" autocomplete="off"></label>
             </div></details>
-            <details class="optional-fields" id="quickRepeatFields"><summary>Repeat options</summary><label>Repeat<select id="repeat"><option value="">Does not repeat</option><option value="d">Daily</option><option value="w">Weekly</option><option value="wd">Selected weekdays</option><option value="m">Monthly</option></select></label><div id="weekdayBox"><div id="weekdayChoices"></div></div></details>
+            <details class="optional-fields" id="quickRepeatFields"><summary>Repeat options</summary><label>Repeat<select id="repeat"><option value="">Does not repeat</option><option value="d">Daily</option><option value="w">Weekly</option><option value="wd">Selected weekdays</option><option value="m">Monthly</option></select></label><div id="weekdayBox" class="hide"><div id="weekdayChoices"></div></div></details>
             <button class="primary full" id="submitTask">Add</button>
             <div class="hide">
               <select id="cat"><option value="other" selected>Other</option></select>
