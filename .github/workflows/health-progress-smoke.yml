@@ -80,4 +80,4 @@ jobs:
             console.log('PASS: compact Health metrics, averages, range switching, and desktop/mobile viewports');
           })().catch(error => { console.error(error); process.exit(1); });
           EOF
-          node /tmp/health-progress-smoke.cjs
+          NODE_PATH="$GITHUB_WORKSPACE/node_modules" node /tmp/health-progress-smoke.cjs
