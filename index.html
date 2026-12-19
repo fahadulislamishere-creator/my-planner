@@ -530,6 +530,157 @@
     .planner-toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + var(--safe-bottom) + 18px);transform:translateX(-50%);z-index:220;background:#292f2e;color:white;padding:11px 16px;border-radius:12px;max-width:calc(100% - 32px);font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.2);text-align:center}
     .planner-toast.hide{display:none!important}
     @media(prefers-reduced-motion:no-preference){.planner-overlay{animation:plannerFade .14s ease-out}@keyframes plannerFade{from{opacity:0}to{opacity:1}}}
+
+    /* Mobile-first refinements: preserve the existing app structure and behavior. */
+    @media (max-width: 600px) {
+      :root { --nav-h: 66px; }
+
+      body {
+        padding: 10px 10px calc(var(--nav-h) + var(--safe-bottom) + 18px);
+        overflow-x: hidden;
+      }
+
+      main { width: 100%; max-width: 720px; min-width: 0; }
+
+      header.topbar {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        padding: 3px 1px 9px;
+      }
+
+      header.topbar > div {
+        min-width: 0;
+        max-width: 100%;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 5px !important;
+      }
+
+      .sync-pill { max-width: 100%; overflow-wrap: anywhere; }
+      .card { padding: 13px; border-radius: 14px; margin: 9px 0; }
+      .next-sticky { top: 5px; padding: 12px; gap: 8px; border-radius: 14px; }
+      .next-sticky b { font-size: 16px; }
+      .next-done-btn { padding: 9px 10px; min-height: 42px; }
+
+      .row-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+      .row-2 > * { min-width: 0; }
+      .stat { grid-template-columns: minmax(76px, 94px) minmax(0, 1fr) 42px; gap: 7px; }
+      .cols { grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); }
+
+      .quick { gap: 7px; }
+      .quick button { min-height: 42px; padding: 9px 9px; }
+      #sleepChoices button, #napChoices button {
+        min-height: 42px;
+        font-size: clamp(10px, 3vw, 13px);
+      }
+
+      .prayerline { gap: 8px; flex-wrap: wrap; }
+      .prayerline > span { min-width: 0; overflow-wrap: anywhere; }
+      .prayerline button { min-width: 0; }
+      #prayerChecks .prayerline { align-items: center; }
+      #prayerChecks .prayerline button { min-height: 38px; }
+
+      .task { gap: 8px; }
+      .task-actions { flex-wrap: wrap; gap: 6px; padding-left: 32px; }
+      .task-actions button { min-height: 38px; }
+
+      .notif-banner { align-items: flex-start; flex-wrap: wrap; }
+      .notif-banner > span { flex: 1 1 170px; min-width: 0; }
+      .notif-banner button { min-height: 38px; }
+
+      nav.bottom-nav {
+        min-height: calc(var(--nav-h) + var(--safe-bottom));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      nav.bottom-nav button {
+        min-width: 0;
+        min-height: 58px;
+        padding: 6px 1px;
+        font-size: 10px;
+      }
+
+      nav.bottom-nav button .ico { font-size: 19px; }
+      #addFab { right: 14px; bottom: calc(var(--nav-h) + var(--safe-bottom) + 12px); width: 52px; height: 52px; }
+
+      /* Quick Add becomes a scrollable bottom sheet on phones. */
+      #quickAddCard:not(.hide) {
+        position: fixed;
+        z-index: 100;
+        left: 10px;
+        right: 10px;
+        bottom: calc(var(--nav-h) + var(--safe-bottom) + 8px);
+        width: auto;
+        max-width: 720px;
+        max-height: calc(100dvh - var(--nav-h) - var(--safe-bottom) - 20px);
+        margin: 0 auto;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-bottom: max(14px, env(safe-area-inset-bottom));
+        box-shadow: 0 12px 36px rgba(0, 0, 0, .2);
+        -webkit-overflow-scrolling: touch;
+      }
+
+      #taskform .primary.full {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        box-shadow: 0 -6px 12px rgba(255,255,255,.92);
+      }
+
+      .planner-overlay {
+        align-items: flex-end;
+        padding: 12px;
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+      }
+
+      .planner-dialog {
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        padding: 17px;
+      }
+
+      .planner-dialog-actions button { min-height: 42px; }
+      .shop-actions { justify-content: flex-end; }
+      .shop-actions button { min-height: 36px; }
+      .v8-grid-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    }
+
+    @media (max-width: 380px) {
+      body { padding-left: 8px; padding-right: 8px; }
+      .card { padding: 11px; }
+      .sync-pill { font-size: 10px; padding: 4px 7px; }
+      .next-sticky { padding: 10px; }
+      .next-sticky b { font-size: 15px; }
+      .next-done-btn { padding: 8px; font-size: 12px; }
+      .row-2 { gap: 6px; }
+      .stat { grid-template-columns: 72px minmax(0, 1fr) 38px; gap: 5px; font-size: 12px; }
+    }
+
+    /* Progress: compact rows while keeping the key numbers easy to scan. */
+    #progress .card { padding: 12px; margin: 8px 0; }
+    #progress .cols { gap: 8px; margin: 8px 0 10px; }
+    #progress .progress-summary > div { min-width: 0; }
+    #progress .progress-summary strong { font-size: 16px; }
+    #progress .progress-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #progress .progress-summary .muted { font-size: 11px; }
+    #progress .stat {
+      grid-template-columns: minmax(92px, 1fr) minmax(48px, 1.35fr) auto;
+      gap: 7px;
+      margin: 8px 0;
+      font-size: 12px;
+    }
+    #progress .stat > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    #progress .stat > span:last-child { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+    #progress .bar { height: 7px; }
+    #progress #groupSummary > .muted { margin: 4px 0 8px; }
+
+    @media (hover: none) and (pointer: coarse) {
+      button, summary { touch-action: manipulation; }
+      button { min-height: 40px; }
+      .circle-hit { min-width: 44px; min-height: 44px; }
+    }
+
 </style>
 </head>
 <body>
@@ -1415,7 +1566,7 @@
         </div>`;
         rows = [];
       } else if (progressGroup === "health") {
-        let water = records.filter(r => r.water);
+        const water = records.filter(r => Number(r.water) > 0);
         const sleepEntries = (state.tracking?.sleep || []).filter(x => x.date >= from && x.date <= today());
         const napEntries = (state.tracking?.naps || []).filter(x => x.date >= from && x.date <= today());
         // V8 fitness values are minutes by activity; retain V7 exercise counts for old records.
@@ -1427,24 +1578,25 @@
             fitnessTotals[name] += Number(r.fitness && r.fitness[name]) || 0;
           });
         });
-        const fitnessMinutes = Object.values(fitnessTotals).reduce((n, minutes) => n + minutes, 0);
-        const avgSleep = sleepEntries.length ? sleepEntries.reduce((n,x)=>n+Number(x.hours||0),0)/sleepEntries.length : 0;
-        const avgNap = napEntries.length ? napEntries.reduce((n,x)=>n+Number(x.hours||0),0)/napEntries.length : 0;
 
-        summary = `<div class="cols">
-          <div><strong>${water.length ? (water.reduce((n, r) => n + Number(r.water), 0) / water.length).toFixed(1) + " L" : "—"}</strong><div class="muted">Avg water</div></div>
-          <div><strong>${avgSleep ? avgSleep.toFixed(1) + " h" : "—"}</strong><div class="muted">Avg sleep</div></div>
-          <div><strong>${avgNap ? avgNap.toFixed(1) + " h" : "—"}</strong><div class="muted">Avg nap</div></div>
-          <div><strong>${fitnessMinutes ? fitnessMinutes + " min" : legacyWorkouts + " legacy"}</strong><div class="muted">Fitness time</div></div>
+        const avgWater = water.length ? water.reduce((n, r) => n + Number(r.water), 0) / water.length : 0;
+        const avgSleep = sleepEntries.length ? sleepEntries.reduce((n, x) => n + Number(x.hours || 0), 0) / sleepEntries.length : 0;
+        const avgNap = napEntries.length ? napEntries.reduce((n, x) => n + Number(x.hours || 0), 0) / napEntries.length : 0;
+
+        const healthMetrics = [
+          ["Water", avgWater ? avgWater.toFixed(1) + " L" : "—"],
+          ["Sleep", avgSleep ? avgSleep.toFixed(1) + " h" : "—"],
+          ["Nap", avgNap ? avgNap.toFixed(1) + " h" : "—"],
+          ["Walking", fitnessTotals["Morning Walk"] ? fitnessTotals["Morning Walk"] + " min" : "—"],
+          ["Exercise", fitnessTotals.Exercise ? fitnessTotals.Exercise + " min" : "—"],
+          ["Sports", fitnessTotals.Sports ? fitnessTotals.Sports + " min" : "—"]
+        ];
+
+        summary = `<div class="cols progress-summary">
+          ${healthMetrics.map(([name, value]) => `<div><strong>${value}</strong><div class="muted">${name}</div></div>`).join("")}
         </div>`;
 
-        rows = [
-          ["Water days", water.length, records.length],
-          ...sleepEntries.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>["Sleep · "+x.date, Number(x.hours), 7]),
-          ...napEntries.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>["Nap · "+x.date, Number(x.hours), 2]),
-          ...Object.entries(fitnessTotals).map(([name, minutes]) => [name + " (min)", minutes, fitnessMinutes || 0])
-        ].filter(row => row[0].includes("Water") || row[0].includes("Sleep") || row[1] > 0);
-        if (legacyWorkouts) rows.push(["V7 workouts", legacyWorkouts, legacyWorkouts]);
+        rows = [];
       } else if (progressGroup === "books") {
         const libraryNames = new Set((state.v8?.books || []).map(b=>String(b.name).toLowerCase()));
         const logs = (state.v8?.readingLog || []).filter(x => libraryNames.has(String(x.book||"").toLowerCase()) && x.date >= from && x.date <= today());
@@ -1468,8 +1620,8 @@
       }
 
       $("#stathead").textContent = g.label + " · " + label;
-      $("#groupSummary").innerHTML = `<p class="muted">${g.hint}</p>${summary}`;
-      $("#stats").innerHTML = progressGroup === "salat" ? "" : (rows.length
+      $("#groupSummary").innerHTML = progressGroup === "health" ? summary : `<p class="muted">${g.hint}</p>${summary}`;
+      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health") ? "" : (rows.length
         ? rows.map(([n, a, b]) => `<div class="stat"><span>${n}</span><div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span>${a}/${b}</span></div>`).join("")
         : '<p class="muted">No records in this period yet.</p>');
     }
