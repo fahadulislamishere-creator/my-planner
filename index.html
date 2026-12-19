@@ -657,6 +657,22 @@
       .stat { grid-template-columns: 72px minmax(0, 1fr) 38px; gap: 5px; font-size: 12px; }
     }
 
+    /* Progress: compact rows while keeping the key numbers easy to scan. */
+    #progress .card { padding: 12px; margin: 8px 0; }
+    #progress .cols { gap: 8px; margin: 8px 0 10px; }
+    #progress .progress-summary > div { min-width: 0; }
+    #progress .progress-summary strong { font-size: 16px; }
+    #progress .stat {
+      grid-template-columns: minmax(92px, 1fr) minmax(48px, 1.35fr) auto;
+      gap: 7px;
+      margin: 8px 0;
+      font-size: 12px;
+    }
+    #progress .stat > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    #progress .stat > span:last-child { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+    #progress .bar { height: 7px; }
+    #progress #groupSummary > .muted { margin: 4px 0 8px; }
+
     @media (hover: none) and (pointer: coarse) {
       button, summary { touch-action: manipulation; }
       button { min-height: 40px; }
@@ -1548,7 +1564,7 @@
         </div>`;
         rows = [];
       } else if (progressGroup === "health") {
-        let water = records.filter(r => r.water);
+        const water = records.filter(r => Number(r.water) > 0);
         const sleepEntries = (state.tracking?.sleep || []).filter(x => x.date >= from && x.date <= today());
         const napEntries = (state.tracking?.naps || []).filter(x => x.date >= from && x.date <= today());
         // V8 fitness values are minutes by activity; retain V7 exercise counts for old records.
@@ -1560,24 +1576,29 @@
             fitnessTotals[name] += Number(r.fitness && r.fitness[name]) || 0;
           });
         });
-        const fitnessMinutes = Object.values(fitnessTotals).reduce((n, minutes) => n + minutes, 0);
-        const avgSleep = sleepEntries.length ? sleepEntries.reduce((n,x)=>n+Number(x.hours||0),0)/sleepEntries.length : 0;
-        const avgNap = napEntries.length ? napEntries.reduce((n,x)=>n+Number(x.hours||0),0)/napEntries.length : 0;
 
-        summary = `<div class="cols">
-          <div><strong>${water.length ? (water.reduce((n, r) => n + Number(r.water), 0) / water.length).toFixed(1) + " L" : "—"}</strong><div class="muted">Avg water</div></div>
+        const fitnessMinutes = Object.values(fitnessTotals).reduce((n, minutes) => n + minutes, 0);
+        const avgWater = water.length ? water.reduce((n, r) => n + Number(r.water), 0) / water.length : 0;
+        const avgSleep = sleepEntries.length ? sleepEntries.reduce((n, x) => n + Number(x.hours || 0), 0) / sleepEntries.length : 0;
+        const avgNap = napEntries.length ? napEntries.reduce((n, x) => n + Number(x.hours || 0), 0) / napEntries.length : 0;
+        const periodDays = range === "d" ? 1 : range === "w" ? 7 : 30;
+        const periodGoal = periodDays * 100;
+
+        summary = `<div class="cols progress-summary">
+          <div><strong>${avgWater ? avgWater.toFixed(1) + " L" : "—"}</strong><div class="muted">Avg water</div></div>
           <div><strong>${avgSleep ? avgSleep.toFixed(1) + " h" : "—"}</strong><div class="muted">Avg sleep</div></div>
           <div><strong>${avgNap ? avgNap.toFixed(1) + " h" : "—"}</strong><div class="muted">Avg nap</div></div>
-          <div><strong>${fitnessMinutes ? fitnessMinutes + " min" : legacyWorkouts + " legacy"}</strong><div class="muted">Fitness time</div></div>
+          <div><strong>${fitnessMinutes ? fitnessMinutes + " min" : "—"}</strong><div class="muted">Total activity</div></div>
         </div>`;
 
-        rows = [
-          ["Water days", water.length, records.length],
-          ...sleepEntries.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>["Sleep · "+x.date, Number(x.hours), 7]),
-          ...napEntries.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>["Nap · "+x.date, Number(x.hours), 2]),
-          ...Object.entries(fitnessTotals).map(([name, minutes]) => [name + " (min)", minutes, fitnessMinutes || 0])
-        ].filter(row => row[0].includes("Water") || row[0].includes("Sleep") || row[1] > 0);
-        if (legacyWorkouts) rows.push(["V7 workouts", legacyWorkouts, legacyWorkouts]);
+        rows = [];
+        if (water.length) rows.push(["Water days", water.length, periodDays]);
+        if (sleepEntries.length) rows.push(["Avg sleep", avgSleep, 7]);
+        if (napEntries.length) rows.push(["Avg nap", avgNap, 2]);
+        Object.entries(fitnessTotals).forEach(([name, minutes]) => {
+          if (minutes > 0) rows.push([name, minutes, periodGoal]);
+        });
+        if (legacyWorkouts) rows.push(["Older workouts", legacyWorkouts, legacyWorkouts]);
       } else if (progressGroup === "books") {
         const libraryNames = new Set((state.v8?.books || []).map(b=>String(b.name).toLowerCase()));
         const logs = (state.v8?.readingLog || []).filter(x => libraryNames.has(String(x.book||"").toLowerCase()) && x.date >= from && x.date <= today());
