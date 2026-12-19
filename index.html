@@ -399,6 +399,40 @@
       font-size: 13px;
     }
 
+    .health-summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 10px 0 2px;
+    }
+
+    .health-metric {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 9px 10px;
+      border: 1px solid var(--bd);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+
+    .health-metric span {
+      color: var(--mu);
+      font-size: 11px;
+    }
+
+    .health-metric strong {
+      font-size: 17px;
+      line-height: 1.25;
+      font-weight: 700;
+    }
+
+    .health-metric small,.health-legacy {
+      color: var(--mu);
+      font-size: 10px;
+    }
+
     .cols {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -1415,36 +1449,42 @@
         </div>`;
         rows = [];
       } else if (progressGroup === "health") {
-        let water = records.filter(r => r.water);
         const sleepEntries = (state.tracking?.sleep || []).filter(x => x.date >= from && x.date <= today());
         const napEntries = (state.tracking?.naps || []).filter(x => x.date >= from && x.date <= today());
-        // V8 fitness values are minutes by activity; retain V7 exercise counts for old records.
-        const fitnessTotals = { "Morning Walk": 0, "Exercise": 0, "Sports": 0 };
-        let legacyWorkouts = 0;
-        records.forEach(r => {
-          legacyWorkouts += (r.exercise || []).length;
-          Object.keys(fitnessTotals).forEach(name => {
-            fitnessTotals[name] += Number(r.fitness && r.fitness[name]) || 0;
-          });
-        });
-        const fitnessMinutes = Object.values(fitnessTotals).reduce((n, minutes) => n + minutes, 0);
-        const avgSleep = sleepEntries.length ? sleepEntries.reduce((n,x)=>n+Number(x.hours||0),0)/sleepEntries.length : 0;
-        const avgNap = napEntries.length ? napEntries.reduce((n,x)=>n+Number(x.hours||0),0)/napEntries.length : 0;
-
-        summary = `<div class="cols">
-          <div><strong>${water.length ? (water.reduce((n, r) => n + Number(r.water), 0) / water.length).toFixed(1) + " L" : "—"}</strong><div class="muted">Avg water</div></div>
-          <div><strong>${avgSleep ? avgSleep.toFixed(1) + " h" : "—"}</strong><div class="muted">Avg sleep</div></div>
-          <div><strong>${avgNap ? avgNap.toFixed(1) + " h" : "—"}</strong><div class="muted">Avg nap</div></div>
-          <div><strong>${fitnessMinutes ? fitnessMinutes + " min" : legacyWorkouts + " legacy"}</strong><div class="muted">Fitness time</div></div>
-        </div>`;
-
-        rows = [
-          ["Water days", water.length, records.length],
-          ...sleepEntries.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>["Sleep · "+x.date, Number(x.hours), 7]),
-          ...napEntries.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>["Nap · "+x.date, Number(x.hours), 2]),
-          ...Object.entries(fitnessTotals).map(([name, minutes]) => [name + " (min)", minutes, fitnessMinutes || 0])
-        ].filter(row => row[0].includes("Water") || row[0].includes("Sleep") || row[1] > 0);
-        if (legacyWorkouts) rows.push(["V7 workouts", legacyWorkouts, legacyWorkouts]);
+        const activityNames = ["Morning Walk", "Exercise", "Sports"];
+        const waterValues = records.map(r => Number(r.water) || 0).filter(v => v > 0);
+        const sleepValues = sleepEntries.map(x => Number(x.hours) || 0).filter(v => v > 0);
+        const napValues = napEntries.map(x => Number(x.hours) || 0).filter(v => v > 0);
+        const activityStats = Object.fromEntries(activityNames.map(name => {
+          const byDay = records.map(r => Number(r.fitness && r.fitness[name]) || 0);
+          const total = byDay.reduce((n, v) => n + v, 0);
+          const activeDays = byDay.filter(v => v > 0).length;
+          return [name, { total, activeDays, avg: activeDays ? total / activeDays : 0, today: Number((state.tracking?.days?.[today()] || {}).fitness?.[name]) || 0 }];
+        }));
+        const legacyWorkouts = records.reduce((n, r) => n + (r.exercise || []).length, 0);
+        const average = values => values.length ? values.reduce((n, v) => n + v, 0) / values.length : null;
+        const fmt = (value, suffix) => value === null ? "—" : value.toFixed(1) + suffix;
+        const dailyRecord = state.tracking?.days?.[today()] || {};
+        const waterToday = Number(dailyRecord.water) || 0;
+        const sleepToday = sleepEntries.find(x => x.date === today());
+        const napToday = napEntries.find(x => x.date === today());
+        const metric = (name, value, note = "") => `<div class="health-metric"><span>${name}</span><strong>${value}</strong>${note ? `<small>${note}</small>` : ""}</div>`;
+        const healthItems = range === "d" ? [
+          metric("Water", waterToday ? waterToday.toFixed(1) + " L" : "—"),
+          metric("Sleep", sleepToday && Number(sleepToday.hours) ? Number(sleepToday.hours).toFixed(1) + " h" : "—"),
+          metric("Nap", napToday && Number(napToday.hours) ? Number(napToday.hours).toFixed(1) + " h" : "—"),
+          ...activityNames.map(name => metric(name, activityStats[name].today ? activityStats[name].today + " min" : "—"))
+        ] : [
+          metric("Avg water", fmt(average(waterValues), " L"), waterValues.length + " logged days"),
+          metric("Avg sleep", fmt(average(sleepValues), " h"), sleepValues.length + " logged days"),
+          metric("Avg nap", fmt(average(napValues), " h"), napValues.length + " logged days"),
+          ...activityNames.map(name => metric("Avg " + name.toLowerCase(), activityStats[name].activeDays ? activityStats[name].avg.toFixed(0) + " min" : "—", activityStats[name].activeDays + " active days"))
+        ];
+        summary = `<div class="health-summary">${healthItems.join("")}</div>`;
+        if (range !== "d" && legacyWorkouts) {
+          summary += `<p class="muted health-legacy">Older exercise records: ${legacyWorkouts} session(s)</p>`;
+        }
+        rows = [];
       } else if (progressGroup === "books") {
         const libraryNames = new Set((state.v8?.books || []).map(b=>String(b.name).toLowerCase()));
         const logs = (state.v8?.readingLog || []).filter(x => libraryNames.has(String(x.book||"").toLowerCase()) && x.date >= from && x.date <= today());
@@ -1469,7 +1509,7 @@
 
       $("#stathead").textContent = g.label + " · " + label;
       $("#groupSummary").innerHTML = `<p class="muted">${g.hint}</p>${summary}`;
-      $("#stats").innerHTML = progressGroup === "salat" ? "" : (rows.length
+      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health") ? "" : (rows.length
         ? rows.map(([n, a, b]) => `<div class="stat"><span>${n}</span><div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span>${a}/${b}</span></div>`).join("")
         : '<p class="muted">No records in this period yet.</p>');
     }
