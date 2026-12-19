@@ -67,10 +67,9 @@ jobs:
               range = 'w';
               stats();
             });
-            await page.locator('[data-tab="progress"]').click();
           const summary = page.locator('#groupSummary');
-            await summary.waitFor();
-            const text = await summary.innerText();
+            await page.waitForFunction(() => document.querySelector('#groupSummary').textContent.includes('Avg water'));
+            const text = await summary.textContent();
             if (!text.includes('Avg water') || !text.includes('3.0 L')) throw new Error('Weekly water average incorrect: ' + text);
             if (!text.includes('7.0 h')) throw new Error('Weekly sleep average incorrect: ' + text);
             if (!text.includes('45 min')) throw new Error('Morning walk average incorrect: ' + text);
