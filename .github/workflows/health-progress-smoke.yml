@@ -1,0 +1,86 @@
+name: Health progress browser smoke test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+    paths:
+      - "index.html"
+      - ".github/workflows/health-progress-smoke.yml"
+  push:
+    branches: [feature/compact-health-progress]
+    paths: [index.html]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Start local app
+        run: |
+          python3 -m http.server 4173 --directory . > /tmp/planner-http.log 2>&1 &
+          echo $! > /tmp/planner-http.pid
+
+      - name: Test compact Health progress in Chromium
+        run: |
+          cat > /tmp/health-progress-smoke.cjs <<'EOF'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+            const errors = [];
+            page.on('pageerror', error => errors.push(error.message));
+            await page.goto('http://127.0.0.1:4173', { waitUntil: 'domcontentloaded' });
+            await page.waitForFunction(() => typeof stats === 'function' && typeof today === 'function');
+            await page.evaluate(() => {
+              const now = today();
+              const d = new Date(now + 'T12:00:00');
+              d.setDate(d.getDate() - 1);
+              const prior = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+              state.tracking = state.tracking || {};
+              state.tracking.days = {
+                [prior]: { water: 2, fitness: { 'Morning Walk': 30, Exercise: 20, Sports: 0 } },
+                [now]: { water: 4, fitness: { 'Morning Walk': 60, Exercise: 0, Sports: 40 } }
+              };
+              state.tracking.sleep = [{ date: prior, hours: 6 }, { date: now, hours: 8 }];
+              state.tracking.naps = [{ date: prior, hours: 1 }, { date: now, hours: 0.5 }];
+              progressGroup = 'health';
+              range = 'w';
+              stats();
+            });
+            const summary = page.locator('#groupSummary');
+            await summary.waitFor();
+            const text = await summary.innerText();
+            if (!text.includes('Avg water') || !text.includes('3.0 L')) throw new Error('Weekly water average incorrect: ' + text);
+            if (!text.includes('7.0 h')) throw new Error('Weekly sleep average incorrect: ' + text);
+            if (!text.includes('45 min')) throw new Error('Morning walk average incorrect: ' + text);
+            if (await page.locator('#groupSummary .health-metric').count() !== 6) throw new Error('Expected six compact Health metrics');
+            await page.getByRole('button', { name: 'Monthly' }).click();
+            if (!(await summary.innerText()).includes('Avg water')) throw new Error('Monthly Health summary did not render');
+            await page.setViewportSize({ width: 1280, height: 800 });
+            await page.getByRole('button', { name: 'Weekly' }).click();
+            if (errors.length) throw new Error('Browser errors: ' + errors.join('; '));
+            await browser.close();
+            console.log('PASS: compact Health metrics, averages, range switching, and desktop/mobile viewports');
+          })().catch(error => { console.error(error); process.exit(1); });
+          EOF
+          NODE_PATH="$GITHUB_WORKSPACE/node_modules" node /tmp/health-progress-smoke.cjs
