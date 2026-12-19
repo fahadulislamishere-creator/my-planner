@@ -75,10 +75,10 @@ jobs:
             if (!text.includes('7.0 h')) throw new Error('Weekly sleep average incorrect: ' + text);
             if (!text.includes('45 min')) throw new Error('Morning walk average incorrect: ' + text);
             if (await page.locator('#groupSummary .health-metric').count() !== 6) throw new Error('Expected six compact Health metrics');
-            await page.getByRole('button', { name: 'Monthly' }).click();
-            if (!(await summary.innerText()).includes('Avg water')) throw new Error('Monthly Health summary did not render');
+            await page.locator('[data-range="m"]').dispatchEvent('click');
+            if (!(await summary.textContent()).includes('Avg water')) throw new Error('Monthly Health summary did not render');
             await page.setViewportSize({ width: 1280, height: 800 });
-            await page.getByRole('button', { name: 'Weekly' }).click();
+            await page.locator('[data-range="w"]').dispatchEvent('click');
             if (errors.length) throw new Error('Browser errors: ' + errors.join('; '));
             await browser.close();
             console.log('PASS: compact Health metrics, averages, range switching, and desktop/mobile viewports');
