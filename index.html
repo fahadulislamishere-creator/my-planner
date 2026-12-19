@@ -662,6 +662,8 @@
     #progress .cols { gap: 8px; margin: 8px 0 10px; }
     #progress .progress-summary > div { min-width: 0; }
     #progress .progress-summary strong { font-size: 16px; }
+    #progress .progress-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #progress .progress-summary .muted { font-size: 11px; }
     #progress .stat {
       grid-template-columns: minmax(92px, 1fr) minmax(48px, 1.35fr) auto;
       gap: 7px;
@@ -1577,28 +1579,24 @@
           });
         });
 
-        const fitnessMinutes = Object.values(fitnessTotals).reduce((n, minutes) => n + minutes, 0);
         const avgWater = water.length ? water.reduce((n, r) => n + Number(r.water), 0) / water.length : 0;
         const avgSleep = sleepEntries.length ? sleepEntries.reduce((n, x) => n + Number(x.hours || 0), 0) / sleepEntries.length : 0;
         const avgNap = napEntries.length ? napEntries.reduce((n, x) => n + Number(x.hours || 0), 0) / napEntries.length : 0;
-        const periodDays = range === "d" ? 1 : range === "w" ? 7 : 30;
-        const periodGoal = periodDays * 100;
+
+        const healthMetrics = [
+          ["Water", avgWater ? avgWater.toFixed(1) + " L" : "—"],
+          ["Sleep", avgSleep ? avgSleep.toFixed(1) + " h" : "—"],
+          ["Nap", avgNap ? avgNap.toFixed(1) + " h" : "—"],
+          ["Walking", fitnessTotals["Morning Walk"] ? fitnessTotals["Morning Walk"] + " min" : "—"],
+          ["Exercise", fitnessTotals.Exercise ? fitnessTotals.Exercise + " min" : "—"],
+          ["Sports", fitnessTotals.Sports ? fitnessTotals.Sports + " min" : "—"]
+        ];
 
         summary = `<div class="cols progress-summary">
-          <div><strong>${avgWater ? avgWater.toFixed(1) + " L" : "—"}</strong><div class="muted">Avg water</div></div>
-          <div><strong>${avgSleep ? avgSleep.toFixed(1) + " h" : "—"}</strong><div class="muted">Avg sleep</div></div>
-          <div><strong>${avgNap ? avgNap.toFixed(1) + " h" : "—"}</strong><div class="muted">Avg nap</div></div>
-          <div><strong>${fitnessMinutes ? fitnessMinutes + " min" : "—"}</strong><div class="muted">Total activity</div></div>
+          ${healthMetrics.map(([name, value]) => `<div><strong>${value}</strong><div class="muted">${name}</div></div>`).join("")}
         </div>`;
 
         rows = [];
-        if (water.length) rows.push(["Water days", water.length, periodDays]);
-        if (sleepEntries.length) rows.push(["Avg sleep", avgSleep, 7]);
-        if (napEntries.length) rows.push(["Avg nap", avgNap, 2]);
-        Object.entries(fitnessTotals).forEach(([name, minutes]) => {
-          if (minutes > 0) rows.push([name, minutes, periodGoal]);
-        });
-        if (legacyWorkouts) rows.push(["Older workouts", legacyWorkouts, legacyWorkouts]);
       } else if (progressGroup === "books") {
         const libraryNames = new Set((state.v8?.books || []).map(b=>String(b.name).toLowerCase()));
         const logs = (state.v8?.readingLog || []).filter(x => libraryNames.has(String(x.book||"").toLowerCase()) && x.date >= from && x.date <= today());
@@ -1622,8 +1620,8 @@
       }
 
       $("#stathead").textContent = g.label + " · " + label;
-      $("#groupSummary").innerHTML = `<p class="muted">${g.hint}</p>${summary}`;
-      $("#stats").innerHTML = progressGroup === "salat" ? "" : (rows.length
+      $("#groupSummary").innerHTML = progressGroup === "health" ? summary : `<p class="muted">${g.hint}</p>${summary}`;
+      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health") ? "" : (rows.length
         ? rows.map(([n, a, b]) => `<div class="stat"><span>${n}</span><div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span>${a}/${b}</span></div>`).join("")
         : '<p class="muted">No records in this period yet.</p>');
     }
