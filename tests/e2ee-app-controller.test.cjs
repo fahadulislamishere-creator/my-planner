@@ -133,3 +133,45 @@ test("cloud reload remains unlock-gated and returns the current encrypted record
   assert.deepEqual(loaded.state, planner);
   assert.equal(loaded.updatedAt, saved.updatedAt);
 });
+
+
+test("stale password unlock cannot reactivate an account after a rapid account switch", async () => {
+  const f = fixture();
+  let release;
+  let started;
+  const start = new Promise(resolve => { started = resolve; });
+  f.crypto.openPasswordKeyEnvelope = async () => {
+    started();
+    await new Promise(resolve => { release = resolve; });
+    return { extractable: false, algorithm: { name: "AES-GCM", length: 256 } };
+  };
+  const pendingUnlock = f.app.unlock("acct-a", "correct");
+  await start;
+  const switched = await f.app.restore("acct-b");
+  assert.equal(switched.status, "locked");
+  release();
+  const stale = await pendingUnlock;
+  assert.equal(stale.userId, "acct-b");
+  assert.notEqual(stale.status, "unlocked");
+  await assert.rejects(() => f.app.saveLocal("acct-a", { tasks: [] }), /Unlock this account/);
+});
+
+test("locking during an in-flight password unlock prevents late key activation", async () => {
+  const f = fixture();
+  let release;
+  let started;
+  const start = new Promise(resolve => { started = resolve; });
+  f.crypto.openPasswordKeyEnvelope = async () => {
+    started();
+    await new Promise(resolve => { release = resolve; });
+    return { extractable: false, algorithm: { name: "AES-GCM", length: 256 } };
+  };
+  const pendingUnlock = f.app.unlock("acct-a", "correct");
+  await start;
+  f.app.lock();
+  release();
+  const result = await pendingUnlock;
+  assert.equal(result.status, "locked");
+  assert.equal(result.userId, null);
+  await assert.rejects(() => f.app.saveLocal("acct-a", { tasks: [] }), /Unlock this account/);
+});
