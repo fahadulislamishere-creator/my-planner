@@ -73,3 +73,10 @@ The project's `public` schema default privileges currently grant new tables broa
 
 
 The prototype now validates the expected versioned ciphertext envelope formats (password-wrapped DEK, recovery-wrapped DEK, and pending recovery-key envelope) before asking the repository to persist them. It rejects arbitrary objects and malformed records. This is structural validation only; cryptographic authenticity is still verified by decrypting with the appropriate key during setup/recovery.
+
+
+## Read-back validation and JSONB equality
+
+The repository adapter treats the values returned from Supabase as untrusted input: it validates the versioned format of all three envelopes on every read, not only on initial creation. The adapter's equality checks canonicalize JSON object keys before comparison. This matters because PostgreSQL jsonb does not preserve object-key order; a read-back can be semantically identical while serializing keys in a different order. Arrays retain their order.
+
+The confirmPending repository method receives the account ID and the exact pending envelope observed by the adapter. Its implementation must pass both as predicates to one database UPDATE, not perform a read followed by an unconditional write. Unit tests verify that the adapter passes the expected arguments and rejects stale state, but they do not prove PostgreSQL atomicity or RLS. A disposable Supabase integration test remains mandatory.
