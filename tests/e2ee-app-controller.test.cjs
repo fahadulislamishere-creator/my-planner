@@ -120,3 +120,16 @@ test("account switch locks previous account before another account can save", as
   f.app.lock();
   await assert.rejects(() => f.app.saveLocal("acct-a", { tasks: [] }), /Unlock this account/);
 });
+
+
+test("cloud reload remains unlock-gated and returns the current encrypted record as planner state", async () => {
+  const f = fixture();
+  await assert.rejects(() => f.app.loadCloud("acct-a"), /Unlock this account/);
+  await f.app.unlock("acct-a", "correct");
+  const planner = { tasks: [{ title: "latest remote edit" }] };
+  const saved = await f.app.saveCloud("acct-a", planner, null);
+  assert.equal(saved.saved, true);
+  const loaded = await f.app.loadCloud("acct-a");
+  assert.deepEqual(loaded.state, planner);
+  assert.equal(loaded.updatedAt, saved.updatedAt);
+});
