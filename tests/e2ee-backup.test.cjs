@@ -1,0 +1,35 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const { TextEncoder } = require("node:util");
+
+const sandbox = { Object, Array, JSON, Error, Number, TextEncoder };
+sandbox.window = sandbox;
+vm.runInNewContext(fs.readFileSync("e2ee-backup.js", "utf8"), sandbox);
+const backup = sandbox.MyPlannerE2EEBackup;
+
+test("accepts a valid legacy backup without modifying its planner snapshot", () => {
+  const data = { tasks: [{ id: "t1", title: "Keep me" }], tracking: { days: {} } };
+  const original = JSON.stringify(data);
+  const parsed = backup.parseBackupText(JSON.stringify({
+    format: "my-planner-backup", version: 1, exported_at: "2026-12-21T00:00:00.000Z", data
+  }));
+  assert.deepEqual(JSON.parse(JSON.stringify(parsed.data)), data);
+  assert.equal(JSON.stringify(data), original);
+  assert.equal(parsed.exportedAt, "2026-12-21T00:00:00.000Z");
+});
+
+test("rejects malformed, unsupported, and structurally invalid backups", () => {
+  assert.throws(() => backup.parseBackupText(""), /non-empty/);
+  assert.throws(() => backup.parseBackupText("{"), /valid JSON/);
+  assert.throws(() => backup.parseBackupText(JSON.stringify({ format: "other", version: 1, data: { tasks: [] } })), /Unsupported/);
+  assert.throws(() => backup.parseBackupText(JSON.stringify({ format: "my-planner-backup", version: 2, data: { tasks: [] } })), /Unsupported/);
+  assert.throws(() => backup.parseBackupText(JSON.stringify({ format: "my-planner-backup", version: 1, data: [] })), /tasks array/);
+  assert.throws(() => backup.parseBackupText(JSON.stringify({ format: "my-planner-backup", version: 1, data: { tasks: {} } })), /tasks array/);
+});
+
+test("rejects oversized backup input before parsing", () => {
+  const input = JSON.stringify({ format: "my-planner-backup", version: 1, data: { tasks: [] } });
+  assert.throws(() => backup.parseBackupText(input, 8), /too large/);
+});
