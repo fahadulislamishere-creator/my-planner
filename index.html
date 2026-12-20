@@ -1777,6 +1777,7 @@
         setCloudVersion(data.updated_at);
         saveRevision++;
         await cloudSave();
+        if (user?.id !== ownerId || accountGeneration !== generation) return;
         if(!syncConflict && conflicts.count) status("✓ Synced · local edits kept in "+conflicts.count+" overlapping field(s)");
       } else if (pending && !data?.data?.tasks) {
         if (cloudVersion()) {
@@ -1787,6 +1788,7 @@
         }
         saveRevision++;
         await cloudSave();
+        if (user?.id !== ownerId || accountGeneration !== generation) return;
       } else if (data?.data?.tasks) {
         // Legacy clients did not persist a pending marker or a last-synced
         // baseline. Never replace a differing local copy before the user exports it.
@@ -1811,6 +1813,7 @@
         setPendingLocal(true);
         await cloudSave();
       }
+      if (user?.id !== ownerId || accountGeneration !== generation) return;
       checkNotifications();
     }
 
@@ -1859,6 +1862,7 @@
               .eq("user_id",user.id).eq("updated_at",current.updated_at)
               .select("data, updated_at").maybeSingle();
             if(result.error) throw result.error;
+            if (user?.id !== ownerId || accountGeneration !== generation) return;
             if(!result.data) continue; // another device wrote first; fetch and merge again
             setCloudVersion(result.data.updated_at);
             setCloudBase(snapshot);
@@ -1876,6 +1880,7 @@
               if(inserted.error.code==="23505") continue; // another device created the row
               throw inserted.error;
             }
+            if (user?.id !== ownerId || accountGeneration !== generation) return;
             if(!inserted.data) throw new Error("Cloud insert returned no row");
             setCloudVersion(inserted.data.updated_at);
             setCloudBase(snapshot);
@@ -1903,6 +1908,7 @@
           retryDelay=Math.min(retryDelay*2,60000);
         }
       } catch(e) {
+        if (user?.id !== ownerId || accountGeneration !== generation) return;
         status(navigator.onLine ? "Sync failed · local changes kept" : "Offline · changes saved locally");
         if(navigator.onLine) {
           clearTimeout(window.syncRetryTimer);
