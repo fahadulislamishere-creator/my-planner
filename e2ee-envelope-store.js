@@ -16,8 +16,12 @@
         throw new Error("A valid account identity is required.");
       }
     }
-    function validEnvelope(value, name) {
-      if (!value || typeof value !== "object" || Array.isArray(value)) {
+    function validEnvelope(value, name, expectedFormat, needsKdf) {
+      if (!value || typeof value !== "object" || Array.isArray(value) ||
+          value.format !== expectedFormat || value.version !== 1 ||
+          typeof value.iv !== "string" || !value.iv ||
+          typeof value.ciphertext !== "string" || !value.ciphertext ||
+          (needsKdf && (!value.kdf || typeof value.kdf !== "object" || Array.isArray(value.kdf)))) {
         throw new Error("Invalid " + name + ".");
       }
     }
@@ -48,9 +52,9 @@
     async function createSetup(userId, input) {
       validId(userId);
       if (!input || typeof input !== "object") throw new Error("Setup envelopes are required.");
-      validEnvelope(input.passwordEnvelope, "password envelope");
-      validEnvelope(input.recoveryEnvelope, "recovery envelope");
-      validEnvelope(input.pendingRecoveryKeyEnvelope, "pending recovery envelope");
+      validEnvelope(input.passwordEnvelope, "password envelope", "my-planner-key-envelope", true);
+      validEnvelope(input.recoveryEnvelope, "recovery envelope", "my-planner-recovery-key-envelope", false);
+      validEnvelope(input.pendingRecoveryKeyEnvelope, "pending recovery envelope", "my-planner-pending-recovery-key-envelope", true);
       const row = {
         passwordEnvelope: input.passwordEnvelope,
         recoveryEnvelope: input.recoveryEnvelope,
@@ -66,7 +70,7 @@
 
     async function confirmSetup(userId, expectedPendingEnvelope) {
       validId(userId);
-      validEnvelope(expectedPendingEnvelope, "expected pending recovery envelope");
+      validEnvelope(expectedPendingEnvelope, "expected pending recovery envelope", "my-planner-pending-recovery-key-envelope", true);
       const current = await readEnvelopes(userId);
       if (!current) throw new Error("No E2EE setup exists for this account.");
       if (current.setupStatus === "confirmed" && current.pendingRecoveryKeyEnvelope == null) {
