@@ -44,6 +44,9 @@
         return set("unlocked", userId);
       } catch (error) {
         if (!current(ticket, userId)) return snapshot();
+        // If device restore or the planner-load callback fails, do not leave a
+        // usable DEK behind an auth-gate error state.
+        session.lock();
         return set("error", userId, "restore-failed", error);
       }
     }
@@ -67,6 +70,8 @@
         return set("unlocked", userId);
       } catch (error) {
         if (!current(ticket, userId)) return snapshot();
+        // A failed planner-load callback must revoke the just-unlocked key.
+        session.lock();
         return set("error", userId, "password-unlock-failed", error);
       }
     }
