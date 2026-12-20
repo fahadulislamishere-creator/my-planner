@@ -190,9 +190,9 @@
           error = "The local device key is missing. Setup cannot be resumed safely on this device.";
           return snapshot();
         }
-        const recoveryCode = await deps.openPendingRecoveryCode(id, password, envelopes.pendingRecoveryKeyEnvelope);
+        const reconstructedCode = await deps.openPendingRecoveryCode(id, password, envelopes.pendingRecoveryKeyEnvelope);
         if (!current(ticket, id)) return snapshot();
-        if (typeof recoveryCode !== "string" || recoveryCode.length < 4) throw new Error("Pending recovery key could not be reconstructed.");
+        if (typeof reconstructedCode !== "string" || reconstructedCode.length < 4) throw new Error("Pending recovery key could not be reconstructed.");
         await deps.verifyPlannerData(id, deviceKey);
         if (!current(ticket, id)) return snapshot();
         pending = { deviceKey, passwordEnvelope: envelopes.passwordEnvelope,
