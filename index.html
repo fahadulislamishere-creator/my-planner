@@ -1947,6 +1947,17 @@
     }
 
     async function enter(u) {
+      if (user?.id !== u?.id) {
+        if (channel) { try { await db.removeChannel(channel); } catch (_) {} channel = null; }
+        pendingSync = false;
+        localDataLoaded = false;
+        syncConflict = false;
+        saveRevision = 0;
+        syncedRevision = 0;
+        saveRequestedWhileSaving = false;
+        clearTimeout(window.st);
+        clearTimeout(window.syncRetryTimer);
+      }
       user = u;
       $("#auth").classList.add("hide");
       $("#app").classList.remove("hide");
@@ -2002,9 +2013,14 @@
       let { data } = await db.auth.getSession();
       if (data.session) await enter(data.session.user);
       db.auth.onAuthStateChange((ev, s) => {
-        if (s?.user && !user) enter(s.user);
+        if (s?.user && user?.id !== s.user.id) enter(s.user);
         if (!s) {
+          if (channel) { db.removeChannel(channel); channel = null; }
           user = null;
+          pendingSync = false;
+          localDataLoaded = false;
+          syncConflict = false;
+          state = { tasks: [], tracking: { days: {}, reading: [] } };
           $("#app").classList.add("hide");
           $("#auth").classList.remove("hide");
         }
