@@ -27,7 +27,7 @@ The prototype protects ciphertext at rest only after a complete integration. It 
 
 ## Interrupted first-time setup: unresolved design decision
 
-The current controller intentionally fails closed after a page reload if a device key exists but server envelopes are missing. This avoids silently creating a different DEK and permanently losing access to data.
+The current controller intentionally fails closed after a page reload if a device key exists but server envelopes are missing. This avoids silently creating a different DEK and permanently losing access to data. A proposed resumable lifecycle is documented in `e2ee-interrupted-setup-resume-proposal.md`: it uses a temporary recovery-key envelope encrypted under the password-derived wrapping key and requires password re-entry after reload. This is design-only and has not been implemented or security-reviewed.
 
 Do not solve this by storing the printable recovery code, raw recovery key, or password in browser storage. A safe resumable design needs an explicit server-side setup lifecycle (for example, a pending/confirmed state) and a reviewed rule for rotating an unconfirmed recovery envelope without invalidating a code the user may already have saved. The schema proposal currently has no setup-state field. Until that design and reload tests exist, interrupted setup after reload must remain blocked and clearly explain the manual recovery/support path.
 
