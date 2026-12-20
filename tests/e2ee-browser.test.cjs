@@ -29,9 +29,11 @@ test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async 
   });
 
   let browser;
+  let context;
   try {
     browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage();
+    context = await browser.newContext();
+    const page = await context.newPage();
     const address = server.address();
     const origin = `http://127.0.0.1:${address.port}`;
     await page.goto(origin);
@@ -107,7 +109,7 @@ test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async 
     });
 
     // Two tabs in the same browser profile must see the same account-scoped key store.
-    const secondTab = await page.context().newPage();
+    const secondTab = await context.newPage();
     await secondTab.goto(origin);
     const tabIsolation = await secondTab.evaluate(async () => {
       const accountA = await MyPlannerE2EE.loadDeviceKey("account-a");
@@ -128,6 +130,7 @@ test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async 
     assert.deepEqual(removedAcrossTabs, { accountA: false, accountB: false });
     await secondTab.close();
   } finally {
+    if (context) await context.close();
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));
   }
