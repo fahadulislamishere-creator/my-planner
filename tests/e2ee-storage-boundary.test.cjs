@@ -10,14 +10,20 @@ vm.runInNewContext(fs.readFileSync("e2ee-storage-boundary.js", "utf8"), sandbox)
 function fixture() {
   const calls = [];
   let available = true;
+  const encryptedFixtures = new Map();
+  let nextCiphertext = 0;
   const crypto = {
     encryptPlannerState: async (key, id, state) => {
       calls.push(["encrypt", id]);
-      return { ciphertext: "sealed:" + state.tasks[0].title };
+      const ciphertext = "opaque-test-ciphertext-" + (++nextCiphertext);
+      encryptedFixtures.set(ciphertext, JSON.parse(JSON.stringify(state)));
+      return { ciphertext };
     },
     decryptPlannerState: async (key, id, envelope) => {
       calls.push(["decrypt", id]);
-      return { tasks: [{ title: envelope.ciphertext.slice(7) }] };
+      const value = encryptedFixtures.get(envelope.ciphertext);
+      if (!value) throw new Error("Unknown test ciphertext");
+      return JSON.parse(JSON.stringify(value));
     }
   };
   const boundary = sandbox.MyPlannerE2EEStorage.createStorageBoundary({
