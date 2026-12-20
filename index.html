@@ -736,8 +736,10 @@
     .diary-paper.font-handwritten{font-family:"Comic Sans MS","Segoe Print",cursive}
     .diary-controls{display:flex;align-items:center;gap:8px;margin-top:12px}
     .diary-font-label{font-family:Georgia,serif;font-size:18px;color:#49331d}
-    #diaryFont{max-width:160px;padding:7px 9px;border:1px solid rgba(94,62,30,.45);border-radius:9px;background:rgba(255,238,205,.55);color:#49331d}
-    @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}}
+    #diaryFont{width:min(100%,190px);min-height:40px;padding:7px 9px;border:1px solid rgba(94,62,30,.45);border-radius:9px;background:rgba(255,238,205,.55);color:#49331d}
+    .diary-save-row{display:flex;justify-content:flex-end;margin-top:12px}
+    #diarySave{min-width:112px;min-height:44px;padding:10px 22px;font-size:15px;font-weight:600}
+    @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}.diary-save-row{margin-top:14px}#diarySave{width:100%;min-height:48px}}
   </style>
 </head>
 <body>
@@ -873,13 +875,15 @@
             <div class="diary-date-label" id="diaryDateLabel"></div>
             <textarea id="diaryEntry" class="diary-paper" aria-label="Diary entry for selected date" placeholder="What's on your mind today?"></textarea>
             <div class="diary-controls">
-              <button type="button" class="primary" id="diarySave">Save</button>
               <label class="diary-font-label" for="diaryFont">Font</label>
               <select id="diaryFont" aria-label="Diary font">
                 <option value="simple">Simple</option>
                 <option value="serif">Classic Serif</option>
                 <option value="handwritten">Handwritten</option>
               </select>
+            </div>
+            <div class="diary-save-row">
+              <button type="button" class="primary" id="diarySave">Save</button>
             </div>
           </div>
         </div>
