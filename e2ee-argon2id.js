@@ -19,7 +19,7 @@
     }
     const result = await root.argon2.hash({
       pass: password,
-      salt,
+      salt: new Uint8Array(salt),
       time: params.iterations,
       mem: params.memorySize,
       parallelism: params.parallelism,
