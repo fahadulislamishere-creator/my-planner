@@ -39,7 +39,7 @@ test("recovery controller exposes only the recovery state-machine operations", (
     confirmPending: async () => true
   };
   const controller = sandbox.MyPlannerE2EERecoveryController.createRecoveryController({
-    crypto, repository, argon2id: async () => new Uint8Array(32), kdfParams: { memoryKiB: 65536, iterations: 3, parallelism: 1 }
+    crypto, repository, argon2id: async () => new Uint8Array(32), kdfParams: { name: "argon2id", version: 19, memorySize: 65536, iterations: 3, parallelism: 1, hashLength: 32 }
   });
   for (const method of [
     "snapshot", "inspect", "startSetup", "resumeSetup", "resumeAfterReload",
@@ -76,7 +76,7 @@ test("recovery adapter zeroes temporary raw key material after setup creation", 
   };
   const controller = sandbox.MyPlannerE2EERecoveryController.createRecoveryController({
     crypto, repository, argon2id: async () => new Uint8Array(32),
-    kdfParams: { memoryKiB: 65536, iterations: 3, parallelism: 1 }
+    kdfParams: { name: "argon2id", version: 19, memorySize: 65536, iterations: 3, parallelism: 1, hashLength: 32 }
   });
   const result = await controller.startSetup("acct-test", "password");
   assert.equal(result.status, "awaiting-recovery-confirmation");
