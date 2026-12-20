@@ -14,7 +14,7 @@ const createRecoveryFlow = sandbox.MyPlannerE2EERecoveryFlow.createRecoveryFlow;
 function fixture() {
   const server = new Map();
   const devices = new Map();
-  let createCount = 0, failSave = false, failReadBack = false, failStore = false, failConfirm = false;
+  let createCount = 0, confirmCount = 0, failSave = false, failReadBack = false, failStore = false, failConfirm = false, failAfterConfirmReadBack = false;
   const setup = id => ({
     deviceKey: { account: id, secret: "non-extractable-test-key" },
     passwordEnvelope: { account: id, type: "password", nonce: "p1" },
@@ -25,6 +25,7 @@ function fixture() {
   const flow = createRecoveryFlow({
     readEnvelopes: async id => {
       const row = server.get(id) || null;
+      if (failAfterConfirmReadBack === "throw-on-next-read") { failAfterConfirmReadBack = false; throw new Error("temporary read-back outage"); }
       if (row && failReadBack) { failReadBack = false; return { passwordEnvelope: {}, recoveryEnvelope: {} }; }
       return row;
     },
@@ -48,12 +49,14 @@ function fixture() {
       return "ABCDEFGH12345678";
     },
     confirmSetup: async (id, expectedEnvelope) => {
+      confirmCount++;
       if (failConfirm) { failConfirm = false; throw new Error("confirmation write failed"); }
       const row = server.get(id);
       if (!row || JSON.stringify(row.pendingRecoveryKeyEnvelope) !== JSON.stringify(expectedEnvelope) || row.setupStatus !== "pending") {
         throw new Error("stale pending setup");
       }
       server.set(id, { ...row, setupStatus: "confirmed", pendingRecoveryKeyEnvelope: null });
+      if (failAfterConfirmReadBack) failAfterConfirmReadBack = "throw-on-next-read";
     },
     recoverWithCode: async (id, code, envelope) => {
       if (code !== "VALID-RECOVERY-CODE" || envelope.account !== id) throw new Error("Wrong code");
@@ -62,7 +65,8 @@ function fixture() {
   });
   return {
     flow, server, devices, failConfirm() { failConfirm = true; },
-    get createCount() { return createCount; },
+    get createCount() { return createCount; }, get confirmCount() { return confirmCount; },
+    failAfterConfirmReadBack() { failAfterConfirmReadBack = true; },
     failSave() { failSave = true; }, failReadBack() { failReadBack = true; }, failStore() { failStore = true; }
   };
 }
@@ -264,4 +268,21 @@ test("server confirmation failure keeps sync disabled and recovery confirmation 
   assert.equal(result.status, "awaiting-recovery-confirmation");
   assert.equal(result.canSync, false);
   assert.equal(f.server.get("user-a").setupStatus, "pending");
+});
+
+test("confirmation retry completes when the server committed but read-back failed", async () => {
+  const f = fixture();
+  await f.flow.startSetup("user-a", "password");
+  f.failAfterConfirmReadBack();
+  const challenge = f.flow.getConfirmationChallenge();
+  const answer = challenge.map(i => "ABCDEFGH12345678"[i]).join("");
+  const first = await f.flow.confirmRecoverySaved(answer);
+  assert.equal(first.status, "awaiting-recovery-confirmation");
+  assert.equal(first.canSync, false);
+  assert.equal(f.server.get("user-a").setupStatus, "confirmed");
+  assert.equal(f.confirmCount, 1);
+  const retry = await f.flow.confirmRecoverySaved(answer);
+  assert.equal(retry.status, "ready");
+  assert.equal(retry.canSync, true);
+  assert.equal(f.confirmCount, 1, "retry must not repeat the server compare-and-set");
 });
