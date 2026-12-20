@@ -1754,6 +1754,7 @@
         const merged=mergePlannerData(readCloudBase(),state,data.data,conflicts);
         state=merged;
         local();
+        renderTracking();
         setCloudVersion(data.updated_at);
         saveRevision++;
         await cloudSave();
@@ -1783,6 +1784,7 @@
         setCloudBase(data.data);
         local();
         render();
+        renderTracking();
         status("✓ Synced");
       } else {
         // First cloud save for a genuinely new account.
@@ -1866,6 +1868,7 @@
             ? "✓ Synced · this device's edits kept in "+overlapCount+" overlapping field(s)"
             : "✓ Synced");
           render();
+          renderTracking();
           return;
         }
         if(hasPendingLocal() && attempts>=6) {
@@ -1922,6 +1925,7 @@
           setCloudVersion(p.new.updated_at);
           local();
           render();
+          renderTracking();
           status("✓ Updated");
         })
         .subscribe((subscriptionStatus) => {
