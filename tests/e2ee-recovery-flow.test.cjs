@@ -79,7 +79,7 @@ test("new setup cannot sync before envelope read-back and recovery confirmation"
   assert.notEqual(positions[0], positions[1]);
   assert.ok(positions.every(i => Number.isInteger(i) && i >= 0 && i < code.length));
   const answer = positions.map(i => code[i]).join("");
-  assert.throws(() => f.flow.confirmRecoverySaved("wrong"), /did not match/);
+  await assert.rejects(() => f.flow.confirmRecoverySaved("wrong"), /did not match/);
   assert.equal((await f.flow.confirmRecoverySaved(answer)).canSync, true);
   assert.equal(f.flow.snapshot().recoveryCodeVisible, false);
 });
@@ -180,7 +180,7 @@ test("late setup creation for a signed-out account cannot erase the next account
     hasDeviceKey: async id => devices.has(id),
     createSetup: async id => id === "old" ? new Promise(resolve => { resolveOld = resolve; }) : ({
       deviceKey: { account: id }, passwordEnvelope: { account: id, type: "p" },
-      recoveryEnvelope: { account: id, type: "r" }, recoveryCode: "1234567890"
+      recoveryEnvelope: { account: id, type: "r" }, pendingRecoveryKeyEnvelope: { account: id, type: "pr" }, recoveryCode: "1234567890"
     }),
     storeDeviceKey: async (id, key) => devices.set(id, key),
     saveEnvelopes: async (id, row) => server.set(id, row),
@@ -193,7 +193,7 @@ test("late setup creation for a signed-out account cannot erase the next account
   assert.equal(current.status, "awaiting-recovery-confirmation");
   resolveOld({
     deviceKey: { account: "old" }, passwordEnvelope: { account: "old" },
-    recoveryEnvelope: { account: "old" }, recoveryCode: "OLDRECOVERY"
+    recoveryEnvelope: { account: "old" }, pendingRecoveryKeyEnvelope: { account: "old" }, recoveryCode: "OLDRECOVERY"
   });
   await oldAttempt;
   assert.equal(flow.snapshot().accountId, "current");
