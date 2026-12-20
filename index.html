@@ -702,6 +702,10 @@
       .stat { grid-template-columns: 72px minmax(0, 1fr) 38px; gap: 5px; font-size: 12px; }
     }
 
+    .religion-progress-history{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px}
+    .religion-progress-history summary{cursor:pointer;font-size:13px;font-weight:600;list-style:none;padding:5px 0}
+    .religion-progress-history summary::-webkit-details-marker{display:none}
+    .religion-progress-list{margin-top:5px}
     /* Progress: compact rows while keeping the key numbers easy to scan. */
     #progress .card { padding: 12px; margin: 8px 0; }
     #progress .cols { gap: 8px; margin: 8px 0 10px; }
@@ -1026,6 +1030,7 @@
       health: { label: "💪 Health", cats: ["health"], hint: "Water, sleep, naps, exercise and movement" },
       academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance, assignments and focused study" },
       books: { label: "📖 Reading", cats: ["book", "ir", "history", "rel"], hint: "Books, International Relations, History and religious reading" },
+      religion: { label: "🤲 Religious", cats: ["rel"], hint: "Quran and adhkar reading records" },
       other: { label: "🌱 Other", cats: ["shop", "food", "fam", "other"], hint: "Personal development, daily living and relationships" }
     };
 
@@ -1702,6 +1707,28 @@
           summary += `<p class="muted health-legacy">Older exercise records: ${legacyWorkouts} session(s)</p>`;
         }
         rows = [];
+      } else if (progressGroup === "religion") {
+        const logs=(state.v8?.religious?.readingLog||[]).filter(x=>x.date>=from&&x.date<=today()).map(x=>({
+          date:x.date,title:x.title||(state.v8.religious.items||[]).find(y=>y.id===x.itemId)?.title||"Reading",
+          type:x.slot==="Quran"?"Quran":"Adhkar"
+        }));
+        Object.entries(state.tracking?.quran||{}).forEach(([date,items])=>{
+          if(date<from||date>today())return;
+          [["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"],["kahf10","Al-Kahf · First 10 Ayat"]].forEach(([key,title])=>{
+            if(items&&items[key])logs.push({date,title,type:"Quran"});
+          });
+        });
+        logs.sort((a,b)=>b.date.localeCompare(a.date));
+        const days=new Set(logs.map(x=>x.date)).size;
+        summary=`<div class="progress-summary cols">
+          <div><strong>${logs.length}</strong><div class="muted">Reading records</div></div>
+          <div><strong>${days}</strong><div class="muted">Days with reading</div></div>
+        </div>
+        <details class="religion-progress-history">
+          <summary>View history <span class="muted">· ${logs.length}</span></summary>
+          <div class="religion-progress-list">${logs.slice(0,40).map(x=>`<div class="prayerline"><span>${safe(x.title)}<small class="muted" style="display:block">${x.type}</small></span><small class="muted">${safe(x.date)}</small></div>`).join("")||'<p class="muted">No reading records in this period.</p>'}</div>
+        </details>`;
+        rows=[];
       } else if (progressGroup === "books") {
         const libraryNames = new Set((state.v8?.books || []).map(b=>String(b.name).toLowerCase()));
         const logs = (state.v8?.readingLog || []).filter(x => libraryNames.has(String(x.book||"").toLowerCase()) && x.date >= from && x.date <= today());
@@ -1726,14 +1753,14 @@
 
       $("#stathead").textContent = g.label + " · " + label;
       $("#groupSummary").innerHTML = `<p class="muted">${g.hint}</p>${summary}`;
-      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health") ? "" : (rows.length
+      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health" || progressGroup === "religion") ? "" : (rows.length
         ? rows.map(([n, a, b]) => `<div class="stat"><span>${n}</span><div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span>${a}/${b}</span></div>`).join("")
         : '<p class="muted">No records in this period yet.</p>');
     }
 
     function renderProgressGroups() {
       if(progressGroup==="salat" && !(state.v8&&state.v8.religiousEnabled)) progressGroup="health";
-      $("#progressGroups").innerHTML = Object.entries(GROUPS).filter(([k]) => k!=="salat" || !!(state.v8&&state.v8.religiousEnabled))
+      $("#progressGroups").innerHTML = Object.entries(GROUPS).filter(([k]) => (k!=="salat" && k!=="religion") || !!(state.v8&&state.v8.religiousEnabled))
         .map(([k, g]) => `<button class="${progressGroup === k ? 'on' : ''}" data-pgroup="${k}">${g.label}</button>`)
         .join("");
       document.querySelectorAll("[data-pgroup]").forEach(b => b.onclick = () => {
@@ -2348,7 +2375,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="classes">🎓 Classes</button><button data-v8="books">📚 Library</button><button data-v8="religion">🤲 Religious Activities</button></div></div>'+
       '<div class="card v8page" id="v8classes"><h2>Class Routine</h2><label><input id="v8Enabled" type="checkbox" style="width:auto"> Enable routine</label><form id="v8ClassForm" class="grid"><label>Subject / Course<input id="v8Course" required maxlength="100" placeholder="e.g. Physics"></label><label>Course code / Room<input id="v8Code" maxlength="60" placeholder="e.g. 113 or A2"></label><label>Teacher<input id="v8Teacher" maxlength="100"></label><div class="row-2"><label>Day<select id="v8Day">'+days.map(d=>'<option value="'+d[1]+'">'+d[0]+'</option>').join("")+'</select></label><label>Start<input id="v8Start" type="time" required></label></div><div class="row-2"><label>End<input id="v8End" type="time" required></label><button class="primary">Add class</button></div></form><div id="v8Routine"></div><h3>Today</h3><div id="v8Today"></div></div>'+
       '<div class="card v8page hide" id="v8books"><h2>Library</h2><form id="v8BookForm" class="grid" autocomplete="off"><label>Book name<input id="v8BookName" required autocomplete="off"></label><label>Category<select id="v8BookCat"><option>Academic</option><option>General Reading</option><option>International Relations</option><option>History</option><option>Religion</option><option>Fiction</option><option>Biography</option><option>Other</option></select></label><label>Total pages<input id="v8BookTotal" type="number" min="1" step="1" required placeholder="Total pages" autocomplete="off"></label><label>Current page (where you are now)<input id="v8BookStart" type="number" min="0" step="1" value="0" required placeholder="Starting page" autocomplete="off"></label><button class="primary">Add Book</button></form><h3>Currently Reading</h3><div id="v8BookList"></div><h3 style="margin-top:18px">Completed Books</h3><div id="v8CompletedBooks"></div></div>'+
-      '<div class="card v8page hide" id="v8religion"><h2>🤲 Religious Activities</h2><p class="muted">Your personal Adhkar library and Quran reading space. Text you enter is saved on this device and synced through your planner data.</p>        <div class="card" id="religionPersonalLibrary"><h2>🤲 Religious Activities</h2><p class="muted">Your personal Dua, selected Ayat and daily reading routine.</p><div class="quick" id="religionModes"><button type="button" data-rmode="morning" class="selected">Morning</button><button type="button" data-rmode="before_sleep">Before Sleep</button><button type="button" data-rmode="anytime">Anytime</button></div><div id="religionSummary" class="info" style="margin-top:10px"></div><div id="religionReader" style="margin-top:12px"></div><button type="button" id="religionReadAll" class="primary full" style="margin-top:12px">✓ I have Read All</button><h3 style="margin-top:18px">Add Dua, Ayat or Adhkar</h3><form id="religionItemForm" class="grid"><label>Title<input id="religionTitle" required maxlength="120" placeholder="e.g. Dua before sleeping"></label><div class="row-2"><label>Type<select id="religionType"><option value="dua">Dua</option><option value="ayat">Ayat</option><option value="adhkar">Adhkar</option></select></label><label>Reading time<select id="religionSchedule"><option value="morning">Morning</option><option value="before_sleep">Before Sleep</option><option value="anytime">Anytime</option></select></label></div><label>Arabic text<textarea id="religionArabic" rows="3" maxlength="5000" placeholder="Paste Arabic text (optional)"></textarea></label><label>Bangla meaning (optional)<textarea id="religionMeaning" rows="3" maxlength="5000" placeholder="বাংলা অর্থ লিখুন (ইচ্ছা হলে)"></textarea></label><button class="primary" type="submit">Save to my library</button></form></div><h3 style="margin-top:18px">Quran reading</h3><p class="muted">Paste your own Arabic text below. Nothing is pre-filled.</p><div class="quick" id="quranTextTabs"><button type="button" data-quran-text="yasin">Surah Yasin</button><button type="button" data-quran-text="rahman">Surah Ar-Rahman</button><button type="button" data-quran-text="kahf10">Al-Kahf · First 10 Ayat</button></div><div id="quranTextEditor" style="margin-top:12px"></div><div id="quranTextDisplay"></div><h3 style="margin-top:18px">Reading history</h3><div id="religionHistory"></div></div>' +
+      '<div class="card v8page hide" id="v8religion"><h2>🤲 Religious Activities</h2><p class="muted">Your personal Adhkar library and Quran reading space. Text you enter is saved on this device and synced through your planner data.</p>        <div class="card" id="religionPersonalLibrary"><h2>🤲 Religious Activities</h2><p class="muted">Your personal Dua, selected Ayat and daily reading routine.</p><div class="quick" id="religionModes"><button type="button" data-rmode="morning" class="selected">Morning</button><button type="button" data-rmode="before_sleep">Before Sleep</button><button type="button" data-rmode="anytime">Anytime</button></div><div id="religionSummary" class="info" style="margin-top:10px"></div><div id="religionReader" style="margin-top:12px"></div><button type="button" id="religionReadAll" class="primary full" style="margin-top:12px">✓ I have Read All</button><h3 style="margin-top:18px">Add Dua, Ayat or Adhkar</h3><form id="religionItemForm" class="grid"><label>Title<input id="religionTitle" required maxlength="120" placeholder="e.g. Dua before sleeping"></label><div class="row-2"><label>Type<select id="religionType"><option value="dua">Dua</option><option value="ayat">Ayat</option><option value="adhkar">Adhkar</option></select></label><label>Reading time<select id="religionSchedule"><option value="morning">Morning</option><option value="before_sleep">Before Sleep</option><option value="anytime">Anytime</option></select></label></div><label>Arabic text<textarea id="religionArabic" rows="3" maxlength="5000" placeholder="Paste Arabic text (optional)"></textarea></label><label>Bangla meaning (optional)<textarea id="religionMeaning" rows="3" maxlength="5000" placeholder="বাংলা অর্থ লিখুন (ইচ্ছা হলে)"></textarea></label><button class="primary" type="submit">Save to my library</button></form></div><h3 style="margin-top:18px">Quran reading</h3><p class="muted">Paste your own Arabic text below. Nothing is pre-filled.</p><div class="quick" id="quranTextTabs"><button type="button" data-quran-text="yasin">Surah Yasin</button><button type="button" data-quran-text="rahman">Surah Ar-Rahman</button><button type="button" data-quran-text="kahf10">Al-Kahf · First 10 Ayat</button></div><div id="quranTextEditor" style="margin-top:12px"></div><div id="quranTextDisplay"></div></div>' +
       '';
       $("#app").insertBefore(sec,document.querySelector("nav.bottom-nav"));
       const account=document.querySelector("#progress .card:last-child");
@@ -2390,8 +2417,6 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         const readToday=state.v8.religious.readingLog.filter(x=>x.date===today()).length;
         $("#religionSummary").textContent=state.v8.religious.items.length+" saved items · "+readToday+" readings today · "+state.v8.religious.readingLog.length+" total reading records";
         $("#religionReader").innerHTML=items.map(x=>'<article class="card" style="margin:8px 0;background:var(--bg)"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+safe(x.title)+'</strong><small class="muted">'+safe(x.type||"Dua")+' · '+safe(schedule(x.schedule)||"Anytime")+'</small></div>'+(x.arabic?'<p dir="rtl" lang="ar" style="font-size:23px;line-height:1.9;text-align:right;margin:10px 0">'+safe(x.arabic).replace(/\n/g,"<br>")+'</p>':'')+(x.meaning?'<p class="muted" style="white-space:pre-wrap">'+safe(x.meaning)+'</p>':'')+'<div class="quick"><button type="button" data-rread="'+x.id+'">✓ Mark as read</button><button type="button" data-redit="'+x.id+'">Edit</button><button type="button" data-rdelete="'+x.id+'">Delete</button></div></article>').join("")||'<p class="muted">Nothing saved for this reading time yet. Add a Dua, Ayat or Adhkar below.</p>';
-        const logs=state.v8.religious.readingLog.slice().reverse().slice(0,20);
-        $("#religionHistory").innerHTML=logs.map(x=>{const item=state.v8.religious.items.find(y=>y.id===x.itemId);return '<div class="prayerline"><span>'+safe(item?item.title:x.title||"Reading")+'</span><small class="muted">'+safe(x.date)+' · '+safe(x.slot||"")+'</small></div>';}).join("")||'<p class="muted">No reading recorded yet.</p>';
         document.querySelectorAll("[data-rread]").forEach(b=>b.onclick=()=>{const item=state.v8.religious.items.find(x=>x.id===b.dataset.rread);if(!item)return;state.v8.religious.readingLog.push({id:uid(),itemId:item.id,title:item.title,date:today(),slot:religionMode});persist();renderReligion();plannerAlert("Reading recorded.");});
         $("#religionReadAll").onclick=()=>{const keys=new Set(state.v8.religious.readingLog.filter(x=>x.date===today()).map(x=>x.itemId));let added=0;items.forEach(item=>{if(!keys.has(item.id)){state.v8.religious.readingLog.push({id:uid(),itemId:item.id,title:item.title,date:today(),slot:religionMode});added++;}});persist();renderReligion();plannerAlert(added?added+" readings recorded.":"All items are already marked as read today.");};
         document.querySelectorAll("[data-redit]").forEach(b=>b.onclick=async()=>{const item=state.v8.religious.items.find(x=>x.id===b.dataset.redit);if(!item)return;const title=await plannerPrompt("Title:",item.title);if(title===null)return;const arabic=await plannerPrompt("Arabic text:",item.arabic||"");if(arabic===null)return;const meaning=await plannerPrompt("Bangla meaning:",item.meaning||"");if(meaning===null)return;item.title=title.trim()||item.title;item.arabic=arabic;item.meaning=meaning;persist();renderReligion();});
