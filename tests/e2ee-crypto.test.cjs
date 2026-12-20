@@ -132,7 +132,7 @@ test("rejects unsafe Argon2id work factors before invoking the provider", async 
   await assert.rejects(
     () => e2ee.createPasswordKeyEnvelope(
       "password", "user-a", e2ee.createDataKeyMaterial(), provider,
-      { ...testKdfParams, memorySize: 1024 * 1024 }
+      { ...testKdfParams, memorySize: 65537 }
     ),
     /Invalid or unsupported Argon2id parameters/
   );
