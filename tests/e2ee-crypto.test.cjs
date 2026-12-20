@@ -118,7 +118,7 @@ test("creates a high-entropy recovery code and wraps the account DEK independent
   await assert.rejects(() => e2ee.openRecoveryKeyEnvelope("user-b", imported, envelope));
   const wrong = e2ee.createRecoveryKeyMaterial();
   await assert.rejects(() => e2ee.openRecoveryKeyEnvelope("user-a", wrong, envelope));
-  await assert.rejects(() => e2ee.importRecoveryKeyCode("AQIDBA=="), /length/i);
+  assert.throws(() => e2ee.importRecoveryKeyCode("AQIDBA=="), /length/i);
   rawDataKey.fill(0); recoveryKey.fill(0); imported.fill(0); wrong.fill(0);
 });
 
