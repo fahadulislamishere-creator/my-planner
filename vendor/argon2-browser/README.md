@@ -9,5 +9,9 @@
 
 The WASM binary is embedded in argon2-wasm-loader.js and supplied to the
 Emscripten runtime directly. No runtime CDN or remote WASM request is used.
+
+Local patch: the JS wrapper best-effort zeroizes password, salt, and temporary
+WASM heap buffers before freeing them. Re-run the real-browser known-answer
+and envelope tests whenever this vendor code changes.
 The adapter explicitly selects Argon2id (type 2). Keep the upstream license
 with all redistributed source and binary assets.
