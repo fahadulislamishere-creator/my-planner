@@ -1,0 +1,148 @@
+/* My Planner E2EE primitives — versioned, WebCrypto-only envelope.
+ * Password KDF is deliberately injected: production must provide a pinned,
+ * locally bundled Argon2id implementation. Never substitute a weak fallback.
+ */
+(function (root) {
+  "use strict";
+
+  const VERSION = 1;
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const subtle = () => {
+    if (!root.crypto || !root.crypto.subtle) throw new Error("WebCrypto is unavailable in this browser.");
+    return root.crypto.subtle;
+  };
+  const bytesToB64 = bytes => {
+    let binary = "";
+    new Uint8Array(bytes).forEach(byte => { binary += String.fromCharCode(byte); });
+    return btoa(binary);
+  };
+  const b64ToBytes = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+  const randomBytes = length => root.crypto.getRandomValues(new Uint8Array(length));
+  const aad = (kind, userId) => encoder.encode("my-planner:e2ee:v" + VERSION + ":" + kind + ":" + userId);
+
+  async function createDataKey() {
+    return subtle().generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+
+  async function encryptBytes(key, bytes, additionalData) {
+    const iv = randomBytes(12);
+    const encrypted = await subtle().encrypt(
+      { name: "AES-GCM", iv, additionalData, tagLength: 128 }, key, bytes
+    );
+    return { iv: bytesToB64(iv), ciphertext: bytesToB64(encrypted) };
+  }
+
+  async function decryptBytes(key, record, additionalData) {
+    if (!record || typeof record.iv !== "string" || typeof record.ciphertext !== "string") {
+      throw new Error("Invalid encrypted record.");
+    }
+    return new Uint8Array(await subtle().decrypt(
+      { name: "AES-GCM", iv: b64ToBytes(record.iv), additionalData, tagLength: 128 },
+      key, b64ToBytes(record.ciphertext)
+    ));
+  }
+
+  async function encryptPlannerState(dataKey, userId, state) {
+    if (!userId || !state || !Array.isArray(state.tasks)) throw new Error("Invalid planner state or account.");
+    const payload = encoder.encode(JSON.stringify(state));
+    const sealed = await encryptBytes(dataKey, payload, aad("planner", userId));
+    return { format: "my-planner-e2ee", version: VERSION, ...sealed };
+  }
+
+  async function decryptPlannerState(dataKey, userId, envelope) {
+    if (!envelope || envelope.format !== "my-planner-e2ee" || envelope.version !== VERSION) {
+      throw new Error("Unsupported encrypted planner format.");
+    }
+    const plain = await decryptBytes(dataKey, envelope, aad("planner", userId));
+    const state = JSON.parse(decoder.decode(plain));
+    if (!state || !Array.isArray(state.tasks)) throw new Error("Decrypted planner data is invalid.");
+    return state;
+  }
+
+  async function wrapDataKey(wrappingKey, userId, dataKey) {
+    const raw = await subtle().exportKey("raw", dataKey);
+    const wrapped = await encryptBytes(wrappingKey, new Uint8Array(raw), aad("dek", userId));
+    return { format: "my-planner-key-envelope", version: VERSION, ...wrapped };
+  }
+
+  async function unwrapDataKey(wrappingKey, userId, envelope) {
+    if (!envelope || envelope.format !== "my-planner-key-envelope" || envelope.version !== VERSION) {
+      throw new Error("Unsupported key envelope.");
+    }
+    const raw = await decryptBytes(wrappingKey, envelope, aad("dek", userId));
+    if (raw.byteLength !== 32) throw new Error("Invalid data key length.");
+    return subtle().importKey("raw", raw, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+
+  // The caller must supply the audited Argon2id adapter. No PBKDF2 downgrade.
+  async function derivePasswordWrappingKey(password, salt, argon2id) {
+    if (typeof password !== "string" || !password.length) throw new Error("Password is required.");
+    if (typeof argon2id !== "function") throw new Error("A locally bundled Argon2id provider is required.");
+    const raw = await argon2id(password, salt);
+    if (!(raw instanceof Uint8Array) || raw.byteLength !== 32) throw new Error("Argon2id provider returned an invalid key.");
+    return subtle().importKey("raw", raw, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+
+  function openKeyStore() {
+    return new Promise((resolve, reject) => {
+      if (!root.indexedDB) return reject(new Error("Secure key storage is unavailable."));
+      const request = root.indexedDB.open("my-planner-e2ee", 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains("keys")) request.result.createObjectStore("keys");
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Could not open key storage."));
+      request.onblocked = () => reject(new Error("Key storage upgrade is blocked by another tab."));
+    });
+  }
+
+  async function storeDeviceKey(userId, key) {
+    if (!userId || !key || key.extractable) throw new Error("Only a non-extractable account key can be stored.");
+    const db = await openKeyStore();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("keys", "readwrite");
+        tx.objectStore("keys").put(key, userId);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Could not store device key."));
+        tx.onabort = () => reject(tx.error || new Error("Device key storage aborted."));
+      });
+    } finally { db.close(); }
+  }
+
+  async function loadDeviceKey(userId) {
+    const db = await openKeyStore();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction("keys", "readonly");
+        const request = tx.objectStore("keys").get(userId);
+        request.onsuccess = () => {
+          const key = request.result || null;
+          if (key && (key.extractable || key.algorithm.name !== "AES-GCM")) {
+            reject(new Error("Stored device key failed validation."));
+          } else resolve(key);
+        };
+        request.onerror = () => reject(request.error || new Error("Could not read device key."));
+      });
+    } finally { db.close(); }
+  }
+
+  async function removeDeviceKey(userId) {
+    const db = await openKeyStore();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("keys", "readwrite");
+        tx.objectStore("keys").delete(userId);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Could not remove device key."));
+      });
+    } finally { db.close(); }
+  }
+
+  root.MyPlannerE2EE = Object.freeze({
+    version: VERSION, createDataKey, encryptPlannerState, decryptPlannerState,
+    wrapDataKey, unwrapDataKey, derivePasswordWrappingKey,
+    storeDeviceKey, loadDeviceKey, removeDeviceKey
+  });
+})(typeof window !== "undefined" ? window : globalThis);
