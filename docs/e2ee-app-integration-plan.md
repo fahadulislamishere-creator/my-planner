@@ -36,6 +36,7 @@ Status: isolated session-lifecycle prototype added on the security/e2ee-phase2 b
 4. **Backup and recovery**
    - Add encrypted backup/restore and clearly label plaintext export as sensitive, with a confirmation step.
    - Design and test recovery-key setup before any production migration. Password reset alone cannot recover the DEK.
+   - Interrupted first-time setup must use the separately documented password-protected pending-recovery envelope proposal; until that is implemented and tested, keep the existing fail-closed behavior. Never persist a plaintext recovery code or raw recovery key to resume setup.
    - Password change must re-wrap the DEK; it must not re-encrypt all planner records.
 
 5. **Migration and rollout**
@@ -57,6 +58,7 @@ Status: isolated session-lifecycle prototype added on the security/e2ee-phase2 b
 
 - New account creation, sign-in, sign-out, session restore, password reset, and account switching.
 - Same-device reload unlock from IndexedDB; missing/corrupt key falls back to password prompt.
+- Pending setup reload requires password re-entry, reconstructs the same recovery code from its temporary password-protected envelope, and atomically clears that envelope only after server-confirmed recovery-code confirmation.
 - New device unlock with account password and correct DEK; wrong password/account is rejected.
 - Local encrypted cache, cloud encrypted payload, realtime decryption, and merge conflict regression.
 - Offline edits, reconnect, multi-tab updates, and concurrent-device writes.
