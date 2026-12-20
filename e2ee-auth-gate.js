@@ -37,6 +37,7 @@
       try {
         const result = await session.restore(userId);
         if (!current(ticket, userId)) return snapshot();
+        if (result.status === "error") throw new Error("Stored device key could not be restored.");
         if (result.status !== "unlocked") return set("locked", userId, "password-required");
         await onUnlocked(userId);
         if (!current(ticket, userId)) return snapshot();
