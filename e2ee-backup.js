@@ -32,6 +32,7 @@
       throw new Error("Unsupported backup format or version.");
     }
     validateSnapshot(payload.data);
+    deepFreeze(payload.data);
     return Object.freeze({
       format: FORMAT,
       version: VERSION,
