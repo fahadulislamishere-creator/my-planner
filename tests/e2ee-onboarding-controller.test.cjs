@@ -82,3 +82,56 @@ test("controller rejects incomplete dependencies and invalid account IDs", async
   const f = fixture();
   await assert.rejects(() => f.controller.inspect(" "), /account identity/);
 });
+
+
+test("late setup completion after lock cannot reopen the onboarding state", async () => {
+  const f = fixture();
+  let finish;
+  f.controller; // Keep the same controller fixture used by the ordinary flow tests.
+  const pending = new Promise(resolve => { finish = resolve; });
+  // Replace the recovery operation with a deliberately delayed result.
+  const recovery = {
+    inspect: async id => ({ status: "new-account", accountId: id }),
+    startSetup: async () => pending,
+    resumeSetup: async () => pending,
+    getRecoveryCode: () => { throw new Error("stale recovery code must not be exposed"); },
+    getConfirmationChallenge: () => [1, 2],
+    confirmRecoverySaved: async () => ({ status: "ready", canSync: true }),
+    recover: async () => ({ status: "ready", canSync: true }),
+    lock: () => {}
+  };
+  const app = { restore: async () => ({ status: "unlocked" }), unlock: async () => ({ status: "unlocked" }), lock: () => {} };
+  const controller = sandbox.MyPlannerE2EEOnboarding.createOnboardingController({ recovery, app });
+  const operation = controller.startSetup("acct-a", "password");
+  controller.lock();
+  finish({ status: "awaiting-recovery-confirmation", canSync: false });
+  const result = await operation;
+  assert.equal(result.status, "stale");
+  assert.equal(controller.snapshot().status, "locked");
+  assert.equal(controller.snapshot().accountId, null);
+});
+
+test("a delayed operation for a previous account cannot overwrite the current account state", async () => {
+  const pending = [];
+  const recovery = {
+    inspect: async id => ({ status: "new-account", accountId: id }),
+    startSetup: id => new Promise(resolve => pending.push(() => resolve({
+      status: "awaiting-recovery-confirmation", accountId: id, canSync: false
+    }))),
+    resumeSetup: async id => ({ status: "new-account", accountId: id }),
+    getRecoveryCode: () => "RECOVERY-CODE",
+    getConfirmationChallenge: () => [1, 2],
+    confirmRecoverySaved: async () => ({ status: "ready", canSync: true }),
+    recover: async () => ({ status: "ready", canSync: true }),
+    lock: () => {}
+  };
+  const app = { restore: async () => ({ status: "unlocked" }), unlock: async () => ({ status: "unlocked" }), lock: () => {} };
+  const controller = sandbox.MyPlannerE2EEOnboarding.createOnboardingController({ recovery, app });
+  const first = controller.startSetup("acct-a", "password");
+  const second = controller.startSetup("acct-b", "password");
+  pending[0]();
+  assert.equal((await first).status, "stale");
+  pending[1]();
+  assert.equal((await second).recovery.accountId, "acct-b");
+  assert.equal(controller.snapshot().accountId, "acct-b");
+});
