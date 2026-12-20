@@ -1130,6 +1130,42 @@
       }
     }
 
+    // Account-scoped recovery copy for Diary entries.
+    function diaryBackupKey() { return user?.id ? "myplanner_diary_backup_" + user.id : ""; }
+    function readDiaryBackup() {
+      const key=diaryBackupKey();
+      if(!key) return {};
+      try { const value=JSON.parse(localStorage.getItem(key)||"{}"); return value&&typeof value==="object"&&!Array.isArray(value)?value:{}; }
+      catch(e) { return {}; }
+    }
+    function saveDiaryBackup(date,text) {
+      const key=diaryBackupKey();
+      if(!key||!date) return false;
+      try { const backup=readDiaryBackup(); backup[date]=String(text??""); localStorage.setItem(key,JSON.stringify(backup)); return true; }
+      catch(e) { status("Diary recovery copy unavailable · local save still attempted"); return false; }
+    }
+    function restoreDiaryBackup() {
+      const backup=readDiaryBackup(), entries=Object.entries(backup);
+      if(!entries.length) return false;
+      state.tracking=state.tracking||{}; state.tracking.diary=state.tracking.diary||{};
+      let changed=false;
+      for(const [date,value] of entries) if(typeof value==="string" && state.tracking.diary[date]!==value) { state.tracking.diary[date]=value; changed=true; }
+      // A recovery backup is an unsynced-write signal even when local state
+      // already contains the same text. Otherwise cloudLoad() can treat the
+      // device as clean and replace the recovered Diary with older cloud data.
+      if(changed) local();
+      setPendingLocal(true);
+      return changed;
+    }
+    function clearSyncedDiaryBackup(snapshot) {
+      const key=diaryBackupKey();
+      if(!key) return;
+      const backup=readDiaryBackup(), cloudDiary=snapshot?.tracking?.diary||{};
+      let changed=false;
+      for(const [date,value] of Object.entries(backup)) if(Object.prototype.hasOwnProperty.call(cloudDiary,date)&&cloudDiary[date]===value) { delete backup[date]; changed=true; }
+      if(changed) { if(Object.keys(backup).length) localStorage.setItem(key,JSON.stringify(backup)); else localStorage.removeItem(key); }
+    }
+
     function hasPendingLocal() {
       if (pendingSync) return true;
       try { return localStorage.getItem("myplanner_pending") === "1"; }
@@ -1789,6 +1825,11 @@
     }
 
     async function cloudSave() {
+      // Commit the live diary editor through its closure-safe callback.
+      if (typeof window.__myPlannerCommitDiary === "function") {
+        window.__myPlannerCommitDiary();
+        local();
+      }
       if (!user || !db) return;
       if (!navigator.onLine) {
         status("Offline · changes saved locally");
@@ -1831,6 +1872,7 @@
             if(!result.data) continue; // another device wrote first; fetch and merge again
             setCloudVersion(result.data.updated_at);
             setCloudBase(snapshot);
+            clearSyncedDiaryBackup(snapshot);
           } else {
             if(baseline) {
               syncConflict=true;
@@ -1847,6 +1889,7 @@
             if(!inserted.data) throw new Error("Cloud insert returned no row");
             setCloudVersion(inserted.data.updated_at);
             setCloudBase(snapshot);
+            clearSyncedDiaryBackup(snapshot);
           }
 
           syncedRevision=revision;
@@ -1933,6 +1976,7 @@
       $("#auth").classList.add("hide");
       $("#app").classList.remove("hide");
       localLoad();
+      restoreDiaryBackup();
       if (!navigator.onLine) {
         render();
         status(hasPendingLocal() ? "Offline · changes pending" : "Offline · local data");
@@ -2386,18 +2430,55 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
       }
       renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
-      $("#diaryEntry").addEventListener("input",()=>{
+      let diaryCloudTimer=null;
+      function commitDiaryEditor(){
         ensure();
+        const date=diaryActiveDate||$('#trackDate').value||today();
+        state.tracking.diary=state.tracking.diary||{};
+        state.tracking.diary[date]=$('#diaryEntry').value;
+        saveDiaryBackup(date,state.tracking.diary[date]);
+        return date;
+      }
+      // Expose the active-date commit safely to the outer sync function.
+      window.__myPlannerCommitDiary=()=>{
+        commitDiaryEditor();
+        return true;
+      };
+      function saveDiaryEntry(){
+        commitDiaryEditor();
+        saveRevision++;
+        const stored=local();
+        setPendingLocal(true);
+        if(!stored) status("Diary local save failed · trying cloud sync");
+        clearTimeout(diaryCloudTimer);
+        diaryCloudTimer=setTimeout(()=>cloudSave(),700);
+      }
+      $("#diaryEntry").addEventListener("input",()=>{
         const date=diaryActiveDate||$("#trackDate").value||today();
         state.tracking.diary=state.tracking.diary||{};
         state.tracking.diary[date]=$("#diaryEntry").value;
-        persist();
+        saveDiaryBackup(date,state.tracking.diary[date]);
+        saveDiaryEntry();
       });
-      $("#diaryFont").addEventListener("change",()=>{
-        ensure();
-        state.tracking.diaryFont=$("#diaryFont").value;
+      // Persist the latest diary text locally when the page is backgrounded or closed.
+      const flushDiaryLocal=()=>{
+        if(!$('#diaryEntry')) return;
+        commitDiaryEditor();
+        saveRevision++;
+        local();
+        setPendingLocal(true);
+      };
+      window.addEventListener('pagehide',flushDiaryLocal);
+      window.addEventListener('beforeunload',flushDiaryLocal);
+      document.addEventListener('visibilitychange',()=>{
+        if(document.visibilityState==='hidden') flushDiaryLocal();
+      });
+      $('#diaryEntry').addEventListener('blur',flushDiaryLocal);
+      $('#diaryFont').addEventListener('change',()=>{
+        commitDiaryEditor();
+        state.tracking.diaryFont=$('#diaryFont').value;
+        saveDiaryEntry();
         renderDiary();
-        persist();
       });
       $("#trackDate").onchange=()=>{
         const previous=diaryActiveDate;
