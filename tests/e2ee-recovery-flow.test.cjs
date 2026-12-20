@@ -3,7 +3,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const sandbox = { Object, Error, Promise, Math, JSON };
+let randomCounter = 0;
+const sandbox = { Object, Error, Promise, Math, JSON, Uint32Array,
+  crypto: { getRandomValues(values) { for (let i = 0; i < values.length; i++) values[i] = ++randomCounter * 7919; return values; } }
+};
 sandbox.window = sandbox;
 vm.runInNewContext(fs.readFileSync("e2ee-recovery-flow.js", "utf8"), sandbox);
 const createRecoveryFlow = sandbox.MyPlannerE2EERecoveryFlow.createRecoveryFlow;
@@ -58,6 +61,9 @@ test("new setup cannot sync before envelope read-back and recovery confirmation"
   assert.equal(f.server.has("user-a"), true);
   const positions = f.flow.getConfirmationChallenge();
   const code = "ABCDEFGH12345678";
+  assert.equal(positions.length, 2);
+  assert.notEqual(positions[0], positions[1]);
+  assert.ok(positions.every(i => Number.isInteger(i) && i >= 0 && i < code.length));
   const answer = positions.map(i => code[i]).join("");
   assert.throws(() => f.flow.confirmRecoverySaved("wrong"), /did not match/);
   assert.equal(f.flow.confirmRecoverySaved(answer).canSync, true);
