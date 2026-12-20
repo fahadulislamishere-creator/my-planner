@@ -225,11 +225,23 @@
       if (typeof deps.confirmSetup !== "function") throw new Error("Atomic server confirmation is unavailable; sync remains locked.");
       const ticket = generation, id = accountId;
       try {
-        await deps.confirmSetup(id, pending.pendingRecoveryKeyEnvelope);
+        // Read first so a retry can finish safely if the previous compare-and-set
+        // committed but its response/read-back was lost.
+        let serverState = await deps.readEnvelopes(id);
         if (!current(ticket, id)) return snapshot();
-        const confirmed = await deps.readEnvelopes(id);
-        if (!current(ticket, id)) return snapshot();
-        if (!confirmed || confirmed.setupStatus !== "confirmed" || confirmed.pendingRecoveryKeyEnvelope != null) {
+        const matchesSetup = row => row &&
+          equalJson(row.passwordEnvelope, pending.passwordEnvelope) &&
+          equalJson(row.recoveryEnvelope, pending.recoveryEnvelope);
+        if (!matchesSetup(serverState)) throw new Error("Server setup no longer matches this pending setup.");
+        if (serverState.setupStatus === "pending" &&
+            equalJson(serverState.pendingRecoveryKeyEnvelope, pending.pendingRecoveryKeyEnvelope)) {
+          await deps.confirmSetup(id, pending.pendingRecoveryKeyEnvelope);
+          if (!current(ticket, id)) return snapshot();
+          serverState = await deps.readEnvelopes(id);
+          if (!current(ticket, id)) return snapshot();
+        }
+        if (!matchesSetup(serverState) || serverState.setupStatus !== "confirmed" ||
+            serverState.pendingRecoveryKeyEnvelope != null) {
           throw new Error("Server setup confirmation could not be verified.");
         }
         recoveryCode = null; challenge = null; pending = null; deviceKeyStored = false;
