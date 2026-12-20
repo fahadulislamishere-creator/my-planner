@@ -130,14 +130,18 @@
       if (!current(ticket, id)) return snapshot();
       await deps.saveEnvelopes(id, {
         passwordEnvelope: pending.passwordEnvelope,
-        recoveryEnvelope: pending.recoveryEnvelope
+        recoveryEnvelope: pending.recoveryEnvelope,
+        pendingRecoveryKeyEnvelope: pending.pendingRecoveryKeyEnvelope,
+        setupStatus: "pending"
       });
       if (!current(ticket, id)) return snapshot();
       const saved = await deps.readEnvelopes(id);
       if (!current(ticket, id)) return snapshot();
       const expected = {
         passwordEnvelope: pending.passwordEnvelope,
-        recoveryEnvelope: pending.recoveryEnvelope
+        recoveryEnvelope: pending.recoveryEnvelope,
+        pendingRecoveryKeyEnvelope: pending.pendingRecoveryKeyEnvelope,
+        setupStatus: "pending"
       };
       if (!saved || !equalJson(saved, expected)) throw new Error("Envelope read-back did not match.");
       await deps.verifyPlannerData(id, pending.deviceKey);
