@@ -654,6 +654,8 @@
           </label>
         </div>
 
+        <div class="card" id="religiousToggleCard"><button id="trackReligiousToggle" type="button" class="primary full">Show Religious Activities</button></div>
+        <div id="trackReligiousContent" class="hide">
         <div class="card" id="religiousSalatCard">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <h2>🤲 Salat</h2>
@@ -667,12 +669,17 @@
           <div id="dailyQuranChecks"></div>
         </div>
 
+        <div class="card v8page" id="v8religion"><h2>🤲 Religious Activities</h2><p class="muted">Your personal Dua, selected Ayat and daily reading routine.</p><div class="quick" id="religionModes"><button type="button" data-rmode="morning" class="selected">Morning</button><button type="button" data-rmode="evening">Evening</button><button type="button" data-rmode="anytime">Anytime</button><button type="button" data-rmode="all">All</button></div><div id="religionSummary" class="info" style="margin-top:10px"></div><div id="religionReader" style="margin-top:12px"></div><h3 style="margin-top:18px">Add Dua, Ayat or Surah excerpt</h3><form id="religionItemForm" class="grid"><label>Title<input id="religionTitle" required maxlength="120" placeholder="e.g. Dua before sleeping"></label><div class="row-2"><label>Type<select id="religionType"><option value="dua">Dua</option><option value="ayat">Ayat</option><option value="surah">Surah excerpt</option><option value="adhkar">Adhkar</option></select></label><label>Reading time<select id="religionSchedule"><option value="morning">Morning</option><option value="evening">Evening</option><option value="anytime">Anytime</option></select></label></div><label>Arabic text<textarea id="religionArabic" rows="3" maxlength="5000" placeholder="Paste Arabic text (optional)"></textarea></label><label>Pronunciation / transliteration<textarea id="religionTranslit" rows="2" maxlength="3000" placeholder="Optional"></textarea></label><label>Meaning / translation<textarea id="religionMeaning" rows="3" maxlength="5000" placeholder="Bangla or English meaning"></textarea></label><button class="primary" type="submit">Save to my library</button></form><h3 style="margin-top:18px">Recent reading history</h3><div id="religionHistory"></div></div>
+        </div>
+
         <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <h2>💧 Water intake</h2>
             <span id="waterValue" class="muted" style="font-weight: 600; color: var(--ac);">0 L</span>
           </div>
           <div class="quick" id="waterChoices"></div>
+        </div>
+
         </div>
 
         <div class="card">
@@ -2059,7 +2066,7 @@
         });
         state.v8=state.v8||{};state.v8.books=state.v8.books||[];state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.classes=state.v8.classes||[];
         state.v8.classDone=state.v8.classDone||{};state.v8.shopping=state.v8.shopping||[];
-        state.v8.quran=state.v8.quran||{};state.v8.routineEnabled=state.v8.routineEnabled!==false;state.v8.religiousEnabled=state.v8.religiousEnabled!==false;state.v8.religious=state.v8.religious||{};state.v8.religious.items=Array.isArray(state.v8.religious.items)?state.v8.religious.items:[];state.v8.religious.readingLog=Array.isArray(state.v8.religious.readingLog)?state.v8.religious.readingLog:[];
+        state.v8.quran=state.v8.quran||{};state.v8.routineEnabled=state.v8.routineEnabled!==false;if(!state.v8.religiousTrackPreferenceV1){state.v8.religiousEnabled=false;state.v8.religiousTrackPreferenceV1=true;}else state.v8.religiousEnabled=state.v8.religiousEnabled===true;state.v8.religious=state.v8.religious||{};state.v8.religious.items=Array.isArray(state.v8.religious.items)?state.v8.religious.items:[];state.v8.religious.readingLog=Array.isArray(state.v8.religious.readingLog)?state.v8.religious.readingLog:[];
         state.tracking.reading.forEach(s=>{let n=String(s.book||"").trim();if(!n)return;let b=state.v8.books.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!b){b={id:uid(),name:n,category:({rel:"Religion",history:"History",ir:"Other",book:"Other"})[s.category]||"Other",legacy:true};state.v8.books.push(b);}if(!s.bookId)s.bookId=b.id;});
       }
       const persist=()=>{ensure();save();};
@@ -2120,11 +2127,10 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
 .v8-book-actions .danger{color:var(--danger);border-color:var(--danger);}
 `;document.head.appendChild(routineStyle);
       const sec=document.createElement("section");sec.id="v8modules";sec.className="hide";
-      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="classes">🎓 Classes</button><button data-v8="books">📚 Library</button><button data-v8="religion" id="religiousModuleBtn">🤲 Religious Activities</button></div></div>'+
+      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="classes">🎓 Classes</button><button data-v8="books">📚 Library</button></div></div>'+
       '<div class="card v8page" id="v8classes"><h2>Class Routine</h2><label><input id="v8Enabled" type="checkbox" style="width:auto"> Enable routine</label><form id="v8ClassForm" class="grid"><label>Subject / Course<input id="v8Course" required maxlength="100" placeholder="e.g. Physics"></label><label>Course code / Room<input id="v8Code" maxlength="60" placeholder="e.g. 113 or A2"></label><label>Teacher<input id="v8Teacher" maxlength="100"></label><div class="row-2"><label>Day<select id="v8Day">'+days.map(d=>'<option value="'+d[1]+'">'+d[0]+'</option>').join("")+'</select></label><label>Start<input id="v8Start" type="time" required></label></div><div class="row-2"><label>End<input id="v8End" type="time" required></label><button class="primary">Add class</button></div></form><div id="v8Routine"></div><h3>Today</h3><div id="v8Today"></div></div>'+
       '<div class="card v8page hide" id="v8books"><h2>Library</h2><form id="v8BookForm" class="grid" autocomplete="off"><label>Book name<input id="v8BookName" required autocomplete="off"></label><label>Category<select id="v8BookCat"><option>Academic</option><option>General Reading</option><option>International Relations</option><option>History</option><option>Religion</option><option>Fiction</option><option>Biography</option><option>Other</option></select></label><label>Total pages<input id="v8BookTotal" type="number" min="1" step="1" required placeholder="Total pages" autocomplete="off"></label><label>Current page (where you are now)<input id="v8BookStart" type="number" min="0" step="1" value="0" required placeholder="Starting page" autocomplete="off"></label><button class="primary">Add Book</button></form><h3>Currently Reading</h3><div id="v8BookList"></div><h3 style="margin-top:18px">Completed Books</h3><div id="v8CompletedBooks"></div></div>'+
       '';
-      sec.innerHTML += '<div class="card v8page hide" id="v8religion"><h2>🤲 Religious Activities</h2><p class="muted">Your personal Dua, selected Ayat and daily reading routine.</p><div class="quick" id="religionModes"><button type="button" data-rmode="morning" class="selected">Morning</button><button type="button" data-rmode="evening">Evening</button><button type="button" data-rmode="anytime">Anytime</button><button type="button" data-rmode="all">All</button></div><div id="religionSummary" class="info" style="margin-top:10px"></div><div id="religionReader" style="margin-top:12px"></div><h3 style="margin-top:18px">Add Dua, Ayat or Surah excerpt</h3><form id="religionItemForm" class="grid"><label>Title<input id="religionTitle" required maxlength="120" placeholder="e.g. Dua before sleeping"></label><div class="row-2"><label>Type<select id="religionType"><option value="dua">Dua</option><option value="ayat">Ayat</option><option value="surah">Surah excerpt</option><option value="adhkar">Adhkar</option></select></label><label>Reading time<select id="religionSchedule"><option value="morning">Morning</option><option value="evening">Evening</option><option value="anytime">Anytime</option></select></label></div><label>Arabic text<textarea id="religionArabic" rows="3" maxlength="5000" placeholder="Paste Arabic text (optional)"></textarea></label><label>Pronunciation / transliteration<textarea id="religionTranslit" rows="2" maxlength="3000" placeholder="Optional"></textarea></label><label>Meaning / translation<textarea id="religionMeaning" rows="3" maxlength="5000" placeholder="Bangla or English meaning"></textarea></label><button class="primary" type="submit">Save to my library</button></form><h3 style="margin-top:18px">Recent reading history</h3><div id="religionHistory"></div></div>';
       $("#app").insertBefore(sec,document.querySelector("nav.bottom-nav"));
       const account=document.querySelector("#progress .card:last-child");
       const openBtn=document.createElement("button");openBtn.type="button";openBtn.className="primary full";openBtn.textContent="Open Life Modules";openBtn.style.marginBottom="10px";openBtn.onclick=openModules;account.insertBefore(openBtn,account.firstChild);
@@ -2132,19 +2138,20 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       $("#v8Back").onclick=()=>switchTab("progress");
       document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");if(b.dataset.v8==="religion")renderReligion("morning");});
 
-      const religiousSettings=document.createElement("div");
-      religiousSettings.className="card";
-      religiousSettings.innerHTML='<h3>Religious Activities</h3><p class="muted">Show or hide Salat, Quran and your personal reading library.</p><label style="display:flex;align-items:center;gap:10px"><input id="religiousModuleToggle" type="checkbox" style="width:auto"> Enable Religious Module</label>';
-      account.insertBefore(religiousSettings,account.firstChild);
       function applyReligiousVisibility(){
         const enabled=!!(state.v8&&state.v8.religiousEnabled);
-        ["religiousSalatCard","religiousQuranCard"].forEach(id=>{const el=$("#"+id);if(el)el.classList.toggle("hide",!enabled);});
-        const toggle=$("#religiousModuleToggle");if(toggle)toggle.checked=enabled;
-        const moduleBtn=$("#religiousModuleBtn");if(moduleBtn)moduleBtn.classList.toggle("hide",!enabled);
+        const content=$("#trackReligiousContent");if(content)content.classList.toggle("hide",!enabled);
+        const toggle=$("#trackReligiousToggle");if(toggle)toggle.textContent=enabled?"Hide Religious Activities":"Show Religious Activities";
         if(!enabled&&progressGroup==="salat")progressGroup="health";
         renderProgressGroups();
       }
-      $("#religiousModuleToggle").onchange=()=>{state.v8.religiousEnabled=$("#religiousModuleToggle").checked;persist();applyReligiousVisibility();if(!$("#track").classList.contains("hide"))renderTracking();};
+      $("#trackReligiousToggle").onclick=()=>{
+        state.v8.religiousEnabled=!state.v8.religiousEnabled;
+        persist();
+        applyReligiousVisibility();
+        if(state.v8.religiousEnabled)renderReligion("morning");
+        if(!$("#track").classList.contains("hide"))renderTracking();
+      };
       let religionMode="morning";
       function renderReligion(mode){
         ensure();if(mode)religionMode=mode;
