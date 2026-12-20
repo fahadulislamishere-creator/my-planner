@@ -197,7 +197,7 @@
         if (!current(ticket, id)) return snapshot();
         pending = { deviceKey, passwordEnvelope: envelopes.passwordEnvelope,
           recoveryEnvelope: envelopes.recoveryEnvelope,
-          pendingRecoveryKeyEnvelope: envelopes.pendingRecoveryKeyEnvelope, recoveryCode };
+          pendingRecoveryKeyEnvelope: envelopes.pendingRecoveryKeyEnvelope, recoveryCode: reconstructedCode };
         deviceKeyStored = true;
         recoveryCode = pending.recoveryCode;
         challenge = createChallenge(recoveryCode);
