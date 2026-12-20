@@ -68,16 +68,16 @@
     });
 
     return Object.freeze({
-      snapshot: flow.snapshot,
-      inspect: flow.inspect,
-      startSetup: flow.startSetup,
-      resumeSetup: flow.resumeSetup,
-      resumeAfterReload: flow.resumeAfterReload,
-      getConfirmationChallenge: flow.getConfirmationChallenge,
-      confirmRecoverySaved: flow.confirmRecoverySaved,
-      recover: flow.recover,
-      lock: flow.lock,
-      signOut: flow.signOut
+      snapshot: controller.snapshot,
+      inspect: controller.inspect,
+      startSetup: controller.startSetup,
+      resumeSetup: controller.resumeSetup,
+      resumeAfterReload: controller.resumeAfterReload,
+      getConfirmationChallenge: controller.getConfirmationChallenge,
+      confirmRecoverySaved: controller.confirmRecoverySaved,
+      recover: controller.recover,
+      lock: controller.lock,
+      signOut: controller.signOut
     });
   }
 
