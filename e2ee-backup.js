@@ -6,7 +6,13 @@
   const VERSION = 1;
   const DEFAULT_MAX_BYTES = 20 * 1024 * 1024;
 
-  function deepFreeze(value) {\n    if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;\n    Object.keys(value).forEach(key => deepFreeze(value[key]));\n    return Object.freeze(value);\n  }\n\n  function validateSnapshot(data) {
+  function deepFreeze(value) {
+    if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
+    Object.keys(value).forEach(key => deepFreeze(value[key]));
+    return Object.freeze(value);
+  }
+
+  function validateSnapshot(data) {
     if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.tasks)) {
       throw new Error("Backup planner data is invalid; expected a planner object with a tasks array.");
     }
