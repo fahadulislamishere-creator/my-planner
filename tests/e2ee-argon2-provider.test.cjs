@@ -1,0 +1,91 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const { webcrypto } = require("node:crypto");
+const hashwasm = require("hash-wasm");
+
+const sandbox = { Uint8Array, Error, Object };
+sandbox.window = sandbox;
+vm.runInNewContext(fs.readFileSync("e2ee-argon2-provider.js", "utf8"), sandbox);
+const providerFactory = sandbox.MyPlannerArgon2Provider;
+
+const params = {
+  iterations: 2,
+  memorySize: 19456,
+  parallelism: 1,
+  hashLength: 32
+};
+
+test("pins the adapter contract to hash-wasm 4.13.0 and fails closed without runtime", () => {
+  assert.equal(providerFactory.version, "4.13.0");
+  assert.throws(() => providerFactory.createProvider({}), /runtime is unavailable/);
+});
+
+test("derives a 32-byte Argon2id key with the pinned hash-wasm runtime", async () => {
+  const derive = providerFactory.createProvider(hashwasm);
+  const salt = new Uint8Array(16).fill(7);
+  const first = await derive("planner-test-password", salt, params);
+  const second = await derive("planner-test-password", salt, params);
+  assert.equal(first instanceof Uint8Array, true);
+  assert.equal(first.byteLength, 32);
+  assert.deepEqual([...first], [...second]);
+  const changed = await derive("different-password", salt, params);
+  assert.notDeepEqual([...first], [...changed]);
+  first.fill(0);
+  second.fill(0);
+  changed.fill(0);
+});
+
+test("rejects unsafe work factors before invoking the Argon2id runtime", async () => {
+  let called = false;
+  const derive = providerFactory.createProvider({
+    argon2id: async () => { called = true; return new Uint8Array(32); }
+  });
+  await assert.rejects(() => derive("password", new Uint8Array(16), {
+    ...params, memorySize: 1
+  }), /work parameters/);
+  assert.equal(called, false);
+});
+
+test("rejects malformed salt and malformed provider output", async () => {
+  const derive = providerFactory.createProvider({
+    argon2id: async () => new Uint8Array(16)
+  });
+  await assert.rejects(() => derive("password", new Uint8Array(8), params), /salt/);
+  await assert.rejects(() => derive("password", new Uint8Array(16), params), /invalid key/);
+});
+
+
+test("connects the real Argon2id provider to the planner's AES-GCM key derivation", async () => {
+  const cryptoSandbox = {
+    crypto: webcrypto, TextEncoder, TextDecoder, Uint8Array, ArrayBuffer,
+    btoa: value => Buffer.from(value, "binary").toString("base64"),
+    atob: value => Buffer.from(value, "base64").toString("binary")
+  };
+  cryptoSandbox.window = cryptoSandbox;
+  vm.runInNewContext(fs.readFileSync("e2ee-crypto.js", "utf8"), cryptoSandbox);
+  const e2ee = cryptoSandbox.MyPlannerE2EE;
+  const derive = providerFactory.createProvider(hashwasm);
+  const raw = e2ee.createDataKeyMaterial();
+  const paramsForEnvelope = { name: "argon2id", version: 19, ...params };
+  const envelope = await e2ee.createPasswordKeyEnvelope(
+    "correct planner password", "provider-test-user", raw, derive, paramsForEnvelope
+  );
+  const opened = await e2ee.openPasswordKeyEnvelope(
+    "correct planner password", "provider-test-user", envelope, derive
+  );
+  const originalKey = await e2ee.importDataKey(raw);
+  const state = { tasks: [{ id: "argon-test", title: "round trip" }] };
+  const encrypted = await e2ee.encryptPlannerState(originalKey, "provider-test-user", state);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(await e2ee.decryptPlannerState(opened, "provider-test-user", encrypted))),
+    state
+  );
+  await assert.rejects(() => e2ee.openPasswordKeyEnvelope(
+    "wrong password", "provider-test-user", envelope, derive
+  ));
+  raw.fill(0);
+});
