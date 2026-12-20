@@ -25,17 +25,29 @@
         throw new Error("Invalid " + name + ".");
       }
     }
+    // JSONB may return object keys in a different order from the submitted JSON.
+    // Compare canonical JSON so read-back checks test values, not property order.
+    function canonical(value) {
+      if (Array.isArray(value)) return value.map(canonical);
+      if (value && typeof value === "object") {
+        const sorted = {};
+        Object.keys(value).sort().forEach(key => { sorted[key] = canonical(value[key]); });
+        return sorted;
+      }
+      return value;
+    }
     function same(a, b) {
-      return JSON.stringify(a) === JSON.stringify(b);
+      return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
     }
     function validateRow(row) {
       if (!row || typeof row !== "object" || Array.isArray(row) ||
-          !row.passwordEnvelope || !row.recoveryEnvelope ||
           !["pending", "confirmed"].includes(row.setupStatus)) {
         throw new Error("Malformed E2EE envelope record.");
       }
-      if (row.setupStatus === "pending" && !row.pendingRecoveryKeyEnvelope) {
-        throw new Error("Pending setup is missing its recovery confirmation envelope.");
+      validEnvelope(row.passwordEnvelope, "password envelope", "my-planner-key-envelope", true);
+      validEnvelope(row.recoveryEnvelope, "recovery envelope", "my-planner-recovery-key-envelope", false);
+      if (row.setupStatus === "pending") {
+        validEnvelope(row.pendingRecoveryKeyEnvelope, "pending recovery envelope", "my-planner-pending-recovery-key-envelope", true);
       }
       if (row.setupStatus === "confirmed" && row.pendingRecoveryKeyEnvelope != null) {
         throw new Error("Confirmed setup must not retain pending recovery material.");
