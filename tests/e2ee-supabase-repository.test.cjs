@@ -80,5 +80,5 @@ test("zero-row compare-and-set is returned as null for fail-closed adapter handl
 test("database errors propagate and missing client is rejected", async () => {
   assert.throws(() => factory.createSupabaseRepository(null), /authenticated Supabase client/);
   const { client } = makeClient({ data: null, error: { message: "denied" } });
-  await assert.rejects(factory.createSupabaseRepository(client).read("user-a"), /denied/);
+  await assert.rejects(factory.createSupabaseRepository(client).read("user-a"), error => error.message === "denied");
 });
