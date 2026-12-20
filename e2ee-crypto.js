@@ -32,7 +32,12 @@
     }
     return root.crypto.getRandomValues(new Uint8Array(length));
   };
-  const aad = (kind, userId) => encoder.encode("my-planner:e2ee:v" + VERSION + ":" + kind + ":" + userId);
+  const aad = (kind, userId) => {
+    if (typeof userId !== "string" || !userId.trim() || userId.length > 256) {
+      throw new Error("A valid account identity is required for encryption.");
+    }
+    return encoder.encode("my-planner:e2ee:v" + VERSION + ":" + kind + ":" + userId);
+  };
 
   function createDataKeyMaterial() {
     return randomBytes(32);
