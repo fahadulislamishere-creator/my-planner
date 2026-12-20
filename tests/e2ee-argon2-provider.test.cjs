@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const { webcrypto } = require("node:crypto");
 const hashwasm = require("hash-wasm");
 
 const sandbox = { Uint8Array, Error, Object };
@@ -55,4 +56,36 @@ test("rejects malformed salt and malformed provider output", async () => {
   });
   await assert.rejects(() => derive("password", new Uint8Array(8), params), /salt/);
   await assert.rejects(() => derive("password", new Uint8Array(16), params), /invalid key/);
+});
+
+
+test("connects the real Argon2id provider to the planner's AES-GCM key derivation", async () => {
+  const cryptoSandbox = {
+    crypto: webcrypto, TextEncoder, TextDecoder, Uint8Array, ArrayBuffer,
+    btoa: value => Buffer.from(value, "binary").toString("base64"),
+    atob: value => Buffer.from(value, "base64").toString("binary")
+  };
+  cryptoSandbox.window = cryptoSandbox;
+  vm.runInNewContext(fs.readFileSync("e2ee-crypto.js", "utf8"), cryptoSandbox);
+  const e2ee = cryptoSandbox.MyPlannerE2EE;
+  const derive = providerFactory.createProvider(hashwasm);
+  const raw = e2ee.createDataKeyMaterial();
+  const paramsForEnvelope = { name: "argon2id", version: 19, ...params };
+  const envelope = await e2ee.createPasswordKeyEnvelope(
+    "correct planner password", "provider-test-user", raw, derive, paramsForEnvelope
+  );
+  const opened = await e2ee.openPasswordKeyEnvelope(
+    "correct planner password", "provider-test-user", envelope, derive
+  );
+  const originalKey = await e2ee.importDataKey(raw);
+  const state = { tasks: [{ id: "argon-test", title: "round trip" }] };
+  const encrypted = await e2ee.encryptPlannerState(originalKey, "provider-test-user", state);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(await e2ee.decryptPlannerState(opened, "provider-test-user", encrypted))),
+    state
+  );
+  await assert.rejects(() => e2ee.openPasswordKeyEnvelope(
+    "wrong password", "provider-test-user", envelope, derive
+  ));
+  raw.fill(0);
 });
