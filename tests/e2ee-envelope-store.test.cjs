@@ -9,9 +9,9 @@ vm.runInNewContext(fs.readFileSync("e2ee-envelope-store.js", "utf8"), sandbox, {
 const createStore = sandbox.MyPlannerE2EEEnvelopeStore.createEnvelopeStore;
 const clone = x => x == null ? null : JSON.parse(JSON.stringify(x));
 const initial = () => ({
-  passwordEnvelope: { version: 1, wrapped: "pw-ciphertext" },
-  recoveryEnvelope: { version: 1, wrapped: "recovery-ciphertext" },
-  pendingRecoveryKeyEnvelope: { version: 1, wrapped: "pending-ciphertext" },
+  passwordEnvelope: { format: "my-planner-key-envelope", version: 1, iv: "iv-pw", ciphertext: "pw-ciphertext", kdf: { name: "argon2id" } },
+  recoveryEnvelope: { format: "my-planner-recovery-key-envelope", version: 1, iv: "iv-rec", ciphertext: "recovery-ciphertext" },
+  pendingRecoveryKeyEnvelope: { format: "my-planner-pending-recovery-key-envelope", version: 1, iv: "iv-pend", ciphertext: "pending-ciphertext", kdf: { name: "argon2id" } },
   setupStatus: "pending"
 });
 
@@ -64,7 +64,7 @@ test("confirmation is conditional, clears pending material, and is retry-safe", 
 test("stale pending envelope is rejected without modifying record", async () => {
   const repo = fakeRepository(), store = createStore(repo), input = initial();
   await store.createSetup("user-a", input);
-  await assert.rejects(store.confirmSetup("user-a", { version: 1, wrapped: "stale" }), /changed/);
+  await assert.rejects(store.confirmSetup("user-a", { format: "my-planner-pending-recovery-key-envelope", version: 1, iv: "iv-stale", ciphertext: "stale", kdf: { name: "argon2id" } }), /changed/);
   assert.equal((await store.readEnvelopes("user-a")).setupStatus, "pending");
 });
 
@@ -83,4 +83,13 @@ test("malformed records and missing repository methods fail closed", async () =>
   const store = createStore({ ...fakeRepository(), read: async () => ({ passwordEnvelope: {}, recoveryEnvelope: {}, setupStatus: "pending" }) });
   await assert.rejects(store.readEnvelopes("user-a"), /missing its recovery/);
   await assert.rejects(store.readEnvelopes(" "), /valid account/);
+});
+
+test("rejects an object that is not a versioned ciphertext envelope", async () => {
+  const store = createStore(fakeRepository());
+  await assert.rejects(store.createSetup("user-a", {
+    passwordEnvelope: { arbitrary: "plaintext" },
+    recoveryEnvelope: { arbitrary: "plaintext" },
+    pendingRecoveryKeyEnvelope: { arbitrary: "plaintext" }
+  }), /Invalid password envelope/);
 });
