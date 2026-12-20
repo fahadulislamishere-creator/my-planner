@@ -1739,16 +1739,22 @@
     async function cloudLoad() {
       if (!user || !db || !navigator.onLine) throw new Error("Cloud unavailable");
       status("Checking sync…");
-      const pending = hasPendingLocal();
+      // Capture the local revision before the network read. A user may edit the
+      // diary while this request is in flight; that newer local state must never
+      // be replaced by the older cloud response.
+      const revisionAtStart = saveRevision;
+      const pendingAtStart = hasPendingLocal();
       const { data, error } = await db.from("planner_data")
         .select("data, updated_at").eq("user_id", user.id).maybeSingle();
       if (error) throw error;
+      const pending = pendingAtStart || hasPendingLocal() || saveRevision !== revisionAtStart;
 
       if (pending && data?.data?.tasks) {
         const conflicts={count:0};
         const merged=mergePlannerData(readCloudBase(),state,data.data,conflicts);
         state=merged;
         local();
+        renderTracking();
         setCloudVersion(data.updated_at);
         saveRevision++;
         await cloudSave();
@@ -1778,6 +1784,7 @@
         setCloudBase(data.data);
         local();
         render();
+        renderTracking();
         status("✓ Synced");
       } else {
         // First cloud save for a genuinely new account.
@@ -1861,6 +1868,7 @@
             ? "✓ Synced · this device's edits kept in "+overlapCount+" overlapping field(s)"
             : "✓ Synced");
           render();
+          renderTracking();
           return;
         }
         if(hasPendingLocal() && attempts>=6) {
@@ -1917,6 +1925,7 @@
           setCloudVersion(p.new.updated_at);
           local();
           render();
+          renderTracking();
           status("✓ Updated");
         })
         .subscribe((subscriptionStatus) => {
@@ -2386,13 +2395,18 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
       }
       renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
-      $("#diaryEntry").addEventListener("input",()=>{
+      function commitDiaryEntry(){
         ensure();
         const date=diaryActiveDate||$("#trackDate").value||today();
         state.tracking.diary=state.tracking.diary||{};
         state.tracking.diary[date]=$("#diaryEntry").value;
         persist();
-      });
+      }
+      // Save on every edit (local-first), and commit again on blur/change so
+      // keyboard, mobile composition and date-switch interactions are covered.
+      $("#diaryEntry").addEventListener("input",commitDiaryEntry);
+      $("#diaryEntry").addEventListener("change",commitDiaryEntry);
+      $("#diaryEntry").addEventListener("blur",commitDiaryEntry);
       $("#diaryFont").addEventListener("change",()=>{
         ensure();
         state.tracking.diaryFont=$("#diaryFont").value;
