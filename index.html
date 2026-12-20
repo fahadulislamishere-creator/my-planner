@@ -1001,6 +1001,16 @@
     };
 
     let db, user;
+    // Keep every account's offline cache and sync metadata in a separate namespace.
+    // Legacy unscoped keys are deliberately left untouched for manual recovery; they
+    // are never silently imported into whichever account happens to sign in first.
+    function accountStorageKey(key) {
+      if (!user?.id) throw new Error("Account is not ready for private local storage");
+      return "myplanner:" + encodeURIComponent(user.id) + ":" + key;
+    }
+    function accountGet(key) { try { return localStorage.getItem(accountStorageKey(key)); } catch (_) { return null; } }
+    function accountSet(key, value) { localStorage.setItem(accountStorageKey(key), value); }
+    function accountRemove(key) { localStorage.removeItem(accountStorageKey(key)); }
     let state = { tasks: [], tracking: { days: {}, reading: [] } };
     let channel = null;
     let range = "d";
@@ -1113,7 +1123,7 @@
 
     function local() {
       try {
-        localStorage.setItem("myplanner", JSON.stringify(state));
+        accountSet("data", JSON.stringify(state));
         localDataLoaded = true;
         return true;
       } catch (e) {
@@ -1124,7 +1134,7 @@
 
     function localLoad() {
       try {
-        let x = JSON.parse(localStorage.getItem("myplanner") || localStorage.getItem("planner") || "null");
+        let x = JSON.parse(accountGet("data") || "null");
         if (x?.tasks) state = x;
         localDataLoaded = !!x?.tasks;
         return localDataLoaded;
@@ -1136,15 +1146,15 @@
 
     function hasPendingLocal() {
       if (pendingSync) return true;
-      try { return localStorage.getItem("myplanner_pending") === "1"; }
+      try { return accountGet("pending") === "1"; }
       catch (e) { return false; }
     }
 
     function setPendingLocal(value) {
       pendingSync = !!value;
       try {
-        if (pendingSync) localStorage.setItem("myplanner_pending", "1");
-        else localStorage.removeItem("myplanner_pending");
+        if (pendingSync) accountSet("pending", "1");
+        else accountRemove("pending");
         return true;
       } catch (e) {
         status("Local storage unavailable · sync state kept for this session");
@@ -1153,27 +1163,27 @@
     }
 
     function cloudVersion() {
-      try { return localStorage.getItem("myplanner_cloud_updated_at") || ""; }
+      try { return accountGet("cloud_updated_at") || ""; }
       catch (e) { return ""; }
     }
 
     function setCloudVersion(value) {
       try {
-        if (value) localStorage.setItem("myplanner_cloud_updated_at", value);
-        else localStorage.removeItem("myplanner_cloud_updated_at");
+        if (value) accountSet("cloud_updated_at", value);
+        else accountRemove("cloud_updated_at");
       } catch (e) {
         status("Cloud synced · local sync marker could not be saved");
       }
     }
 
     function readCloudBase() {
-      try { return JSON.parse(localStorage.getItem("myplanner_cloud_base") || "null"); }
+      try { return JSON.parse(accountGet("cloud_base") || "null"); }
       catch (e) { return null; }
     }
 
     function setCloudBase(value) {
       try {
-        localStorage.setItem("myplanner_cloud_base", JSON.stringify(value));
+        accountSet("cloud_base", JSON.stringify(value));
         return true;
       } catch (e) {
         status("Synced · local merge history could not be saved");
