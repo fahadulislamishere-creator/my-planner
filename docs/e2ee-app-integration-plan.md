@@ -109,3 +109,8 @@ No application code, database schema, live data, or deployment was changed by th
 - The gate does not retain the password, write planner data, or change Supabase. It invokes an injected `onUnlocked` callback only after session restore/unlock succeeds and, for new accounts, after envelope persistence succeeds.
 - Existing accounts with no envelope fail closed. Account initialization is a separate explicit method and cannot replace an existing envelope.
 - Application code, database schema/data, `main`, and deployment remain unchanged. E2EE remains disabled.
+
+
+## Auth-gate failure cleanup
+
+If device-key restore or password unlock succeeds but the planner-load callback fails, the auth gate now locks the session and revokes the in-memory DEK. Separate regression tests cover both paths. The application callback must still clear any partially hydrated plaintext planner state when a load fails; the prototype does not yet own application state.
