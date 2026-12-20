@@ -146,6 +146,25 @@ test("rejects unsafe Argon2id work factors before invoking the provider", async 
   assert.equal(invoked, false);
 });
 
+test("rejects malformed base64, invalid GCM nonce lengths, and malformed key salts", async () => {
+  const key = await e2ee.importDataKey(e2ee.createDataKeyMaterial());
+  const valid = await e2ee.encryptPlannerState(key, "user-a", sampleState());
+  await assert.rejects(() => e2ee.decryptPlannerState(key, "user-a", {
+    ...valid, iv: "not-base64!"
+  }), /base64/i);
+  await assert.rejects(() => e2ee.decryptPlannerState(key, "user-a", {
+    ...valid, iv: "AQIDBA=="
+  }), /nonce or ciphertext length/i);
+  const malformedSalt = {
+    format: "my-planner-key-envelope", version: 1,
+    iv: valid.iv, ciphertext: valid.ciphertext,
+    kdf: { ...testKdfParams, salt: "AQIDBA==" }
+  };
+  await assert.rejects(() => e2ee.openPasswordKeyEnvelope(
+    "password", "user-a", malformedSalt, testArgon2id
+  ), /salt length/i);
+});
+
 test("rejects malformed planner states and unsupported envelope versions", async () => {
   const key = await e2ee.importDataKey(e2ee.createDataKeyMaterial());
   await assert.rejects(() => e2ee.encryptPlannerState(key, "user-a", { tasks: "not-an-array" }));
