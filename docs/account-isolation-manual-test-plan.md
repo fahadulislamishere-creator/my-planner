@@ -119,3 +119,22 @@ For each test record:
 - These manual tests do not prove Supabase Row Level Security, database grants, PostgREST JSONB filtering, or atomic concurrency behavior.
 - E2EE remains a prototype and is not wired into the app's local/cloud/realtime data paths.
 - Do not enable E2EE, migrate legacy data, or deploy based only on passing this checklist.
+
+
+## User-reported result log (2026-12-21)
+
+These results were reported by the app owner after testing with existing accounts; they were not independently reproduced by CI.
+
+| Test | Result | Observation |
+|---|---|---|
+| Account A → B → A | PASS | Account data remained separated after switching. |
+| Offline edit/reload/reconnect | PASS | Offline task persisted and synced after reconnect. |
+| Realtime update | PASS | Same-account update appeared in the second browser session in about one second. |
+| Backup export | PASS | Version-1 JSON export was readable and contained planner data. |
+| Backup restore | BLOCKED | No validated import/restore path is available in the app. |
+| Legacy unscoped data non-import | NOT TESTED | Still requires a disposable browser profile. |
+| Delayed response during account switch | NOT TESTED | Still requires controlled network throttling. |
+| Local storage write failure | NOT TESTED | Still requires a safe disposable profile/storage-failure simulation. |
+| Cloud merge regression | NOT TESTED | Concurrent edit/conflict behavior still needs a dedicated test. |
+
+Do not include actual personal backup contents, task names, diary text, prayer details, credentials, or account IDs in test reports. Keep the plaintext backup private.
