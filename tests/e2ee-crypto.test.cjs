@@ -75,8 +75,8 @@ test("rejects a wrapped key opened for another account", async () => {
 });
 
 const testKdfParams = {
-  name: "argon2id", version: 19, memorySize: 8192,
-  iterations: 1, parallelism: 1, hashLength: 32
+  name: "argon2id", version: 19, memorySize: 19456,
+  iterations: 2, parallelism: 1, hashLength: 32
 };
 const testArgon2id = async (password, salt, params) => {
   assert.equal(params.hashLength, 32);
@@ -126,6 +126,13 @@ test("rejects unsafe Argon2id work factors before invoking the provider", async 
     () => e2ee.createPasswordKeyEnvelope(
       "password", "user-a", e2ee.createDataKeyMaterial(), provider,
       { ...testKdfParams, memorySize: 1024 * 1024 }
+    ),
+    /Invalid or unsupported Argon2id parameters/
+  );
+  await assert.rejects(
+    () => e2ee.createPasswordKeyEnvelope(
+      "password", "user-a", e2ee.createDataKeyMaterial(), provider,
+      { ...testKdfParams, memorySize: 8192 }
     ),
     /Invalid or unsupported Argon2id parameters/
   );
