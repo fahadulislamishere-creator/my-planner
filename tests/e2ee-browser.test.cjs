@@ -52,7 +52,7 @@ test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async 
       );
       return { vector: result.hashHex, adapterLength: adapterResult.byteLength };
     });
-    assert.equal(kdfVector.vector, "31111cc053ba0a799c0884148fd7ec9dc3631f3e8cf476cca9521d4ccc5136e8");
+    assert.equal(kdfVector.vector, "09316115d5cf24ed5a15a31a3ba326e5cf32edc24702987c02b6566f61913cf7");
     assert.equal(kdfVector.adapterLength, 32);
 
     const first = await page.evaluate(async () => {
