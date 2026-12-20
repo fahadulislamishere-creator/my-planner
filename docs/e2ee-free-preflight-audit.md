@@ -87,7 +87,9 @@ Continue with free repository-side tests and a user-facing legacy-data recovery 
 
 ## User-reported live-app manual checks (2026-12-21)
 
-The user manually tested the existing GitHub Pages app with two existing accounts. Results below are recorded as user-reported observations, not independently reproduced by CI:
+The user manually tested the existing GitHub Pages app with two existing accounts. Results below are recorded as user-reported observations, not independently reproduced by CI.
+
+**Scope qualification:** These manual checks were performed by the owner on the published GitHub Pages app (`main`), not on the unpublished `security/e2ee-phase2` branch. They validate the observed live-app behavior only; they do not validate the branch's account-scoped storage changes or its E2EE prototypes.
 
 - **Account A/B isolation — PASS (user-reported):** Account A used a normal Chrome profile; Account B was tested in a separate Brave/Incognito browser context. The user reported that each account saw only its own planner data.
 - **Offline persistence and reconnect sync — PASS (user-reported):** An offline task survived reload while offline and synchronized after connectivity returned.
