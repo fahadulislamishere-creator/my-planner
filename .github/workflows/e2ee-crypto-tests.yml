@@ -11,6 +11,9 @@ on:
     branches:
       - main
       - security/e2ee-phase2
+      - security/e2ee-app-integration
+      - security/e2ee-sync-safety-batch-1
+      - security/e2ee-sync-safety-batch-2
   workflow_dispatch:
 
 jobs:
