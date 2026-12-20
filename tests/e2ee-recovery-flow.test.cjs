@@ -168,7 +168,7 @@ test("late setup creation for a signed-out account cannot erase the next account
     recoverWithCode: async () => { throw new Error("not used"); }
   });
   const oldAttempt = flow.startSetup("old", "pw");
-  await Promise.resolve();
+  await new Promise(resolve => setImmediate(resolve));
   const current = await flow.startSetup("current", "pw");
   assert.equal(current.status, "awaiting-recovery-confirmation");
   resolveOld({
