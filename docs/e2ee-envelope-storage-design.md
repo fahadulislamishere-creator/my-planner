@@ -1,0 +1,60 @@
+# E2EE envelope storage design (proposal only)
+
+Status: design document. No database schema, policies, rows, or live application code have been changed.
+
+## Correct Supabase project mapping
+
+The branch's `index.html` sets `SUPABASE_URL` to `https://qapcnluskmyfewssbsfi.supabase.co`. This maps to the Supabase project **My planner Project** (`qapcnluskmyfewssbsfi`), not the separately connected project named **My Planner**.
+
+Read-only inspection of the mapped project found:
+- `public.planner_data`: `user_id uuid` primary key/FK to `auth.users(id)`, `data jsonb`, `updated_at timestamptz`.
+- RLS is enabled.
+- SELECT, INSERT, UPDATE and DELETE policies are scoped to `auth.uid() = user_id`; UPDATE has both USING and WITH CHECK.
+- Existing planner records are present. They must be treated as legacy plaintext until a separately approved, verified migration.
+
+## Proposed separate table
+
+Prefer a dedicated `public.planner_e2ee_keys` table rather than mixing key metadata with planner payload rows:
+
+| Column | Type | Purpose |
+| --- | --- | --- |
+| `user_id` | `uuid primary key references auth.users(id) on delete cascade` | One envelope record per account |
+| `password_envelope` | `jsonb not null` | DEK wrapped by password-derived key |
+| `recovery_envelope` | `jsonb not null` | DEK wrapped by recovery key |
+| `pending_recovery_key_envelope` | `jsonb null` | Temporary encrypted recovery-code reconstruction material during setup |
+| `setup_status` | `text not null check in ('pending','confirmed')` | Prevents sync until recovery confirmation |
+| `envelope_version` | `integer not null` | Envelope format version |
+| `updated_at` | `timestamptz not null default now()` | Audit/concurrency metadata |
+
+No plaintext password, raw DEK, recovery code, or planner content belongs in this table.
+
+## Access model
+
+- Enable RLS.
+- Grant only the minimum Data API privileges needed by the browser client.
+- SELECT, INSERT and UPDATE policies must target `authenticated` and enforce `(select auth.uid()) = user_id`.
+- UPDATE must include both USING and WITH CHECK. No cross-account access.
+- Do not add a DELETE policy for ordinary client access; account deletion can cascade from `auth.users`.
+- Inspect actual grants/default privileges before creating the table. RLS does not replace grants.
+- Avoid SECURITY DEFINER functions for this workflow.
+
+## Atomic setup confirmation
+
+Use one conditional UPDATE statement through the authenticated Supabase client:
+- Filter by the current `user_id`, `setup_status = 'pending'`, and exact `pending_recovery_key_envelope` value observed by the client.
+- Update only `setup_status = 'confirmed'`, clear `pending_recovery_key_envelope`, and set `updated_at`.
+- Request the updated row and treat zero returned rows as a failed/stale compare-and-set.
+- Read back and verify the confirmed state before enabling planner sync.
+- Retry safely by reading first: if the exact envelopes are already confirmed and the pending field is null, finish without attempting another update.
+
+This is an atomic compare-and-set because the predicate and update execute as one SQL statement. It is not a privileged RPC.
+
+## Rollout safeguards
+
+1. Confirm this is the correct Supabase project and review its current grants/default privileges.
+2. Prepare a reviewed migration in the repository only after the user separately approves a schema draft.
+3. Test RLS with two authenticated test users: each may read/write only their own row; anonymous and cross-user access must fail.
+4. Test concurrent setup attempts: only one INSERT may win; a second must fail without replacing envelopes.
+5. Test confirmation races and retry-after-response-loss.
+6. Do not enable E2EE for existing accounts until plaintext backup, recovery, encryption, read-back verification, and old-client write prevention are proven.
+7. No live DDL, data migration, or production write is authorized by this proposal.
