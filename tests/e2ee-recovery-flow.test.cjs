@@ -184,5 +184,8 @@ test("late setup creation for a signed-out account cannot erase the next account
   await oldAttempt;
   assert.equal(flow.snapshot().accountId, "current");
   assert.equal(flow.snapshot().recoveryCodeVisible, true);
-  assert.equal(flow.confirmRecoverySaved("2" + "9").canSync, true);
+  const code = "1234567890";
+  const challenge = flow.getConfirmationChallenge();
+  const answer = challenge.map(index => code[index]).join("");
+  assert.equal(flow.confirmRecoverySaved(answer).canSync, true);
 });
