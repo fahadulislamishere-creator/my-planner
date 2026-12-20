@@ -15,7 +15,7 @@ Status: implementation planning on `security/e2ee-phase2`. This document does no
 - Generate a random 256-bit Data Encryption Key (DEK) for each account.
 - Encrypt the serialized planner state with AES-256-GCM using a fresh 96-bit nonce for every encryption.
 - Derive a wrapping key from the login password with Argon2id and a random per-account salt. Parameters must be benchmarked on low-end Android/iOS devices before they are fixed.
-- Wrap the DEK with AES-GCM; store only the KDF parameters, salt, nonce, and wrapped DEK alongside the encrypted payload.
+- Wrap the DEK with AES-GCM; store only the KDF parameters, salt, nonce, and wrapped DEK alongside the encrypted payload. The versioned password-key envelope now records Argon2id v=19, a random 16-byte salt, memory, iteration, parallelism, and 32-byte output settings. The client validates those values before running the KDF.
 - Bind envelope version and account identity as authenticated additional data where supported by the chosen format.
 - Never store the raw login password or an extractable plaintext DEK in localStorage.
 
@@ -42,7 +42,7 @@ Use IndexedDB to persist a non-extractable WebCrypto CryptoKey where browser sup
 ## Implementation stages
 
 1. Vendor and pin an audited Argon2id implementation locally; verify provenance and file integrity. Avoid runtime CDN loading for password/key code.
-2. Implement and test crypto primitives and envelope serialization independently of app state.
+2. Implement and test crypto primitives, bounded Argon2id password-key envelope metadata, and serialization independently of app state.
 3. Add password capture to sign-in/sign-up and unlock or initialize the account DEK.
 4. Add IndexedDB key persistence with safe fallback behavior.
 5. Encrypt/decrypt cloud load, save, and realtime paths, then local cache and merge baseline.
