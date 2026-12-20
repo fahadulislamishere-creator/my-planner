@@ -14,14 +14,12 @@ const createRecoveryFlow = sandbox.MyPlannerE2EERecoveryFlow.createRecoveryFlow;
 function fixture() {
   const server = new Map();
   const devices = new Map();
-  let createCount = 0;
-  let failSave = false;
-  let failReadBack = false;
-  let failStore = false;
+  let createCount = 0, failSave = false, failReadBack = false, failStore = false, failConfirm = false;
   const setup = id => ({
     deviceKey: { account: id, secret: "non-extractable-test-key" },
     passwordEnvelope: { account: id, type: "password", nonce: "p1" },
     recoveryEnvelope: { account: id, type: "recovery", nonce: "r1" },
+    pendingRecoveryKeyEnvelope: { account: id, type: "pending-recovery", nonce: "pr1" },
     recoveryCode: "ABCDEFGH12345678"
   });
   const flow = createRecoveryFlow({
@@ -44,13 +42,29 @@ function fixture() {
       if (!key || key.account !== id) throw new Error("Planner verification failed");
       return true;
     },
-    loadDeviceKey: async id => devices.get(id) || null,\n    openPendingRecoveryCode: async (id, password, envelope) => {\n      if (password !== "password" || !envelope || envelope.account !== id) throw new Error("Wrong password or pending envelope");\n      return "ABCDEFGH12345678";\n    },\n    confirmSetup: async (id, expectedEnvelope) => {\n      if (failConfirm) { failConfirm = false; throw new Error("confirmation write failed"); }\n      const row = server.get(id);\n      if (!row || JSON.stringify(row.pendingRecoveryKeyEnvelope) !== JSON.stringify(expectedEnvelope) || row.setupStatus !== "pending") throw new Error("stale pending setup");\n      server.set(id, { ...row, setupStatus: "confirmed", pendingRecoveryKeyEnvelope: null });\n    },\n    recoverWithCode: async (id, code, envelope) => {
+    loadDeviceKey: async id => devices.get(id) || null,
+    openPendingRecoveryCode: async (id, password, envelope) => {
+      if (password !== "password" || !envelope || envelope.account !== id) throw new Error("Wrong password or pending envelope");
+      return "ABCDEFGH12345678";
+    },
+    confirmSetup: async (id, expectedEnvelope) => {
+      if (failConfirm) { failConfirm = false; throw new Error("confirmation write failed"); }
+      const row = server.get(id);
+      if (!row || JSON.stringify(row.pendingRecoveryKeyEnvelope) !== JSON.stringify(expectedEnvelope) || row.setupStatus !== "pending") {
+        throw new Error("stale pending setup");
+      }
+      server.set(id, { ...row, setupStatus: "confirmed", pendingRecoveryKeyEnvelope: null });
+    },
+    recoverWithCode: async (id, code, envelope) => {
       if (code !== "VALID-RECOVERY-CODE" || envelope.account !== id) throw new Error("Wrong code");
       return { account: id, secret: "recovered-key" };
     }
   });
-  return { flow, server, devices, failConfirm() { failConfirm = true; }, get createCount() { return createCount; },
-    failSave() { failSave = true; }, failReadBack() { failReadBack = true; }, failStore() { failStore = true; } };
+  return {
+    flow, server, devices, failConfirm() { failConfirm = true; },
+    get createCount() { return createCount; },
+    failSave() { failSave = true; }, failReadBack() { failReadBack = true; }, failStore() { failStore = true; }
+  };
 }
 
 test("new setup cannot sync before envelope read-back and recovery confirmation", async () => {
