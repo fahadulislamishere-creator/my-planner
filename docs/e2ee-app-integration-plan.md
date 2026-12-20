@@ -1,6 +1,6 @@
 # E2EE App Integration Plan
 
-Status: isolated session-lifecycle and encrypted-storage-boundary prototypes added on the security/e2ee-phase2 branch. Neither is wired into application authentication, planner persistence, database access, or live deployment.
+Status: isolated session-lifecycle, encrypted-storage-boundary, and non-destructive migration-preparation prototypes added on the security/e2ee-phase2 branch. None is wired into application authentication, planner persistence, database access, or live deployment.
 
 ## Existing integration points (security/e2ee-phase2)
 
@@ -10,6 +10,7 @@ Status: isolated session-lifecycle and encrypted-storage-boundary prototypes add
 - Cloud reads and writes are centralized in `cloudLoad()` and `cloudSave()`, using `planner_data.data`.
 - Realtime updates are applied in `subscribe()` directly from `p.new.data`.
 - `e2ee-storage-boundary.js` now provides a standalone fail-closed adapter for independently encrypting/decrypting cloud and local-cache planner records. It rejects plaintext, wrong-account, malformed, or locked-state access; it is not yet used by `local()`, `cloudLoad()`, `cloudSave()`, or `subscribe()`.
+- `e2ee-migration.js` prepares a separately verified encrypted candidate from a legacy local/cloud snapshot only after the caller supplies a backup reference. It decrypts the candidate for an in-memory equality check and never writes, overwrites, or deletes the legacy source. It is a migration primitive, not an automatic migration.
 - Manual JSON backup is created in `exportPlannerBackup()` and currently contains plaintext planner state.
 - The app currently uses the Supabase session restore path in `start()`; a restored session does not provide the user's password.
 
@@ -42,6 +43,7 @@ Status: isolated session-lifecycle and encrypted-storage-boundary prototypes add
 
 5. **Migration and rollout**
    - Create a verified backup before converting any legacy local/cloud data.
+- Use `e2ee-migration.js` to prepare and verify a candidate in isolation; the real backup creation, durable candidate storage, controlled account rollout, and operator confirmation still need app/backend integration.
    - Migrate one account in a controlled test environment, read back, decrypt, and compare before considering broader rollout.
    - Use an explicit schema/envelope compatibility gate and prevent old clients from writing plaintext.
    - Production migration and deployment require separate explicit approval.
