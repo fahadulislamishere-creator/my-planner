@@ -43,7 +43,7 @@ test("recovery controller exposes only the recovery state-machine operations", (
   });
   for (const method of [
     "snapshot", "inspect", "startSetup", "resumeSetup", "resumeAfterReload",
-    "getConfirmationChallenge", "confirmRecoverySaved", "recover", "lock", "signOut"
+    "getRecoveryCode", "getConfirmationChallenge", "confirmRecoverySaved", "recover", "lock", "signOut"
   ]) assert.equal(typeof controller[method], "function", method);
   assert.equal(Object.isFrozen(controller), true);
 });
@@ -138,7 +138,7 @@ test("recovery setup requires the recovery-code challenge before enabling readin
   assert.equal(confirmCalls, 1);
   assert.equal(row.setupStatus, "confirmed");
   assert.equal(row.pendingRecoveryKeyEnvelope, null);
-  assert.equal(controller.snapshot().recoveryCodeVisible, false);
+  assert.equal(controller.snapshot().recoveryCodeVisible, false);\n  assert.throws(() => controller.getRecoveryCode(), /not available/);
   assert.equal(rawData.every(value => value === 0), true);
   assert.equal(rawRecovery.every(value => value === 0), true);
 });
