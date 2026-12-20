@@ -1,6 +1,6 @@
 # E2EE App Integration Plan
 
-Status: investigation only. No application runtime, database, production row, or live deployment has been modified.
+Status: isolated session-lifecycle prototype added on the security/e2ee-phase2 branch. It is not wired into application authentication, planner persistence, database access, or live deployment.
 
 ## Existing integration points (security/e2ee-phase2)
 
@@ -12,7 +12,7 @@ Status: investigation only. No application runtime, database, production row, or
 - Manual JSON backup is created in `exportPlannerBackup()` and currently contains plaintext planner state.
 - The app currently uses the Supabase session restore path in `start()`; a restored session does not provide the user's password.
 
-## Required integration sequence
+## Isolated session-lifecycle prototype\n\n`e2ee-session.js` provides a standalone state controller with `locked`, `restoring`, `unlocking`, `unlocked`, and `error` states. It supports same-device key restore, password-envelope unlock, first-device initialization, explicit lock/sign-out, and stale-operation protection during account switches or sign-out. Passwords are passed through call scope only; raw DEK bytes are zeroized after import. The module is not loaded by `index.html` and does not call Supabase or touch planner data. `tests/e2ee-session.test.cjs` covers initialization, restore, account binding, sign-out, invalid identities, and asynchronous race cases.\n\nThis prototype is a lifecycle foundation, not an application integration or a security audit.\n\n## Required integration sequence
 
 1. **Unlock lifecycle before data-path changes**
    - Add an explicit locked/unlocked account state.
