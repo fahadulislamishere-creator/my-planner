@@ -53,13 +53,25 @@ test("real Chromium recovery flow verifies planner data before enabling sync", a
             const deviceKey = await C.importDataKey(rawDataKey);
             const passwordEnvelope = await C.createPasswordKeyEnvelope(password, id, rawDataKey, MyPlannerArgon2id.derive, params);
             const recoveryEnvelope = await C.createRecoveryKeyEnvelope(id, rawDataKey, rawRecoveryKey);
+            const pendingRecoveryKeyEnvelope = await C.createPendingRecoveryKeyEnvelope(password, id, rawRecoveryKey, MyPlannerArgon2id.derive, params);
             const recoveryCode = C.exportRecoveryKeyCode(rawRecoveryKey);
             testOnlyRecoveryCode = recoveryCode;
             plannerEnvelope = await C.encryptPlannerState(deviceKey, id, { tasks: [{ id: "private-task", title: "recovery verified" }] });
-            return { deviceKey, passwordEnvelope, recoveryEnvelope, recoveryCode };
+            return { deviceKey, passwordEnvelope, recoveryEnvelope, pendingRecoveryKeyEnvelope, recoveryCode };
           } finally { rawDataKey.fill(0); rawRecoveryKey.fill(0); }
         },
         storeDeviceKey: C.storeDeviceKey,
+        loadDeviceKey: C.loadDeviceKey,
+        openPendingRecoveryCode: async (id, password, envelope) => {
+          const raw = await C.openPendingRecoveryKeyEnvelope(password, id, envelope, MyPlannerArgon2id.derive);
+          try { return C.exportRecoveryKeyCode(raw); }
+          finally { raw.fill(0); }
+        },
+        confirmSetup: async (id, expectedEnvelope) => {
+          const row = serverEnvelopes.get(id);
+          if (!row || JSON.stringify(row.pendingRecoveryKeyEnvelope) !== JSON.stringify(expectedEnvelope) || row.setupStatus !== "pending") throw new Error("stale setup");
+          serverEnvelopes.set(id, { ...row, setupStatus: "confirmed", pendingRecoveryKeyEnvelope: null });
+        },
         saveEnvelopes: async (id, row) => serverEnvelopes.set(id, row),
         verifyPlannerData: async (id, key) => {
           const state = await C.decryptPlannerState(key, id, plannerEnvelope);
@@ -76,7 +88,7 @@ test("real Chromium recovery flow verifies planner data before enabling sync", a
       const challenge = flow.getConfirmationChallenge();
       // Test-only adapter capture; production UI must show the code only through explicit reveal.
       const answer = challenge.map(index => testOnlyRecoveryCode[index]).join("");
-      const confirmed = flow.confirmRecoverySaved(answer);
+      const confirmed = await flow.confirmRecoverySaved(answer);
       return { status: first.status, canSyncBeforeConfirmation: first.canSync, challenge,
         confirmedStatus: confirmed.status, canSyncAfterConfirmation: confirmed.canSync,
         codeCleared: !confirmed.recoveryCodeVisible };
