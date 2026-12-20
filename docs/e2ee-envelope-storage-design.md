@@ -80,3 +80,17 @@ The prototype now validates the expected versioned ciphertext envelope formats (
 The repository adapter treats the values returned from Supabase as untrusted input: it validates the versioned format of all three envelopes on every read, not only on initial creation. The adapter's equality checks canonicalize JSON object keys before comparison. This matters because PostgreSQL jsonb does not preserve object-key order; a read-back can be semantically identical while serializing keys in a different order. Arrays retain their order.
 
 The confirmPending repository method receives the account ID and the exact pending envelope observed by the adapter. Its implementation must pass both as predicates to one database UPDATE, not perform a read followed by an unconditional write. Unit tests verify that the adapter passes the expected arguments and rejects stale state, but they do not prove PostgreSQL atomicity or RLS. A disposable Supabase integration test remains mandatory.
+
+
+## Supabase JS repository implementation (branch prototype)
+
+`e2ee-supabase-repository.js` now implements the injected repository contract using the authenticated browser Supabase client:
+- reads only the current account row;
+- inserts a single setup row and treats PostgreSQL unique violation `23505` as "already exists";
+- confirms setup with one UPDATE filtered by `user_id`, `setup_status = pending`, and the exact serialized JSONB pending envelope;
+- returns null when the conditional update matched no row, allowing the envelope-store layer to fail closed;
+- maps database snake_case columns to the adapter's camelCase record shape.
+
+The JSONB predicate is serialized explicitly for PostgREST filter syntax; passing a JavaScript object directly to `.eq()` risks coercion to `[object Object]`. Unit tests assert that the update is one statement and that all compare-and-set predicates are included.
+
+This is still a branch-only client adapter. It has not been run against a real disposable Supabase table, so it does not establish actual RLS, grants, PostgREST JSONB filter behavior, uniqueness under concurrency, or database atomicity. Do not wire it into planner login/sync or enable it for accounts until the proposed table exists in a disposable project and those integration tests pass.
