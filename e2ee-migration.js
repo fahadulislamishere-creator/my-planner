@@ -32,8 +32,11 @@
         throw new Error("Legacy planner snapshot must be an object.");
       }
       if (!source || !["local", "cloud"].includes(source.kind) ||
-          typeof source.backupId !== "string" || !source.backupId.trim()) {
-        throw new Error("A verified backup reference and source kind are required.");
+          typeof source.backupId !== "string" || !source.backupId.trim() ||
+          !source.backupPayload || source.backupPayload.format !== "my-planner-backup" ||
+          source.backupPayload.version !== 1 || !source.backupPayload.data ||
+          canonical(source.backupPayload.data) !== canonical(legacySnapshot)) {
+        throw new Error("A matching, validated My Planner backup is required.");
       }
       const key = await deps.getKey(accountId);
       if (!key) throw new Error("Account is locked; migration candidate was not created.");
