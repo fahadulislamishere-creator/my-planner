@@ -1198,6 +1198,9 @@
     }
 
     function exportPlannerBackup() {
+      // Backup JSON is intentionally portable, but it contains readable planner data.
+      // Warn before creating the file so users can protect it like a private document.
+      if (!confirm("This backup will contain readable (unencrypted) planner data. Save it only to a trusted device or secure location. Continue?")) return;
       try {
         const payload = {
           format: "my-planner-backup",
