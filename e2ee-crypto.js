@@ -56,8 +56,12 @@
   async function encryptPlannerState(dataKey, userId, state) {
     if (!userId || !state || !Array.isArray(state.tasks)) throw new Error("Invalid planner state or account.");
     const payload = encoder.encode(JSON.stringify(state));
-    const sealed = await encryptBytes(dataKey, payload, aad("planner", userId));
-    return { format: "my-planner-e2ee", version: VERSION, ...sealed };
+    try {
+      const sealed = await encryptBytes(dataKey, payload, aad("planner", userId));
+      return { format: "my-planner-e2ee", version: VERSION, ...sealed };
+    } finally {
+      payload.fill(0);
+    }
   }
 
   async function decryptPlannerState(dataKey, userId, envelope) {
@@ -65,9 +69,13 @@
       throw new Error("Unsupported encrypted planner format.");
     }
     const plain = await decryptBytes(dataKey, envelope, aad("planner", userId));
-    const state = JSON.parse(decoder.decode(plain));
-    if (!state || !Array.isArray(state.tasks)) throw new Error("Decrypted planner data is invalid.");
-    return state;
+    try {
+      const state = JSON.parse(decoder.decode(plain));
+      if (!state || !Array.isArray(state.tasks)) throw new Error("Decrypted planner data is invalid.");
+      return state;
+    } finally {
+      plain.fill(0);
+    }
   }
 
   async function wrapDataKey(wrappingKey, userId, rawDataKey) {
@@ -177,8 +185,14 @@
     });
   }
 
+  function isValidDeviceKey(key) {
+    return !!key && key.type === "secret" && !key.extractable &&
+      key.algorithm && key.algorithm.name === "AES-GCM" && key.algorithm.length === 256 &&
+      Array.isArray(key.usages) && key.usages.includes("encrypt") && key.usages.includes("decrypt");
+  }
+
   async function storeDeviceKey(userId, key) {
-    if (!userId || !key || key.extractable) throw new Error("Only a non-extractable account key can be stored.");
+    if (!userId || !isValidDeviceKey(key)) throw new Error("Only a valid non-extractable AES-256-GCM account key can be stored.");
     const db = await openKeyStore();
     try {
       await new Promise((resolve, reject) => {
@@ -199,13 +213,7 @@
         const request = tx.objectStore("keys").get(userId);
         request.onsuccess = () => {
           const key = request.result || null;
-          if (key && (
-            key.extractable ||
-            key.algorithm.name !== "AES-GCM" ||
-            key.algorithm.length !== 256 ||
-            !key.usages.includes("encrypt") ||
-            !key.usages.includes("decrypt")
-          )) {
+          if (key && !isValidDeviceKey(key)) {
             reject(new Error("Stored device key failed validation."));
           } else resolve(key);
         };
