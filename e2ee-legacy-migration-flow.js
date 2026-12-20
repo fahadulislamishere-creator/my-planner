@@ -20,6 +20,7 @@
 
     const planner = migration.createMigrationPlanner({ crypto: deps.crypto, getKey: deps.getKey });
     let pending = null;
+    let committing = false;
 
     function assertAccount(id) {
       if (typeof id !== "string" || !id.trim() || id.length > 256) {
@@ -27,9 +28,28 @@
       }
     }
 
+    function preview(accountId, backupText, source) {
+      assertAccount(accountId);
+      const parsed = backup.parseBackupText(backupText);
+      if (!source || !["local", "cloud"].includes(source.kind) ||
+          typeof source.backupId !== "string" || !source.backupId.trim()) {
+        throw new Error("A valid source and unique backup reference are required.");
+      }
+      return Object.freeze({
+        valid: true,
+        accountId,
+        source: source.kind,
+        backupId: source.backupId,
+        exportedAt: parsed.exportedAt,
+        taskCount: parsed.data.tasks.length,
+        encrypted: false,
+        writesPerformed: false
+      });
+    }
+
     async function prepare(accountId, backupText, legacySnapshot, source) {
       assertAccount(accountId);
-      if (pending) throw new Error("A migration is already awaiting confirmation.");
+      if (pending || committing) throw new Error("A migration is already awaiting confirmation.");
       const parsed = backup.parseBackupText(backupText);
       if (!source || typeof source.backupId !== "string" || !source.backupId.trim()) {
         throw new Error("A unique backup reference is required.");
@@ -58,17 +78,23 @@
       if (!pending || pending.accountId !== accountId) {
         throw new Error("No verified migration is awaiting confirmation for this account.");
       }
-      const verified = await planner.verifyCandidate(accountId, pending.candidate, pending.backupId);
-      if (!verified.verified) throw new Error("Migration candidate verification failed.");
-      const result = await deps.writeEncrypted(accountId, pending.candidate.envelope, {
-        source: pending.candidate.source.kind,
-        backupId: pending.backupId
-      });
-      if (!result || result.saved !== true) {
-        throw new Error("Encrypted migration destination did not confirm the save; legacy data was left untouched.");
+      if (committing) throw new Error("Migration commit is already in progress.");
+      committing = true;
+      try {
+        const verified = await planner.verifyCandidate(accountId, pending.candidate, pending.backupId);
+        if (!verified.verified) throw new Error("Migration candidate verification failed.");
+        const result = await deps.writeEncrypted(accountId, pending.candidate.envelope, {
+          source: pending.candidate.source.kind,
+          backupId: pending.backupId
+        });
+        if (!result || result.saved !== true) {
+          throw new Error("Encrypted migration destination did not confirm the save; legacy data was left untouched.");
+        }
+        pending = null;
+        return Object.freeze({ saved: true, encrypted: true, legacyDataPreserved: true });
+      } finally {
+        committing = false;
       }
-      pending = null;
-      return Object.freeze({ saved: true, encrypted: true, legacyDataPreserved: true });
     }
 
     function cancel(accountId) {
@@ -76,6 +102,7 @@
       if (pending && pending.accountId !== accountId) {
         throw new Error("Cannot cancel another account's pending migration.");
       }
+      if (committing) throw new Error("Cannot cancel while encrypted migration is being committed.");
       pending = null;
       return Object.freeze({ cancelled: true, legacyDataPreserved: true });
     }
@@ -84,11 +111,12 @@
       return Object.freeze({
         awaitingConfirmation: !!pending,
         accountId: pending ? pending.accountId : null,
-        backupId: pending ? pending.backupId : null
+        backupId: pending ? pending.backupId : null,
+        committing
       });
     }
 
-    return Object.freeze({ prepare, commit, cancel, snapshot });
+    return Object.freeze({ preview, prepare, commit, cancel, snapshot });
   }
 
   root.MyPlannerE2EELegacyMigration = Object.freeze({ createLegacyMigrationFlow });
