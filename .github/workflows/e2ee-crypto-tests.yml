@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
       - name: Run crypto, session, storage, migration and SQL-policy tests
-        run: node --test tests/e2ee-crypto.test.cjs tests/e2ee-session.test.cjs tests/e2ee-auth-gate.test.cjs tests/e2ee-auth-gate-failure.test.cjs tests/e2ee-envelope-store.test.cjs tests/e2ee-supabase-repository.test.cjs tests/e2ee-recovery-flow.test.cjs tests/e2ee-storage-boundary.test.cjs tests/e2ee-migration.test.cjs tests/e2ee-planner-adapter.test.cjs tests/e2ee-app-controller.test.cjs tests/e2ee-recovery-controller.test.cjs tests/e2ee-supabase-migration.test.cjs tests/backup-export-warning.test.cjs
+        run: node --test tests/e2ee-crypto.test.cjs tests/e2ee-session.test.cjs tests/e2ee-auth-gate.test.cjs tests/e2ee-auth-gate-failure.test.cjs tests/e2ee-envelope-store.test.cjs tests/e2ee-supabase-repository.test.cjs tests/e2ee-recovery-flow.test.cjs tests/e2ee-storage-boundary.test.cjs tests/e2ee-migration.test.cjs tests/e2ee-planner-adapter.test.cjs tests/e2ee-app-controller.test.cjs tests/e2ee-recovery-controller.test.cjs tests/e2ee-merge-compat.test.cjs tests/e2ee-supabase-migration.test.cjs tests/backup-export-warning.test.cjs
       - name: Install pinned Chromium test runner
         run: |
           npm install --no-save --package-lock=false playwright@1.56.1
