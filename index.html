@@ -729,15 +729,17 @@
 
     .diary-module-title{text-align:center;margin:2px 0 14px}
     .diary-page{--paper-ink:#49331d;position:relative;overflow:hidden;padding:20px 16px 16px;border:1px solid #c69b60;border-radius:14px;background-color:#e8c58e;background-image:radial-gradient(ellipse at 15% 12%,rgba(255,245,211,.42),transparent 42%),radial-gradient(ellipse at 85% 80%,rgba(151,94,42,.13),transparent 48%),radial-gradient(rgba(115,75,35,.08) .7px,transparent .9px),linear-gradient(115deg,#f0d4a4,#e5bd80 52%,#edcf9c);background-size:auto,auto,5px 5px,auto;box-shadow:inset 0 0 28px rgba(117,73,30,.14),0 2px 8px rgba(0,0,0,.08);color:var(--paper-ink)}
-    .diary-date-label{text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:17px;font-weight:600;color:#49331d;margin:0 0 16px;padding:0 0 12px;border-bottom:1px solid rgba(94,62,30,.48)}
+    .diary-date-label{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Georgia,"Times New Roman",serif;font-size:clamp(12px,3.8vw,16px);font-weight:600;color:#49331d;margin:0 0 16px;padding:0 0 12px;border-bottom:1px solid rgba(94,62,30,.48)}
     .diary-paper{display:block;width:100%;min-height:420px;resize:vertical;border:0;border-radius:0;padding:4px 2px 8px;background-color:transparent;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,rgba(105,76,43,.34) 30px);background-attachment:local;line-height:30px;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#382817;outline:none;white-space:pre-wrap}
     .diary-paper::placeholder{color:rgba(76,55,33,.62);opacity:1;font-style:italic}
     .diary-paper.font-serif{font-family:Georgia,"Times New Roman",serif}
     .diary-paper.font-handwritten{font-family:"Comic Sans MS","Segoe Print",cursive}
     .diary-controls{display:flex;align-items:center;gap:8px;margin-top:12px}
     .diary-font-label{font-family:Georgia,serif;font-size:18px;color:#49331d}
-    #diaryFont{max-width:160px;padding:7px 9px;border:1px solid rgba(94,62,30,.45);border-radius:9px;background:rgba(255,238,205,.55);color:#49331d}
-    @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}}
+    #diaryFont{width:min(100%,190px);min-height:40px;padding:7px 9px;border:1px solid rgba(94,62,30,.45);border-radius:9px;background:rgba(255,238,205,.55);color:#49331d}
+    .diary-save-row{display:flex;justify-content:flex-end;margin-top:12px}
+    #diarySave{min-width:112px;min-height:44px;padding:10px 22px;font-size:15px;font-weight:600}
+    @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}.diary-save-row{margin-top:14px}#diarySave{width:100%;min-height:48px}}
   </style>
 </head>
 <body>
@@ -880,8 +882,10 @@
                 <option value="handwritten">Handwritten</option>
               </select>
             </div>
+            <div class="diary-save-row">
+              <button type="button" class="primary" id="diarySave">Save</button>
+            </div>
           </div>
-          <p class="muted" style="font-size:11px;margin:8px 0 0">Your writing is saved automatically.</p>
         </div>
 
       </section>
@@ -1749,6 +1753,7 @@
         const merged=mergePlannerData(readCloudBase(),state,data.data,conflicts);
         state=merged;
         local();
+        renderTracking();
         setCloudVersion(data.updated_at);
         saveRevision++;
         await cloudSave();
@@ -1778,6 +1783,7 @@
         setCloudBase(data.data);
         local();
         render();
+        renderTracking();
         status("✓ Synced");
       } else {
         // First cloud save for a genuinely new account.
@@ -1861,6 +1867,7 @@
             ? "✓ Synced · this device's edits kept in "+overlapCount+" overlapping field(s)"
             : "✓ Synced");
           render();
+          renderTracking();
           return;
         }
         if(hasPendingLocal() && attempts>=6) {
@@ -1917,6 +1924,7 @@
           setCloudVersion(p.new.updated_at);
           local();
           render();
+          renderTracking();
           status("✓ Updated");
         })
         .subscribe((subscriptionStatus) => {
@@ -2199,9 +2207,12 @@
       });
 
       let sessions = (state.tracking.reading || []).filter(x => x.date === $("#trackDate").value);
-      $("#readingToday").textContent = sessions.length
-        ? "Today: " + sessions.map(x => `${x.book} (${x.pages}p)`).join(", ")
-        : "No reading sessions recorded for this date yet.";
+      const readingTodayEl = $("#readingToday");
+      if (readingTodayEl) {
+        readingTodayEl.textContent = sessions.length
+          ? "Today: " + sessions.map(x => `${x.book} (${x.pages}p)`).join(", ")
+          : "No reading sessions recorded for this date yet.";
+      }
     }
 
     function durationMinutes(startDate, startTime, endDate, endTime) {
@@ -2374,12 +2385,19 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       function renderDailyQuran(){const qDate=$("#trackDate").value||today();state.tracking.quran=state.tracking.quran||{};state.tracking.quran[qDate]=state.tracking.quran[qDate]||{};const items=[["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];if(new Date(qDate+"T12:00:00").getDay()===5)items.push(["kahf10","Surah Al-Kahf · First 10 verses"]);const box=$("#dailyQuranChecks");if(!box)return;box.innerHTML=items.map(x=>'<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");box.querySelectorAll("[data-daily-quran]").forEach(b=>b.onchange=()=>{state.tracking.quran[qDate][b.dataset.dailyQuran]=b.checked;persist();});}
       const renderTrackBeforeQuran=renderTracking;
       let diaryActiveDate=$("#trackDate").value||today();
+      let diaryDraftDirty=false;
       function renderDiary(){
         const date=$("#trackDate").value||today();
+        const dateChanged=date!==diaryActiveDate;
+        if(dateChanged) diaryDraftDirty=false;
         diaryActiveDate=date;
         state.tracking.diary=state.tracking.diary||{};
         $("#diaryDateLabel").textContent=new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-        $("#diaryEntry").value=state.tracking.diary[date]||"";
+        if(dateChanged||!diaryDraftDirty) $("#diaryEntry").value=state.tracking.diary[date]||"";
+        const editable=date===today();
+        $("#diaryEntry").readOnly=!editable;
+        $("#diaryEntry").placeholder=editable?"What's on your mind today?":"Past entries are read-only";
+        $("#diarySave").classList.toggle("hide",!editable);
         const font=state.tracking.diaryFont||"simple";
         $("#diaryFont").value=font;
         $("#diaryEntry").classList.toggle("font-serif",font==="serif");
@@ -2387,27 +2405,28 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       }
       renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
       $("#diaryEntry").addEventListener("input",()=>{
+        diaryDraftDirty=true;
+      });
+      $("#diarySave").addEventListener("click",()=>{
+        const date=$("#trackDate").value||today();
+        if(date!==today()) return;
         ensure();
-        const date=diaryActiveDate||$("#trackDate").value||today();
         state.tracking.diary=state.tracking.diary||{};
         state.tracking.diary[date]=$("#diaryEntry").value;
+        diaryDraftDirty=false;
         persist();
       });
       $("#diaryFont").addEventListener("change",()=>{
         ensure();
         state.tracking.diaryFont=$("#diaryFont").value;
-        renderDiary();
+        $("#diaryEntry").classList.toggle("font-serif",state.tracking.diaryFont==="serif");
+        $("#diaryEntry").classList.toggle("font-handwritten",state.tracking.diaryFont==="handwritten");
         persist();
       });
       $("#trackDate").onchange=()=>{
-        const previous=diaryActiveDate;
-        if(previous){
-          state.tracking.diary=state.tracking.diary||{};
-          state.tracking.diary[previous]=$("#diaryEntry").value;
-        }
+        diaryDraftDirty=false;
         diaryActiveDate=$("#trackDate").value||today();
         renderTracking();
-        persist();
       };
       const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
       ensure();renderDiary();setInterval(()=>{if(user&&state.v8&&state.v8.routineEnabled){let n=new Date(),t=pad(n.getHours())+":"+pad(n.getMinutes()),c=state.v8.classes.filter(x=>x.day===n.getDay()&&x.start<=t&&x.end>t);let el=$("#v8CurrentClass");if(!c.length&&el)el.remove();else if(c.length&&!el)renderClasses();}},30000);
