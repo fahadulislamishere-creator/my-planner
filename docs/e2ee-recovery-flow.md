@@ -21,4 +21,7 @@ The controller accepts injected adapters for envelope reads/writes, device-key p
 - A setup interrupted after local key storage but before successful server write is intentionally fail-closed after page reload; it needs a separately designed safe resume/recovery mechanism, not automatic key regeneration.
 - The in-memory recovery code is cleared by controller sign-out/account reset, but the host UI must also clear any rendered copy and revoke download object URLs.
 - This controller is not yet integrated with authentication, local cache, merge baseline, cloud sync, realtime, or export.
-- Before application integration: review adapter atomicity and stale async account switching, add real browser flow tests, define interrupted-setup resume across reloads, review accessible recovery confirmation, and test low-end mobile browsers.
+- Recovery now verifies that the recovered key decrypts planner data before storing that key in IndexedDB.
+- Node tests cover failed device-key storage retries, envelope write/read-back failures, confirmation gating, wrong recovery codes, account switching and stale async setup.
+- A Chromium browser test exercises real AES-GCM recovery envelopes and IndexedDB key persistence, including the rule that a wrong recovery code must not persist a key.
+- Before application integration: define interrupted-setup resume across reloads, review accessible recovery confirmation, test low-end mobile browsers, and obtain an independent security review of the Argon2id dependency and overall design.
