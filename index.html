@@ -1974,7 +1974,6 @@
         localDataLoaded = false;
         syncConflict = false;
         state = emptyPlannerState();
-        notifiedKeys = loadNotifiedKeys();
         legacyRecoveryRequired = false;
         legacyBackupDone = false;
         saveRevision = 0;
@@ -1984,6 +1983,7 @@
         clearTimeout(window.syncRetryTimer);
       }
       user = u;
+      notifiedKeys = loadNotifiedKeys();
       $("#auth").classList.add("hide");
       $("#app").classList.remove("hide");
       localLoad();
