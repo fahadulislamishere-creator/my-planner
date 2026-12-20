@@ -42,8 +42,8 @@ Use IndexedDB to persist a non-extractable WebCrypto CryptoKey where browser sup
 ## Implementation stages
 
 1. Vendor and pin an audited Argon2id implementation locally; verify provenance and file integrity. Avoid runtime CDN loading for password/key code.
-2. Implement and test crypto primitives, bounded Argon2id password-key envelope metadata, and serialization independently of app state. Current Node tests use a deterministic test-only KDF stub; they do not validate a real Argon2id implementation.
-3. Vendor a pinned, browser-compatible Argon2id implementation with source/license/provenance checks and known-answer vectors. This is a hard blocker: no real KDF provider is currently bundled, so the password envelope helpers cannot yet be used by the app.
+2. Implement and test crypto primitives, bounded Argon2id password-key envelope metadata, and serialization independently of app state. Current Node tests use a deterministic test-only KDF stub. A separate real-browser test now exercises the vendored Argon2id WASM implementation against a known-answer vector and IndexedDB CryptoKey persistence.
+3. Evaluate the locally vendored `argon2-browser` 1.18.0 candidate (upstream commit `d73916b8efad2ef47140a52acd48b166a4ba97bf`, MIT) with a real Argon2id known-answer vector in Chromium. This candidate is old and has not received an independent security audit; passing a known-answer test proves algorithm wiring, not production security approval. Before enabling it for users, review maintenance/security status and benchmark on low-end devices. Replace it if the review finds a better-maintained audited option.
 4. Add password capture to sign-in/sign-up and unlock or initialize the account DEK.
 5. Add IndexedDB key persistence with safe fallback behavior. A real Chromium persistence test is being added to CI; Safari/iOS and Firefox still require device/browser testing.
 6. Encrypt/decrypt cloud load, save, and realtime paths, then local cache and merge baseline. Do not start this until the real KDF is bundled and unlock flow is tested.
