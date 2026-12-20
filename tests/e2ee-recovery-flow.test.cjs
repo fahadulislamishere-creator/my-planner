@@ -14,6 +14,7 @@ function fixture() {
   let createCount = 0;
   let failSave = false;
   let failReadBack = false;
+  let failStore = false;
   const setup = id => ({
     deviceKey: { account: id, secret: "non-extractable-test-key" },
     passwordEnvelope: { account: id, type: "password", nonce: "p1" },
@@ -28,7 +29,10 @@ function fixture() {
     },
     hasDeviceKey: async id => devices.has(id),
     createSetup: async id => { createCount++; return setup(id); },
-    storeDeviceKey: async (id, key) => devices.set(id, key),
+    storeDeviceKey: async (id, key) => {
+      if (failStore) { failStore = false; throw new Error("device storage unavailable"); }
+      devices.set(id, key);
+    },
     saveEnvelopes: async (id, row) => {
       if (failSave) { failSave = false; throw new Error("offline"); }
       server.set(id, row);
@@ -43,7 +47,7 @@ function fixture() {
     }
   });
   return { flow, server, devices, get createCount() { return createCount; },
-    failSave() { failSave = true; }, failReadBack() { failReadBack = true; } };
+    failSave() { failSave = true; }, failReadBack() { failReadBack = true; }, failStore() { failStore = true; } };
 }
 
 test("new setup cannot sync before envelope read-back and recovery confirmation", async () => {
@@ -134,4 +138,45 @@ test("missing recovery envelope does not create a replacement key", async () => 
   const result = await f.flow.recover("user-a", "anything");
   assert.equal(result.status, "missing-envelope");
   assert.equal(f.createCount, 0);
+});
+
+test("failed device-key storage is retried before envelope persistence can enable sync", async () => {
+  const f = fixture();
+  f.failStore();
+  const failed = await f.flow.startSetup("user-a", "password");
+  assert.equal(failed.status, "setup-incomplete");
+  assert.equal(f.server.has("user-a"), false);
+  const resumed = await f.flow.resumeSetup();
+  assert.equal(resumed.status, "awaiting-recovery-confirmation");
+  assert.equal(f.devices.has("user-a"), true);
+  assert.equal(resumed.canSync, false);
+});
+
+test("late setup creation for a signed-out account cannot erase the next account setup", async () => {
+  const server = new Map(), devices = new Map();
+  let resolveOld;
+  const flow = createRecoveryFlow({
+    readEnvelopes: async id => server.get(id) || null,
+    hasDeviceKey: async id => devices.has(id),
+    createSetup: async id => id === "old" ? new Promise(resolve => { resolveOld = resolve; }) : ({
+      deviceKey: { account: id }, passwordEnvelope: { account: id, type: "p" },
+      recoveryEnvelope: { account: id, type: "r" }, recoveryCode: "1234567890"
+    }),
+    storeDeviceKey: async (id, key) => devices.set(id, key),
+    saveEnvelopes: async (id, row) => server.set(id, row),
+    verifyPlannerData: async (id, key) => { if (key.account !== id) throw new Error("wrong account"); },
+    recoverWithCode: async () => { throw new Error("not used"); }
+  });
+  const oldAttempt = flow.startSetup("old", "pw");
+  await Promise.resolve();
+  const current = await flow.startSetup("current", "pw");
+  assert.equal(current.status, "awaiting-recovery-confirmation");
+  resolveOld({
+    deviceKey: { account: "old" }, passwordEnvelope: { account: "old" },
+    recoveryEnvelope: { account: "old" }, recoveryCode: "OLDRECOVERY"
+  });
+  await oldAttempt;
+  assert.equal(flow.snapshot().accountId, "current");
+  assert.equal(flow.snapshot().recoveryCodeVisible, true);
+  assert.equal(flow.confirmRecoverySaved("2" + "9").canSync, true);
 });
