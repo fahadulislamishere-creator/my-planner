@@ -93,8 +93,8 @@
   // Final security parameters must be selected after real-device benchmarking.
   function validateKdfParams(params) {
     if (!params || params.name !== "argon2id" || params.version !== 19 ||
-        !Number.isInteger(params.memorySize) || params.memorySize < 8192 || params.memorySize > 262144 ||
-        !Number.isInteger(params.iterations) || params.iterations < 1 || params.iterations > 10 ||
+        !Number.isInteger(params.memorySize) || params.memorySize < 19456 || params.memorySize > 262144 ||
+        !Number.isInteger(params.iterations) || params.iterations < 2 || params.iterations > 10 ||
         !Number.isInteger(params.parallelism) || params.parallelism < 1 || params.parallelism > 4 ||
         params.memorySize < 8 * params.parallelism || params.hashLength !== 32) {
       throw new Error("Invalid or unsupported Argon2id parameters.");
