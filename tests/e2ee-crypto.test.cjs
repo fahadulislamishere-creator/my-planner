@@ -22,6 +22,17 @@ const sampleState = () => ({
   settings: { theme: "light" },
 });
 
+test("requires a bounded non-empty string account identity for encryption", async () => {
+  const key = await e2ee.importDataKey(e2ee.createDataKeyMaterial());
+  for (const invalidId of ["", "   ", null, 42, "x".repeat(257)]) {
+    await assert.rejects(() => e2ee.encryptPlannerState(key, invalidId, sampleState()), /valid account identity/i);
+    await assert.rejects(() => e2ee.decryptPlannerState(key, invalidId, {
+      format: "my-planner-e2ee", version: 1, iv: "AAAAAAAAAAAAAAAA", ciphertext: "AAAAAAAAAAAAAAAAAAAAAA=="
+    }), /valid account identity/i);
+    await assert.rejects(() => e2ee.wrapDataKey(key, invalidId, new Uint8Array(32)), /valid account identity/i);
+  }
+});
+
 test("encrypts and decrypts planner state for the matching account", async () => {
   const raw = e2ee.createDataKeyMaterial();
   assert.equal(raw.byteLength, 32);
