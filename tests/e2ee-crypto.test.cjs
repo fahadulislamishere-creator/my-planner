@@ -157,3 +157,20 @@ test("zeroizes temporary Argon2id output after importing or rejecting it", async
   ), /invalid key/);
   assert.equal(invalid.every(byte => byte === 0), true);
 });
+
+test("refuses extractable or non-AES device keys before touching IndexedDB", async () => {
+  const extractableAes = await webcrypto.subtle.generateKey(
+    { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]
+  );
+  await assert.rejects(
+    () => e2ee.storeDeviceKey("user-a", extractableAes),
+    /valid non-extractable AES-256-GCM/
+  );
+  const nonExtractableHmac = await webcrypto.subtle.importKey(
+    "raw", new Uint8Array(32), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]
+  );
+  await assert.rejects(
+    () => e2ee.storeDeviceKey("user-a", nonExtractableHmac),
+    /valid non-extractable AES-256-GCM/
+  );
+});
