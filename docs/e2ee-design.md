@@ -1,0 +1,55 @@
+# My Planner End-to-End Encryption Design
+
+Status: implementation planning on `security/e2ee-phase2`. This document does not enable encryption or change production data.
+
+## Goals
+
+- The same account password is used for sign-in and to unlock planner data.
+- A new device can unlock data with the same email and password; no QR pairing is required.
+- After a successful unlock, the current device may remember the unlock key locally so the user is not asked every time.
+- Supabase stores ciphertext for planner content, not readable planner JSON.
+- Existing planner features, offline use, sync conflict handling, and per-user RLS remain intact.
+
+## Proposed cryptographic envelope
+
+- Generate a random 256-bit Data Encryption Key (DEK) for each account.
+- Encrypt the serialized planner state with AES-256-GCM using a fresh 96-bit nonce for every encryption.
+- Derive a wrapping key from the login password with Argon2id and a random per-account salt. Parameters must be benchmarked on low-end Android/iOS devices before they are fixed.
+- Wrap the DEK with AES-GCM; store only the KDF parameters, salt, nonce, and wrapped DEK alongside the encrypted payload.
+- Bind envelope version and account identity as authenticated additional data where supported by the chosen format.
+- Never store the raw login password or an extractable plaintext DEK in localStorage.
+
+## Local key persistence
+
+Use IndexedDB to persist a non-extractable WebCrypto CryptoKey where browser support permits. Verify structured-clone persistence on supported Safari/iOS, Chrome/Android, Firefox, and desktop browsers. If persistence fails, ask for the password again rather than silently weakening key storage. Clearing site data or signing out may require another unlock.
+
+## Data flow requirements
+
+- Decrypt cloud payloads before three-way merge; encrypt the merged snapshot before cloud writes.
+- Decrypt realtime payloads before applying them to application state.
+- Encrypt local planner cache and merge baseline; keep only non-sensitive sync metadata outside ciphertext.
+- Keep notifications local; review notification content separately because OS notifications may display decrypted task titles.
+- Make backup behavior explicit: offer an encrypted backup or clearly warn when exporting plaintext JSON.
+- Do not log passwords, keys, decrypted planner objects, or ciphertext-derived secrets.
+
+## Legacy migration and recovery
+
+- Existing rows are plaintext. Do not auto-convert or overwrite them until a verified backup exists and a migration flow can decrypt, encrypt, upload, read back, and verify the result.
+- Use a versioned envelope and a compatibility gate to prevent older clients from overwriting encrypted rows with plaintext.
+- Password reset by the identity provider cannot recover an E2EE key. A recovery key or already-unlocked trusted device is required to retain access after losing the password. This must be clearly explained before enabling encryption.
+- Password changes must unwrap the existing DEK with the old password and re-wrap it using the new password; they must not re-encrypt all planner data.
+
+## Implementation stages
+
+1. Vendor and pin an audited Argon2id implementation locally; verify provenance and file integrity. Avoid runtime CDN loading for password/key code.
+2. Implement and test crypto primitives and envelope serialization independently of app state.
+3. Add password capture to sign-in/sign-up and unlock or initialize the account DEK.
+4. Add IndexedDB key persistence with safe fallback behavior.
+5. Encrypt/decrypt cloud load, save, and realtime paths, then local cache and merge baseline.
+6. Add legacy migration, recovery-key flow, encrypted backup, and clear UX.
+7. Run regression tests for account isolation, offline mode, conflict merges, backup/restore, password changes, and supported browsers.
+8. Only after review and explicit approval, plan production migration and deployment.
+
+## Security boundary
+
+E2EE protects stored planner content from a database or server operator who can inspect database records but does not control the user's device or the JavaScript delivered to it. A compromised app script, browser extension, or device can access plaintext while the user is unlocked. Do not claim protection against those threats. A security review is required before calling this production-safe.
