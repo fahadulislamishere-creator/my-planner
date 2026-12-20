@@ -21,7 +21,7 @@ Status: branch-only UX design. No production integration and no real recovery se
 7. Display the recovery code once, with a clear warning to store it offline in a safe place. Offer copy and download actions, but never auto-download or auto-copy.
 8. Ask the user to confirm they have saved it. Prefer a short verification challenge (for example, ask for selected characters) rather than a checkbox alone.
 9. Only after verification, mark recovery setup as confirmed for this device/session and allow encrypted planner sync.
-10. If the user closes the page before confirmation, keep the account locked from encrypted sync and offer to resume the recovery setup. Do not regenerate or rotate the recovery key automatically.
+10. If the user closes the page before confirmation, keep the account locked from encrypted sync. The proposed safe resume path requires password re-entry to decrypt a temporary password-protected recovery-key envelope, then re-displays the same code for confirmation. Do not regenerate or rotate the recovery key automatically. See `e2ee-interrupted-setup-resume-proposal.md`.
 
 ## Recovery flow on a new device
 
