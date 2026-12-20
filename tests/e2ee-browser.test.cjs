@@ -92,23 +92,41 @@ test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async 
     const afterReload = await page.evaluate(async () => {
       const restored = await MyPlannerE2EE.loadDeviceKey("account-a");
       const otherAccount = await MyPlannerE2EE.loadDeviceKey("account-b");
-      if (restored) await MyPlannerE2EE.removeDeviceKey("account-a");
-      const afterDelete = await MyPlannerE2EE.loadDeviceKey("account-a");
       return {
         restored: !!restored,
         extractable: restored?.extractable ?? null,
         algorithm: restored?.algorithm?.name ?? null,
-        otherAccount: !!otherAccount,
-        afterDelete: !!afterDelete
+        otherAccount: !!otherAccount
       };
     });
     assert.deepEqual(afterReload, {
       restored: true,
       extractable: false,
       algorithm: "AES-GCM",
-      otherAccount: false,
-      afterDelete: false
+      otherAccount: false
     });
+
+    // Two tabs in the same browser profile must see the same account-scoped key store.
+    const secondTab = await page.context().newPage();
+    await secondTab.goto(origin);
+    const tabIsolation = await secondTab.evaluate(async () => {
+      const accountA = await MyPlannerE2EE.loadDeviceKey("account-a");
+      const accountB = await MyPlannerE2EE.loadDeviceKey("account-b");
+      const otherRaw = MyPlannerE2EE.createDataKeyMaterial();
+      const otherKey = await MyPlannerE2EE.importDataKey(otherRaw);
+      otherRaw.fill(0);
+      await MyPlannerE2EE.storeDeviceKey("account-b", otherKey);
+      return { accountA: !!accountA, accountB: !!accountB };
+    });
+    assert.deepEqual(tabIsolation, { accountA: true, accountB: false });
+
+    await secondTab.evaluate(() => MyPlannerE2EE.removeDeviceKey("account-a"));
+    const removedAcrossTabs = await page.evaluate(async () => ({
+      accountA: !!(await MyPlannerE2EE.loadDeviceKey("account-a")),
+      accountB: !!(await MyPlannerE2EE.loadDeviceKey("account-b"))
+    }));
+    assert.deepEqual(removedAcrossTabs, { accountA: false, accountB: false });
+    await secondTab.close();
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));
