@@ -120,3 +120,60 @@ test("plaintext cloud rows and realtime payloads fail closed", async () => {
   await assert.rejects(() => f.adapter.loadCloud("acct-a"), /Explicit migration is required/);
   await assert.rejects(() => f.adapter.decodeRealtime("acct-a", row), /Explicit migration is required/);
 });
+
+
+test("offline local edits can be saved first and synced later without plaintext leakage", async () => {
+  const f = fixture();
+  const offlineEdit = { tasks: [{ id: "offline-1", title: "offline private edit" }] };
+  await f.adapter.saveLocal("acct-a", offlineEdit);
+  assert.equal(f.getCloud(), null);
+  const rawLocal = f.records.get("myplanner:acct-a:data");
+  assert.equal(rawLocal.includes("offline private edit"), false);
+
+  const synced = await f.adapter.saveCloud("acct-a", offlineEdit, null);
+  assert.equal(synced.saved, true);
+  const cloud = f.getCloud();
+  assert.equal(JSON.stringify(cloud.data).includes("offline private edit"), false);
+  assert.deepEqual(await f.adapter.loadLocal("acct-a"), offlineEdit);
+  assert.deepEqual((await f.adapter.loadCloud("acct-a")).state, offlineEdit);
+});
+
+test("two concurrent device writes cannot both overwrite the same cloud version", async () => {
+  const f = fixture();
+  const initial = await f.adapter.saveCloud("acct-a", { tasks: [{ title: "base" }] }, null);
+  assert.equal(initial.saved, true);
+  const version = initial.updatedAt;
+
+  const [left, right] = await Promise.all([
+    f.adapter.saveCloud("acct-a", { tasks: [{ title: "device left" }] }, version),
+    f.adapter.saveCloud("acct-a", { tasks: [{ title: "device right" }] }, version)
+  ]);
+  assert.equal([left, right].filter(x => x.saved).length, 1);
+  assert.equal([left, right].filter(x => x.conflict).length, 1);
+  const final = await f.adapter.loadCloud("acct-a");
+  assert.ok(["device left", "device right"].includes(final.state.tasks[0].title));
+});
+
+test("encrypted realtime payloads decode while account binding remains enforced", async () => {
+  const f = fixture();
+  const state = { tasks: [{ title: "realtime private task" }] };
+  const saved = await f.adapter.saveCloud("acct-a", state, null);
+  assert.equal(saved.saved, true);
+  const row = f.getCloud();
+  assert.deepEqual(await f.adapter.decodeRealtime("acct-a", row), state);
+  await assert.rejects(() => f.adapter.decodeRealtime("acct-b", row), /Explicit migration is required/);
+});
+
+test("attempting to save over a legacy plaintext cloud row is rejected without replacement", async () => {
+  const f = fixture();
+  const saved = await f.adapter.saveCloud("acct-a", { tasks: [{ title: "seed" }] }, null);
+  assert.equal(saved.saved, true);
+  const legacyRow = f.getCloud();
+  legacyRow.data = { tasks: [{ title: "legacy source must survive" }] };
+  const before = JSON.stringify(legacyRow);
+  await assert.rejects(
+    () => f.adapter.saveCloud("acct-a", { tasks: [{ title: "new encrypted edit" }] }, legacyRow.updated_at),
+    /Explicit migration is required/
+  );
+  assert.equal(JSON.stringify(f.getCloud()), before);
+});
