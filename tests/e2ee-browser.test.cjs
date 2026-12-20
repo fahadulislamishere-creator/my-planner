@@ -46,14 +46,21 @@ test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async 
         hashLen: 32,
         type: argon2.ArgonType.Argon2id
       });
+      const adapterSalt = new TextEncoder().encode("sixteen-byte-salt");
+      const adapterSaltBefore = Array.from(adapterSalt);
       const adapterResult = await MyPlannerArgon2id.derive(
-        "password", new TextEncoder().encode("sixteen-byte-salt"),
+        "password", adapterSalt,
         { iterations: 2, memorySize: 19456, parallelism: 1, hashLength: 32 }
       );
-      return { vector: result.hashHex, adapterLength: adapterResult.byteLength };
+      return {
+        vector: result.hashHex,
+        adapterLength: adapterResult.byteLength,
+        callerSaltPreserved: adapterSalt.every((value, index) => value === adapterSaltBefore[index])
+      };
     });
     assert.equal(kdfVector.vector, "09316115d5cf24ed5a15a31a3ba326e5cf32edc24702987c02b6566f61913cf7");
     assert.equal(kdfVector.adapterLength, 32);
+    assert.equal(kdfVector.callerSaltPreserved, true);
 
     const first = await page.evaluate(async () => {
       const raw = MyPlannerE2EE.createDataKeyMaterial();
