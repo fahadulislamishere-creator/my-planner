@@ -157,6 +157,35 @@ test("rejects unsafe Argon2id work factors before invoking the provider", async 
   assert.equal(invoked, false);
 });
 
+test("rejects invalid account context before expensive password KDF work", async () => {
+  let invoked = false;
+  const provider = async () => {
+    invoked = true;
+    return new Uint8Array(32).fill(3);
+  };
+  const rawDataKey = e2ee.createDataKeyMaterial();
+  await assert.rejects(
+    () => e2ee.createPasswordKeyEnvelope(
+      "password", " ", rawDataKey, provider, testKdfParams
+    ),
+    /valid account identity/i
+  );
+  assert.equal(invoked, false);
+
+  const validEnvelope = await e2ee.createPasswordKeyEnvelope(
+    "password", "user-a", rawDataKey, provider, testKdfParams
+  );
+  invoked = false;
+  await assert.rejects(
+    () => e2ee.openPasswordKeyEnvelope(
+      "password", "x".repeat(257), validEnvelope, provider
+    ),
+    /valid account identity/i
+  );
+  assert.equal(invoked, false);
+  rawDataKey.fill(0);
+});
+
 test("rejects malformed base64, invalid GCM nonce lengths, and malformed key salts", async () => {
   const key = await e2ee.importDataKey(e2ee.createDataKeyMaterial());
   const valid = await e2ee.encryptPlannerState(key, "user-a", sampleState());
