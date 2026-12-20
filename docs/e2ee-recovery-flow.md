@@ -23,5 +23,5 @@ The controller accepts injected adapters for envelope reads/writes, device-key p
 - This controller is not yet integrated with authentication, local cache, merge baseline, cloud sync, realtime, or export.
 - Recovery now verifies that the recovered key decrypts planner data before storing that key in IndexedDB.
 - Node tests cover failed device-key storage retries, envelope write/read-back failures, randomized distinct challenge positions, confirmation gating, wrong recovery codes, account switching and stale async setup.
-- A Chromium browser test exercises real AES-GCM recovery envelopes and IndexedDB key persistence, including the rule that a wrong recovery code must not persist a key.
+- A Chromium browser test exercises real AES-GCM recovery envelopes and IndexedDB key persistence, including the rule that a wrong recovery code must not persist a key. It also reconstructs a fresh controller after a simulated reload with a persisted device key but no server envelope, and asserts that setup remains blocked without creating or writing a replacement key.
 - Before application integration: define interrupted-setup resume across reloads, review accessible recovery confirmation, test low-end mobile browsers, and obtain an independent security review of the Argon2id dependency and overall design.
