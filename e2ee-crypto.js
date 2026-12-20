@@ -71,10 +71,11 @@
   }
 
   async function encryptPlannerState(dataKey, userId, state) {
-    if (!userId || !state || !Array.isArray(state.tasks)) throw new Error("Invalid planner state or account.");
+    const additionalData = aad("planner", userId);
+    if (!state || !Array.isArray(state.tasks)) throw new Error("Invalid planner state.");
     const payload = encoder.encode(JSON.stringify(state));
     try {
-      const sealed = await encryptBytes(dataKey, payload, aad("planner", userId));
+      const sealed = await encryptBytes(dataKey, payload, additionalData);
       return { format: "my-planner-e2ee", version: VERSION, ...sealed };
     } finally {
       payload.fill(0);
