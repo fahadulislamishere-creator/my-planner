@@ -8,7 +8,7 @@ Status: isolated branch-only orchestration module. It is not loaded by index.htm
 - Block initialization when a device key exists but its server envelope is missing.
 - Store the non-extractable device key before attempting the envelope write. If the write fails, retain the same setup material in memory for retry; after a reload, an orphaned device key fails closed rather than generating a new key.
 - Require successful envelope read-back and planner-decryption verification before showing the recovery code.
-- Keep sync disabled until the user completes the character challenge. Clear the code and pending setup from controller memory after confirmation, sign-out, or account switch.
+- Keep sync disabled until the user completes a two-character challenge at distinct, cryptographically random positions in the recovery code. Clear the code and pending setup from controller memory after confirmation, sign-out, or account switch.
 - Recovery requires an existing recovery envelope, stores the recovered device key, and verifies planner decryption before returning a sync-eligible state.
 - Wrong-code and decryption failures leave the flow locked and never replace server envelopes.
 
@@ -22,6 +22,6 @@ The controller accepts injected adapters for envelope reads/writes, device-key p
 - The in-memory recovery code is cleared by controller sign-out/account reset, but the host UI must also clear any rendered copy and revoke download object URLs.
 - This controller is not yet integrated with authentication, local cache, merge baseline, cloud sync, realtime, or export.
 - Recovery now verifies that the recovered key decrypts planner data before storing that key in IndexedDB.
-- Node tests cover failed device-key storage retries, envelope write/read-back failures, confirmation gating, wrong recovery codes, account switching and stale async setup.
+- Node tests cover failed device-key storage retries, envelope write/read-back failures, randomized distinct challenge positions, confirmation gating, wrong recovery codes, account switching and stale async setup.
 - A Chromium browser test exercises real AES-GCM recovery envelopes and IndexedDB key persistence, including the rule that a wrong recovery code must not persist a key.
 - Before application integration: define interrupted-setup resume across reloads, review accessible recovery confirmation, test low-end mobile browsers, and obtain an independent security review of the Argon2id dependency and overall design.
