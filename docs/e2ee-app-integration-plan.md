@@ -114,3 +114,11 @@ No application code, database schema, live data, or deployment was changed by th
 ## Auth-gate failure cleanup
 
 If device-key restore or password unlock succeeds but the planner-load callback fails, the auth gate now locks the session and revokes the in-memory DEK. Separate regression tests cover both paths. The application callback must still clear any partially hydrated plaintext planner state when a load fails; the prototype does not yet own application state.
+
+
+## Supabase envelope-storage design
+
+- Read-only project mapping confirmed that this branch's configured Supabase URL points to project `qapcnluskmyfewssbsfi` (display name: **My planner Project**). A second connected project named **My Planner** is not the URL configured in this branch.
+- The mapped project's `planner_data` table has RLS enabled and owner-scoped SELECT/INSERT/UPDATE/DELETE policies. Existing rows remain plaintext legacy data.
+- Proposed separate envelope-table structure, RLS/grant requirements, atomic conditional confirmation, and rollout safeguards are documented in `docs/e2ee-envelope-storage-design.md`.
+- This is a proposal only. No Supabase schema, policy, data, or live application code was changed.
