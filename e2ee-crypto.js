@@ -27,7 +27,7 @@
 
   async function importDataKey(raw) {
     if (!(raw instanceof Uint8Array) || raw.byteLength !== 32) throw new Error("Invalid data key material.");
-    return importDataKey(raw);
+    return subtle().importKey("raw", raw, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   }
 
   async function encryptBytes(key, bytes, additionalData) {
@@ -77,7 +77,7 @@
     }
     const raw = await decryptBytes(wrappingKey, envelope, aad("dek", userId));
     if (raw.byteLength !== 32) throw new Error("Invalid data key length.");
-    return subtle().importKey("raw", raw, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    return importDataKey(raw);
   }
 
   // The caller must supply the audited Argon2id adapter. No PBKDF2 downgrade.
