@@ -128,11 +128,11 @@ test("recovery setup requires the recovery-code challenge before enabling readin
   assert.equal(pending.status, "awaiting-recovery-confirmation");
   assert.equal(pending.canSync, false);
   const challenge = controller.getConfirmationChallenge();
-  assert.deepEqual(Array.from(challenge), [1, 3]);
+  assert.deepEqual(Array.from(challenge), [1, 4]);
   await assert.rejects(() => controller.confirmRecoverySaved("NO"), /did not match/);
   assert.equal(confirmCalls, 0);
   assert.equal(controller.snapshot().status, "awaiting-recovery-confirmation");
-  const ready = await controller.confirmRecoverySaved("EO");
+  const ready = await controller.confirmRecoverySaved("EV");
   assert.equal(ready.status, "ready");
   assert.equal(ready.canSync, true);
   assert.equal(confirmCalls, 1);
