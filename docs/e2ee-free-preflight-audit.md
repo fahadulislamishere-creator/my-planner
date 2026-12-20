@@ -54,6 +54,15 @@ Before users rely on the new namespace, test and document a user-controlled lega
 7. **E2EE boundary:** test locked reads/writes, wrong account, malformed envelope, tampered ciphertext, and no plaintext in local cache/cloud/realtime/export payloads after integration.
 8. **Device compatibility:** repeat IndexedDB non-extractable CryptoKey restore and Argon2id performance checks on Android Chrome, iOS Safari, desktop Safari/Firefox/Chrome, including storage clearing and private browsing.
 
+
+### 5. Backup export is plaintext
+
+The current `exportPlannerBackup()` serializes the in-memory planner state directly into a downloadable JSON file. This is an explicit user action, but the exported file is plaintext and is not protected by the proposed E2EE envelope. Before E2EE release, the export UI must clearly warn users that the file contains readable personal planner data. An encrypted backup option should be designed separately; do not silently change the existing backup format or make recovery depend on an untested encrypted export.
+
+### 6. Realtime and merge remain plaintext paths
+
+The current `cloudLoad()`, `cloudSave()`, and realtime subscription read and write `planner_data.data` as ordinary planner objects. The merge baseline (`cloud_base`) is also stored as plaintext in account-scoped localStorage. Encrypting only the main cache or only the cloud row would leave these duplicate paths exposed. Integration must decrypt before merge and encrypt after merge, and must decrypt realtime payloads before applying them to state.
+
 ## Release blockers
 
 - No real Supabase integration test for the envelope table/repository.
