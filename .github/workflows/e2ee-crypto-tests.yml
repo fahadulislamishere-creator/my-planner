@@ -7,6 +7,7 @@ on:
       - security/e2ee-app-integration
       - security/e2ee-sync-safety-batch-1
       - security/e2ee-sync-safety-batch-2
+      - security/e2ee-sync-safety-batch-3
   pull_request:
     branches:
       - main
