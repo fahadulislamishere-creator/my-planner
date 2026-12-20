@@ -33,7 +33,7 @@ Do not solve this by storing the printable recovery code, raw recovery key, or p
 
 ## Required test matrix before app integration
 
-- Chromium desktop: crypto, IndexedDB non-extractable CryptoKey persistence, recovery, reload, sign-out, account switching.
+- Chromium desktop: crypto, IndexedDB non-extractable CryptoKey persistence, recovery, reload, sign-out, account switching. A simulated reload with a stored device key but missing server envelopes must remain blocked and must not create or write a replacement key (now covered by the browser test).
 - Android Chrome and iOS Safari: IndexedDB CryptoKey persistence, storage eviction behavior, KDF memory/time limits, background/foreground transitions.
 - Firefox and desktop Safari: WebCrypto and IndexedDB compatibility.
 - Two independent test accounts: cross-account envelope and ciphertext rejection; no cross-user row access.
