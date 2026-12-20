@@ -253,18 +253,21 @@
                 } catch (e) {}
                 result = { message: err, code: res };
             }
-            try {
-                Module._free(pwd);
-                Module._free(salt);
-                Module._free(hash);
-                Module._free(encoded);
-                if (ad) {
-                    Module._free(ad);
-                }
-                if (secret) {
-                    Module._free(secret);
-                }
-            } catch (e) {}
+            // Best-effort zeroization before returning sensitive buffers to WASM allocator.
+            try { pwdEncoded.fill(0); } catch (e) {}
+            try { saltEncoded.fill(0); } catch (e) {}
+            try { Module.HEAPU8.fill(0, pwd, pwd + pwdlen + 1); } catch (e) {}
+            try { Module.HEAPU8.fill(0, salt, salt + saltlen + 1); } catch (e) {}
+            try { Module.HEAPU8.fill(0, hash, hash + hashlen); } catch (e) {}
+            try { Module.HEAPU8.fill(0, encoded, encoded + encodedlen + 1); } catch (e) {}
+            if (ad) try { Module.HEAPU8.fill(0, ad, ad + adlen); } catch (e) {}
+            if (secret) try { Module.HEAPU8.fill(0, secret, secret + secretlen); } catch (e) {}
+            try { Module._free(pwd); } catch (e) {}
+            try { Module._free(salt); } catch (e) {}
+            try { Module._free(hash); } catch (e) {}
+            try { Module._free(encoded); } catch (e) {}
+            if (ad) try { Module._free(ad); } catch (e) {}
+            if (secret) try { Module._free(secret); } catch (e) {}
             if (err) {
                 throw result;
             } else {
@@ -337,10 +340,16 @@
                 } catch (e) {}
                 result = { message: err, code: res };
             }
-            try {
-                Module._free(pwd);
-                Module._free(enc);
-            } catch (e) {}
+            // Clear password bytes from JS and WASM memory before freeing them.
+            try { pwdEncoded.fill(0); } catch (e) {}
+            try { Module.HEAPU8.fill(0, pwd, pwd + pwdlen + 1); } catch (e) {}
+            try { Module.HEAPU8.fill(0, enc, enc + encEncoded.length + 1); } catch (e) {}
+            if (secret) try { Module.HEAPU8.fill(0, secret, secret + secretlen); } catch (e) {}
+            if (ad) try { Module.HEAPU8.fill(0, ad, ad + adlen); } catch (e) {}
+            try { Module._free(pwd); } catch (e) {}
+            try { Module._free(enc); } catch (e) {}
+            if (secret) try { Module._free(secret); } catch (e) {}
+            if (ad) try { Module._free(ad); } catch (e) {}
             if (err) {
                 throw result;
             } else {
