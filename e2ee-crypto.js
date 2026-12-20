@@ -152,7 +152,8 @@
   }
 
   async function createPasswordKeyEnvelope(password, userId, rawDataKey, argon2id, params) {
-    if (!userId) throw new Error("Account identity is required.");
+    // Validate account binding before expensive password KDF work.
+    aad("dek", userId);
     validateKdfParams(params);
     const salt = randomBytes(16);
     const wrappingKey = await derivePasswordWrappingKey(password, salt, argon2id, params);
@@ -172,6 +173,8 @@
   }
 
   async function openPasswordKeyEnvelope(password, userId, envelope, argon2id) {
+    // Reject invalid account context before running the expensive password KDF.
+    aad("dek", userId);
     if (!envelope || envelope.format !== "my-planner-key-envelope" || envelope.version !== VERSION ||
         !envelope.kdf || envelope.kdf.name !== "argon2id" || envelope.kdf.version !== 19) {
       throw new Error("Unsupported password key envelope.");
