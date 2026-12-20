@@ -209,7 +209,14 @@
       }
     }
 
-    function getRecoveryCode() {\n      if (status !== "awaiting-recovery-confirmation" || !recoveryCode || !pending) {\n        throw new Error("Recovery code is not available.");\n      }\n      return recoveryCode;\n    }\n\n    function getConfirmationChallenge() {
+    function getRecoveryCode() {
+      if (status !== "awaiting-recovery-confirmation" || !recoveryCode || !pending) {
+        throw new Error("Recovery code is not available.");
+      }
+      return recoveryCode;
+    }
+
+    function getConfirmationChallenge() {
       if (status !== "awaiting-recovery-confirmation" || !recoveryCode || !challenge) {
         throw new Error("Recovery confirmation is not available.");
       }
