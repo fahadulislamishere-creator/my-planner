@@ -80,6 +80,10 @@
         throw new Error("Unlock this account before accessing planner data.");
       }
     }
+    async function loadCloud(accountId) {
+      assertUnlocked(accountId);
+      return adapter.loadCloud(accountId);
+    }
     async function saveLocal(accountId, state) {
       assertUnlocked(accountId);
       return adapter.saveLocal(accountId, state);
@@ -99,7 +103,7 @@
 
     return Object.freeze({
       restore, unlock, lock, snapshot: gate.snapshot,
-      saveLocal, saveCloud, decodeRealtime
+      loadCloud, saveLocal, saveCloud, decodeRealtime
     });
   }
 
