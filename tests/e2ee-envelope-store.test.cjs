@@ -81,7 +81,7 @@ test("concurrent create attempts allow only one winner", async () => {
 test("malformed records and missing repository methods fail closed", async () => {
   assert.throws(() => createStore({ read: async () => null }), /Missing envelope repository method/);
   const store = createStore({ ...fakeRepository(), read: async () => ({ passwordEnvelope: {}, recoveryEnvelope: {}, setupStatus: "pending" }) });
-  await assert.rejects(store.readEnvelopes("user-a"), /missing its recovery/);
+  await assert.rejects(store.readEnvelopes("user-a"), /Invalid password envelope/);
   await assert.rejects(store.readEnvelopes(" "), /valid account/);
 });
 
