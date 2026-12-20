@@ -16,6 +16,21 @@
     if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.tasks)) {
       throw new Error("Backup planner data is invalid; expected a planner object with a tasks array.");
     }
+    const stack = [{ value: data, depth: 0 }];
+    let visited = 0;
+    while (stack.length) {
+      const current = stack.pop();
+      visited += 1;
+      if (visited > 500000) throw new Error("Backup contains too many data entries to import safely.");
+      if (current.depth > 100) throw new Error("Backup data is nested too deeply to import safely.");
+      if (!current.value || typeof current.value !== "object") continue;
+      for (const key of Object.keys(current.value)) {
+        if (key === "__proto__" || key === "prototype" || key === "constructor") {
+          throw new Error("Backup contains an unsafe object key and cannot be imported.");
+        }
+        stack.push({ value: current.value[key], depth: current.depth + 1 });
+      }
+    }
     return data;
   }
 
