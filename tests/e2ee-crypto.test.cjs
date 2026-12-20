@@ -98,3 +98,14 @@ test("rejects malformed planner states and unsupported envelope versions", async
     format: "my-planner-e2ee", version: 99, iv: "AA==", ciphertext: "AA=="
   }), /Unsupported encrypted planner format/);
 });
+
+test("zeroizes temporary Argon2id output after importing or rejecting it", async () => {
+  const valid = new Uint8Array(32).fill(9);
+  await e2ee.derivePasswordWrappingKey("password", new Uint8Array(16), async () => valid);
+  assert.equal(valid.every(byte => byte === 0), true);
+  const invalid = new Uint8Array(16).fill(9);
+  await assert.rejects(() => e2ee.derivePasswordWrappingKey(
+    "password", new Uint8Array(16), async () => invalid
+  ), /invalid key/);
+  assert.equal(invalid.every(byte => byte === 0), true);
+});
