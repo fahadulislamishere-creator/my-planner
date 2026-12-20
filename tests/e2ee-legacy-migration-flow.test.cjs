@@ -134,6 +134,8 @@ test("backup preview exposes only safe metadata and performs no writes", () => {
 test("concurrent commits cannot write the same migration twice", async () => {
   const data = { tasks: [] };
   let release;
+  let signalStarted;
+  const started = new Promise(resolve => { signalStarted = resolve; });
   let writes = 0;
   const crypto = {
     encryptPlannerState: async () => ({ ciphertext: "encrypted" }),
@@ -146,13 +148,14 @@ test("concurrent commits cannot write the same migration twice", async () => {
     getKey: async () => ({}),
     writeEncrypted: async () => {
       writes += 1;
+      signalStarted();
       await new Promise(resolve => { release = resolve; });
       return { saved: true };
     }
   });
   await flow.prepare("user-a", backupText(data), data, { kind: "local", backupId: "backup-race" });
   const first = flow.commit("user-a", true);
-  await Promise.resolve();
+  await started;
   await assert.rejects(() => flow.commit("user-a", true), /already in progress/);
   assert.equal(writes, 1);
   release();
