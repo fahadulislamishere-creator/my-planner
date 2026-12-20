@@ -185,16 +185,37 @@
     return unwrapDataKey(wrappingKey, userId, envelope);
   }
 
+  function assertUserId(userId) {
+    if (typeof userId !== "string" || !userId.trim() || userId.length > 256) {
+      throw new Error("A valid account identity is required for device key storage.");
+    }
+  }
+
   function openKeyStore() {
     return new Promise((resolve, reject) => {
       if (!root.indexedDB) return reject(new Error("Secure key storage is unavailable."));
       const request = root.indexedDB.open("my-planner-e2ee", 1);
+      let settled = false;
       request.onupgradeneeded = () => {
         if (!request.result.objectStoreNames.contains("keys")) request.result.createObjectStore("keys");
       };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error("Could not open key storage."));
-      request.onblocked = () => reject(new Error("Key storage upgrade is blocked by another tab."));
+      request.onsuccess = () => {
+        // A blocked open may later succeed after another tab closes its connection.
+        // Close that late connection instead of leaking it after the caller has failed.
+        if (settled) return request.result.close();
+        settled = true;
+        resolve(request.result);
+      };
+      request.onerror = () => {
+        if (settled) return;
+        settled = true;
+        reject(request.error || new Error("Could not open key storage."));
+      };
+      request.onblocked = () => {
+        if (settled) return;
+        settled = true;
+        reject(new Error("Key storage upgrade is blocked by another tab."));
+      };
     });
   }
 
@@ -205,7 +226,8 @@
   }
 
   async function storeDeviceKey(userId, key) {
-    if (!userId || !isValidDeviceKey(key)) throw new Error("Only a valid non-extractable AES-256-GCM account key can be stored.");
+    assertUserId(userId);
+    if (!isValidDeviceKey(key)) throw new Error("Only a valid non-extractable AES-256-GCM account key can be stored.");
     const db = await openKeyStore();
     try {
       await new Promise((resolve, reject) => {
@@ -219,6 +241,7 @@
   }
 
   async function loadDeviceKey(userId) {
+    assertUserId(userId);
     const db = await openKeyStore();
     try {
       return await new Promise((resolve, reject) => {
@@ -236,6 +259,7 @@
   }
 
   async function removeDeviceKey(userId) {
+    assertUserId(userId);
     const db = await openKeyStore();
     try {
       await new Promise((resolve, reject) => {
