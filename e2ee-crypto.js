@@ -18,7 +18,12 @@
     return btoa(binary);
   };
   const b64ToBytes = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
-  const randomBytes = length => root.crypto.getRandomValues(new Uint8Array(length));
+  const randomBytes = length => {
+    if (!root.crypto || typeof root.crypto.getRandomValues !== "function") {
+      throw new Error("Secure random number generation is unavailable.");
+    }
+    return root.crypto.getRandomValues(new Uint8Array(length));
+  };
   const aad = (kind, userId) => encoder.encode("my-planner:e2ee:v" + VERSION + ":" + kind + ":" + userId);
 
   function createDataKeyMaterial() {
@@ -76,8 +81,12 @@
       throw new Error("Unsupported key envelope.");
     }
     const raw = await decryptBytes(wrappingKey, envelope, aad("dek", userId));
-    if (raw.byteLength !== 32) throw new Error("Invalid data key length.");
-    return importDataKey(raw);
+    try {
+      if (raw.byteLength !== 32) throw new Error("Invalid data key length.");
+      return await importDataKey(raw);
+    } finally {
+      raw.fill(0);
+    }
   }
 
   // The caller must supply the audited Argon2id adapter. No PBKDF2 downgrade.
@@ -86,7 +95,11 @@
     if (typeof argon2id !== "function") throw new Error("A locally bundled Argon2id provider is required.");
     const raw = await argon2id(password, salt);
     if (!(raw instanceof Uint8Array) || raw.byteLength !== 32) throw new Error("Argon2id provider returned an invalid key.");
-    return subtle().importKey("raw", raw, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    try {
+      return await subtle().importKey("raw", raw, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    } finally {
+      raw.fill(0);
+    }
   }
 
   function openKeyStore() {
@@ -124,7 +137,13 @@
         const request = tx.objectStore("keys").get(userId);
         request.onsuccess = () => {
           const key = request.result || null;
-          if (key && (key.extractable || key.algorithm.name !== "AES-GCM")) {
+          if (key && (
+            key.extractable ||
+            key.algorithm.name !== "AES-GCM" ||
+            key.algorithm.length !== 256 ||
+            !key.usages.includes("encrypt") ||
+            !key.usages.includes("decrypt")
+          )) {
             reject(new Error("Stored device key failed validation."));
           } else resolve(key);
         };
