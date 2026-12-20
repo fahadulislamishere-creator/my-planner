@@ -44,3 +44,20 @@ test("freezes the imported planner snapshot recursively to prevent post-validati
   assert.equal(Object.isFrozen(parsed.data.tasks[0]), true);
   assert.equal(Object.isFrozen(parsed.data.tracking.water), true);
 });
+
+test("rejects prototype-sensitive keys before exposing backup data", () => {
+  const text = '{"format":"my-planner-backup","version":1,"data":{"tasks":[],"__proto__":{"polluted":true}}}';
+  assert.throws(() => backup.parseBackupText(text), /unsafe object key/);
+});
+
+test("rejects excessively deep planner data safely", () => {
+  let nested = {};
+  let cursor = nested;
+  for (let i = 0; i < 102; i += 1) {
+    cursor.child = {};
+    cursor = cursor.child;
+  }
+  assert.throws(() => backup.parseBackupText(JSON.stringify({
+    format: "my-planner-backup", version: 1, data: { tasks: [], nested }
+  })), /nested too deeply/);
+});
