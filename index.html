@@ -726,7 +726,19 @@
     @media(max-width:600px){
       #quickAddCard:not(.hide){left:0!important;right:0!important;bottom:0!important;max-width:none!important;border-radius:20px 20px 0 0!important;max-height:calc(100dvh - 12px)!important;padding:10px 16px max(20px,env(safe-area-inset-bottom))!important}
     }
-</style>
+
+    .diary-module-title{text-align:center;margin:2px 0 14px}
+    .diary-page{--paper-ink:#49331d;position:relative;overflow:hidden;padding:20px 16px 16px;border:1px solid #c69b60;border-radius:14px;background-color:#e8c58e;background-image:radial-gradient(ellipse at 15% 12%,rgba(255,245,211,.42),transparent 42%),radial-gradient(ellipse at 85% 80%,rgba(151,94,42,.13),transparent 48%),radial-gradient(rgba(115,75,35,.08) .7px,transparent .9px),linear-gradient(115deg,#f0d4a4,#e5bd80 52%,#edcf9c);background-size:auto,auto,5px 5px,auto;box-shadow:inset 0 0 28px rgba(117,73,30,.14),0 2px 8px rgba(0,0,0,.08);color:var(--paper-ink)}
+    .diary-date-label{text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:17px;font-weight:600;color:#49331d;margin:0 0 16px;padding:0 0 12px;border-bottom:1px solid rgba(94,62,30,.48)}
+    .diary-paper{display:block;width:100%;min-height:420px;resize:vertical;border:0;border-radius:0;padding:4px 2px 8px;background-color:transparent;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,rgba(105,76,43,.34) 30px);background-attachment:local;line-height:30px;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#382817;outline:none;white-space:pre-wrap}
+    .diary-paper::placeholder{color:rgba(76,55,33,.62);opacity:1;font-style:italic}
+    .diary-paper.font-serif{font-family:Georgia,"Times New Roman",serif}
+    .diary-paper.font-handwritten{font-family:"Comic Sans MS","Segoe Print",cursive}
+    .diary-controls{display:flex;align-items:center;gap:8px;margin-top:12px}
+    .diary-font-label{font-family:Georgia,serif;font-size:18px;color:#49331d}
+    #diaryFont{max-width:160px;padding:7px 9px;border:1px solid rgba(94,62,30,.45);border-radius:9px;background:rgba(255,238,205,.55);color:#49331d}
+    @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}}
+  </style>
 </head>
 <body>
   <main>
@@ -853,6 +865,23 @@
           <h2>🏃 Exercise & movement</h2>
           <div class="quick" id="exerciseChoices"></div>
           <p id="exerciseValue" class="muted" style="margin-top: 8px; margin-bottom: 0;">Nothing recorded yet</p>
+        </div>
+
+        <div class="card" id="diaryCard">
+          <h2 class="diary-module-title">Moments of Today</h2>
+          <div class="diary-page">
+            <div class="diary-date-label" id="diaryDateLabel"></div>
+            <textarea id="diaryEntry" class="diary-paper" aria-label="Diary entry for selected date" placeholder="What's on your mind today?"></textarea>
+            <div class="diary-controls">
+              <label class="diary-font-label" for="diaryFont">Font</label>
+              <select id="diaryFont" aria-label="Diary font">
+                <option value="simple">Simple</option>
+                <option value="serif">Classic Serif</option>
+                <option value="handwritten">Handwritten</option>
+              </select>
+            </div>
+          </div>
+          <p class="muted" style="font-size:11px;margin:8px 0 0">Your writing is saved automatically.</p>
         </div>
 
       </section>
@@ -2343,11 +2372,45 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       renderTracking=function(){oldTrack2();ensure();const qDate=$("#trackDate").value||today();state.tracking.quran=state.tracking.quran||{};state.tracking.quran[qDate]=state.tracking.quran[qDate]||{};const friday=new Date(qDate+"T12:00:00").getDay()===5;const qItems=[["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];if(friday)qItems.push(["kahf10","Surah Al-Kahf · First 10 verses"]);$("#dailyQuranChecks").innerHTML=qItems.map(x=>'<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");document.querySelectorAll("[data-daily-quran]").forEach(b=>b.onchange=()=>{state.tracking.quran[qDate][b.dataset.dailyQuran]=b.checked;persist();});let r=dayRecord();r.fitness=r.fitness||{};let groups=[["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];$("#exerciseChoices").innerHTML=groups.map(g=>'<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(r.fitness[g[0]]===v?"selected":"")+'">'+(v>=60?v/60+" hour"+(v>60?"s":""):v+" min")+'</button>').join("")+'</div></div>').join("");document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{let x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();});$("#exerciseValue").textContent=Object.entries(r.fitness).filter(x=>x[1]).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ")||"Nothing recorded yet";};
       const oldRender=render;render=function(){ensure();oldRender();const dl=$("#savedBookOptions");if(dl)dl.innerHTML=state.v8.books.filter(b=>!b.done).map(b=>'<option value="'+safe(b.name)+'"></option>').join("");if(!sec.classList.contains("hide"))renderAll();else renderClasses();};
       function renderDailyQuran(){const qDate=$("#trackDate").value||today();state.tracking.quran=state.tracking.quran||{};state.tracking.quran[qDate]=state.tracking.quran[qDate]||{};const items=[["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];if(new Date(qDate+"T12:00:00").getDay()===5)items.push(["kahf10","Surah Al-Kahf · First 10 verses"]);const box=$("#dailyQuranChecks");if(!box)return;box.innerHTML=items.map(x=>'<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");box.querySelectorAll("[data-daily-quran]").forEach(b=>b.onchange=()=>{state.tracking.quran[qDate][b.dataset.dailyQuran]=b.checked;persist();});}
-      const renderTrackBeforeQuran=renderTracking;renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();};
-      $("#trackDate").onchange=renderTracking;
+      const renderTrackBeforeQuran=renderTracking;
+      let diaryActiveDate=$("#trackDate").value||today();
+      function renderDiary(){
+        const date=$("#trackDate").value||today();
+        diaryActiveDate=date;
+        state.tracking.diary=state.tracking.diary||{};
+        $("#diaryDateLabel").textContent=new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+        $("#diaryEntry").value=state.tracking.diary[date]||"";
+        const font=state.tracking.diaryFont||"simple";
+        $("#diaryFont").value=font;
+        $("#diaryEntry").classList.toggle("font-serif",font==="serif");
+        $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
+      }
+      renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
+      $("#diaryEntry").addEventListener("input",()=>{
+        ensure();
+        const date=diaryActiveDate||$("#trackDate").value||today();
+        state.tracking.diary=state.tracking.diary||{};
+        state.tracking.diary[date]=$("#diaryEntry").value;
+        persist();
+      });
+      $("#diaryFont").addEventListener("change",()=>{
+        ensure();
+        state.tracking.diaryFont=$("#diaryFont").value;
+        renderDiary();
+        persist();
+      });
+      $("#trackDate").onchange=()=>{
+        const previous=diaryActiveDate;
+        if(previous){
+          state.tracking.diary=state.tracking.diary||{};
+          state.tracking.diary[previous]=$("#diaryEntry").value;
+        }
+        diaryActiveDate=$("#trackDate").value||today();
+        renderTracking();
+        persist();
+      };
       const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
-      $("#trackDate").onchange=renderTracking;
-      ensure();setInterval(()=>{if(user&&state.v8&&state.v8.routineEnabled){let n=new Date(),t=pad(n.getHours())+":"+pad(n.getMinutes()),c=state.v8.classes.filter(x=>x.day===n.getDay()&&x.start<=t&&x.end>t);let el=$("#v8CurrentClass");if(!c.length&&el)el.remove();else if(c.length&&!el)renderClasses();}},30000);
+      ensure();renderDiary();setInterval(()=>{if(user&&state.v8&&state.v8.routineEnabled){let n=new Date(),t=pad(n.getHours())+":"+pad(n.getMinutes()),c=state.v8.classes.filter(x=>x.day===n.getDay()&&x.start<=t&&x.end>t);let el=$("#v8CurrentClass");if(!c.length&&el)el.remove();else if(c.length&&!el)renderClasses();}},30000);
     })();
 
     start();
