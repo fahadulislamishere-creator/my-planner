@@ -125,6 +125,8 @@ For each test record:
 
 These results were reported by the app owner after testing with existing accounts; they were not independently reproduced by CI.
 
+**Scope qualification:** These manual checks were performed by the owner on the published GitHub Pages app (`main`), not on the unpublished `security/e2ee-phase2` branch. They validate the observed live-app behavior only; they do not validate the branch's account-scoped storage changes or its E2EE prototypes.
+
 | Test | Result | Observation |
 |---|---|---|
 | Account A → B → A | PASS | Account data remained separated after switching. |
