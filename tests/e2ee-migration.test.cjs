@@ -48,7 +48,8 @@ test("prepares and verifies encrypted candidate while preserving legacy snapshot
 test("requires a backup reference and rejects wrong account or backup", async () => {
   const f = fixture();
   const state = { tasks: [] };
-  await assert.rejects(() => f.planner.prepare("account-a", state, { kind: "local" }), /backup reference/);
+  await assert.rejects(() => f.planner.prepare("account-a", state, { kind: "local" }), /backup/);
+  await assert.rejects(() => f.planner.prepare("account-a", state, { kind: "local", backupId: "backup-a", backupPayload: { format: "my-planner-backup", version: 1, data: { tasks: [{ id: "tampered" }] } } }), /matching, validated My Planner backup/);
   const candidate = await f.planner.prepare("account-a", state, { kind: "local", backupId: "backup-a", backupPayload: { format: "my-planner-backup", version: 1, data: state } });
   await assert.rejects(() => f.planner.verifyCandidate("account-b", candidate, "backup-a"), /invalid/);
   await assert.rejects(() => f.planner.verifyCandidate("account-a", candidate, "backup-b"), /invalid/);
