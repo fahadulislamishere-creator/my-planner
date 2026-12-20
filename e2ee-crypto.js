@@ -17,7 +17,15 @@
     new Uint8Array(bytes).forEach(byte => { binary += String.fromCharCode(byte); });
     return btoa(binary);
   };
-  const b64ToBytes = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+  const b64ToBytes = value => {
+    if (typeof value !== "string" || !value.length || value.length % 4 !== 0 ||
+        !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
+      throw new Error("Invalid base64 encoding.");
+    }
+    const bytes = Uint8Array.from(atob(value), c => c.charCodeAt(0));
+    if (bytesToB64(bytes) !== value) throw new Error("Non-canonical base64 encoding.");
+    return bytes;
+  };
   const randomBytes = length => {
     if (!root.crypto || typeof root.crypto.getRandomValues !== "function") {
       throw new Error("Secure random number generation is unavailable.");
@@ -47,9 +55,13 @@
     if (!record || typeof record.iv !== "string" || typeof record.ciphertext !== "string") {
       throw new Error("Invalid encrypted record.");
     }
+    const iv = b64ToBytes(record.iv);
+    const ciphertext = b64ToBytes(record.ciphertext);
+    if (iv.byteLength !== 12 || ciphertext.byteLength < 16) {
+      throw new Error("Invalid AES-GCM nonce or ciphertext length.");
+    }
     return new Uint8Array(await subtle().decrypt(
-      { name: "AES-GCM", iv: b64ToBytes(record.iv), additionalData, tagLength: 128 },
-      key, b64ToBytes(record.ciphertext)
+      { name: "AES-GCM", iv, additionalData, tagLength: 128 }, key, ciphertext
     ));
   }
 
@@ -168,6 +180,7 @@
     };
     validateKdfParams(params);
     const salt = b64ToBytes(envelope.kdf.salt);
+    if (salt.byteLength !== 16) throw new Error("Invalid password key salt length.");
     const wrappingKey = await derivePasswordWrappingKey(password, salt, argon2id, params);
     return unwrapDataKey(wrappingKey, userId, envelope);
   }
