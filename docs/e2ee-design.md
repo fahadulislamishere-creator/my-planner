@@ -1,6 +1,6 @@
 # My Planner End-to-End Encryption Design
 
-Status: implementation planning on `security/e2ee-phase2`. This document does not enable encryption or change production data.
+Status: crypto foundation and Chromium persistence test are under development on `security/e2ee-phase2`. The app's login, local cache, cloud sync, and realtime paths are still plaintext; no encryption is enabled and no production data has been changed.
 
 ## Goals
 
@@ -42,13 +42,14 @@ Use IndexedDB to persist a non-extractable WebCrypto CryptoKey where browser sup
 ## Implementation stages
 
 1. Vendor and pin an audited Argon2id implementation locally; verify provenance and file integrity. Avoid runtime CDN loading for password/key code.
-2. Implement and test crypto primitives, bounded Argon2id password-key envelope metadata, and serialization independently of app state.
-3. Add password capture to sign-in/sign-up and unlock or initialize the account DEK.
-4. Add IndexedDB key persistence with safe fallback behavior.
-5. Encrypt/decrypt cloud load, save, and realtime paths, then local cache and merge baseline.
-6. Add legacy migration, recovery-key flow, encrypted backup, and clear UX.
-7. Run regression tests for account isolation, offline mode, conflict merges, backup/restore, password changes, and supported browsers.
-8. Only after review and explicit approval, plan production migration and deployment.
+2. Implement and test crypto primitives, bounded Argon2id password-key envelope metadata, and serialization independently of app state. Current Node tests use a deterministic test-only KDF stub; they do not validate a real Argon2id implementation.
+3. Vendor a pinned, browser-compatible Argon2id implementation with source/license/provenance checks and known-answer vectors. This is a hard blocker: no real KDF provider is currently bundled, so the password envelope helpers cannot yet be used by the app.
+4. Add password capture to sign-in/sign-up and unlock or initialize the account DEK.
+5. Add IndexedDB key persistence with safe fallback behavior. A real Chromium persistence test is being added to CI; Safari/iOS and Firefox still require device/browser testing.
+6. Encrypt/decrypt cloud load, save, and realtime paths, then local cache and merge baseline. Do not start this until the real KDF is bundled and unlock flow is tested.
+7. Add legacy migration, recovery-key flow, encrypted backup, and clear UX.
+8. Run regression tests for account isolation, offline mode, conflict merges, backup/restore, password changes, and supported browsers.
+9. Only after review and explicit approval, plan production migration and deployment.
 
 ## Security boundary
 
