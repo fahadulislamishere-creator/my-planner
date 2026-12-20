@@ -1150,7 +1150,11 @@
       state.tracking=state.tracking||{}; state.tracking.diary=state.tracking.diary||{};
       let changed=false;
       for(const [date,value] of entries) if(typeof value==="string" && state.tracking.diary[date]!==value) { state.tracking.diary[date]=value; changed=true; }
-      if(changed) { local(); setPendingLocal(true); }
+      // A recovery backup is an unsynced-write signal even when local state
+      // already contains the same text. Otherwise cloudLoad() can treat the
+      // device as clean and replace the recovered Diary with older cloud data.
+      if(changed) local();
+      setPendingLocal(true);
       return changed;
     }
     function clearSyncedDiaryBackup(snapshot) {
