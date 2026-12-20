@@ -766,7 +766,44 @@
     .diary-font-label{font-family:Georgia,serif;font-size:18px;color:#49331d}
     #diaryFont{max-width:160px;padding:7px 9px;border:1px solid rgba(94,62,30,.45);border-radius:9px;background:rgba(255,238,205,.55);color:#49331d}
     @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}}
-  </style>
+  
+    /* Religious Activities: reduce excess vertical space without shrinking Quranic text. */
+    #religionReader > .card {
+      padding: 11px 12px;
+      margin: 6px 0 !important;
+    }
+    #religionReader > .card > .quick {
+      gap: 6px;
+      margin-top: 6px;
+    }
+    #religionReader > .card > .quick button {
+      min-height: 40px;
+      padding: 8px 9px;
+    }
+    #religionReader > .card .quran-arabic {
+      font-size: 25px !important;
+      line-height: 2.15 !important;
+      margin: 8px 0 !important;
+    }
+    #religionReader > .card .muted {
+      margin: 6px 0;
+    }
+    #religionPersonalLibrary #religionItemForm {
+      gap: 9px;
+    }
+    #religionPersonalLibrary #religionItemForm label {
+      gap: 4px;
+    }
+    #religionPersonalLibrary #religionItemForm input,
+    #religionPersonalLibrary #religionItemForm select,
+    #religionPersonalLibrary #religionItemForm textarea {
+      padding-top: 9px;
+      padding-bottom: 9px;
+    }
+    #religionPersonalLibrary #religionItemForm textarea {
+      min-height: 68px;
+    }
+</style>
 </head>
 <body>
   <main>
