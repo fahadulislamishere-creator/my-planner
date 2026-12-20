@@ -1,6 +1,6 @@
 # E2EE Free Preflight Audit
 
-Date: 2026-12-20
+Date: 2026-12-21
 Branch: `security/e2ee-phase2`
 Scope: read-only source review and free CI/browser checks only.
 
@@ -14,18 +14,18 @@ Scope: read-only source review and free CI/browser checks only.
 
 ## Latest branch verification
 
-- Latest branch commit at this update: `6b745286563c064b0e0212a397aec6e545cffd8e`.
-- GitHub Actions run #192 completed successfully on that commit. The crypto/session test step, pinned Chromium installation, and real-browser IndexedDB test step all passed.
+- Latest branch commit at this update: `62992a58672ad0a016668c07d9ae8c53231fdd38` (documentation-only update after the tested code commit).
+- GitHub Actions E2EE run #193 completed successfully; its crypto/session unit-test step, pinned Chromium installation, and real-browser IndexedDB test step all passed. Health progress browser smoke run #73 also completed successfully.
+- A pre-review backup branch was created at the reviewed head: `backup/e2ee-before-final-review-2026-12-21`.
 - Added `tests/backup-export-warning.test.cjs` and included it in the E2EE CI test command. The test checks that plaintext backup confirmation appears before serialization/download and that cancellation exits early.
 - The backup warning change is limited to the existing explicit JSON export flow; it does not encrypt the file or change the backup format.
 - CI success does not replace manual legacy-data/account-switch tests, real Supabase integration, cross-device compatibility, or independent security review.
 
 ## Verified repository state
 
-- Draft PR #18 remains open and unmerged.
-- Head at review start: `a83833f46616f679dddfea53a5be0280bb595ca5`.
-- Latest reported CI at that head: E2EE tests and Health browser smoke test both completed successfully.
-- E2EE test run reported 73 unit tests and Chromium IndexedDB browser coverage passing.
+- Draft PR #18 remains open, draft, and unmerged; head is `62992a58672ad0a016668c07d9ae8c53231fdd38`.
+- E2EE run #193 and Health progress browser smoke run #73 both completed successfully on the tested code head. The workflow job reports all steps completed successfully.
+- These CI results cover the isolated E2EE prototypes and browser IndexedDB/recovery tests, not the live planner app's Supabase or cross-browser integration.
 - The E2EE helpers remain prototypes and are not imported by `index.html`.
 
 ## Free static review findings
@@ -83,3 +83,22 @@ The current `cloudLoad()`, `cloudSave()`, and realtime subscription read and wri
 ## Safe next step
 
 Continue with free repository-side tests and a user-facing legacy-data recovery test plan. Keep E2EE disabled. A disposable Supabase environment is needed before claiming database/RLS/JSONB integration is verified.
+
+
+## User-reported live-app manual checks (2026-12-21)
+
+The user manually tested the existing GitHub Pages app with two existing accounts. Results below are recorded as user-reported observations, not independently reproduced by CI:
+
+- **Account A/B isolation — PASS (user-reported):** Account A used a normal Chrome profile; Account B was tested in a separate Brave/Incognito browser context. The user reported that each account saw only its own planner data.
+- **Offline persistence and reconnect sync — PASS (user-reported):** An offline task survived reload while offline and synchronized after connectivity returned.
+- **Account switching — PASS (user-reported):** Switching accounts and returning to each account preserved the separate account data.
+- **Realtime update — PASS (user-reported):** With Account A open in two separate browser sessions, a task appeared in the second session in about one second without manual refresh.
+- **Backup export/JSON readability — PASS (user-reported):** The user exported a version-1 JSON backup and confirmed it contained planner data. This verifies export only; it also confirms that the current backup is plaintext.
+- **Backup restore — BLOCKED:** The app has no validated import/restore path. Do not attempt an improvised restore against a real account.
+- **Legacy-key non-import, delayed stale-response race, storage-write failure, and cloud-merge conflict regression — NOT TESTED:** These remain outstanding manual checks.
+
+Do not record the user's actual task titles, diary entries, prayer details, account identifiers, or backup contents in this audit. The backup file is sensitive plaintext and should remain private.
+
+## Final review status
+
+The free branch-side checks are complete for this pass. No further app, database, or deployment changes were made. The account-isolation and sync behavior observed by the user is encouraging, but it does not establish encryption. Keep E2EE disabled and keep PR #18 draft until the release blockers above are addressed.
