@@ -89,11 +89,33 @@
     }
   }
 
-  // The caller must supply the audited Argon2id adapter. No PBKDF2 downgrade.
-  async function derivePasswordWrappingKey(password, salt, argon2id) {
+  // KDF settings are carried in the envelope and bounded before running Argon2id.
+  // Final security parameters must be selected after real-device benchmarking.
+  function validateKdfParams(params) {
+    if (!params || params.name !== "argon2id" || params.version !== 19 ||
+        !Number.isInteger(params.memorySize) || params.memorySize < 8192 || params.memorySize > 262144 ||
+        !Number.isInteger(params.iterations) || params.iterations < 1 || params.iterations > 10 ||
+        !Number.isInteger(params.parallelism) || params.parallelism < 1 || params.parallelism > 4 ||
+        params.memorySize < 8 * params.parallelism || params.hashLength !== 32) {
+      throw new Error("Invalid or unsupported Argon2id parameters.");
+    }
+  }
+
+  // The caller must supply the audited, locally bundled Argon2id adapter.
+  // No PBKDF2 downgrade or implicit work-factor defaults.
+  async function derivePasswordWrappingKey(password, salt, argon2id, params) {
     if (typeof password !== "string" || !password.length) throw new Error("Password is required.");
     if (typeof argon2id !== "function") throw new Error("A locally bundled Argon2id provider is required.");
-    const raw = await argon2id(password, salt);
+    if (!(salt instanceof Uint8Array) || salt.byteLength < 16 || salt.byteLength > 64) {
+      throw new Error("Invalid Argon2id salt.");
+    }
+    validateKdfParams(params);
+    const raw = await argon2id(password, salt, {
+      iterations: params.iterations,
+      parallelism: params.parallelism,
+      memorySize: params.memorySize,
+      hashLength: params.hashLength
+    });
     if (!(raw instanceof Uint8Array)) throw new Error("Argon2id provider returned an invalid key.");
     try {
       if (raw.byteLength !== 32) throw new Error("Argon2id provider returned an invalid key.");
@@ -101,6 +123,45 @@
     } finally {
       raw.fill(0);
     }
+  }
+
+  async function createPasswordKeyEnvelope(password, userId, rawDataKey, argon2id, params) {
+    if (!userId) throw new Error("Account identity is required.");
+    validateKdfParams(params);
+    const salt = randomBytes(16);
+    const wrappingKey = await derivePasswordWrappingKey(password, salt, argon2id, params);
+    const wrapped = await wrapDataKey(wrappingKey, userId, rawDataKey);
+    return {
+      ...wrapped,
+      kdf: {
+        name: "argon2id",
+        version: 19,
+        salt: bytesToB64(salt),
+        memorySize: params.memorySize,
+        iterations: params.iterations,
+        parallelism: params.parallelism,
+        hashLength: 32
+      }
+    };
+  }
+
+  async function openPasswordKeyEnvelope(password, userId, envelope, argon2id) {
+    if (!envelope || envelope.format !== "my-planner-key-envelope" || envelope.version !== VERSION ||
+        !envelope.kdf || envelope.kdf.name !== "argon2id" || envelope.kdf.version !== 19) {
+      throw new Error("Unsupported password key envelope.");
+    }
+    const params = {
+      name: envelope.kdf.name,
+      version: envelope.kdf.version,
+      memorySize: envelope.kdf.memorySize,
+      iterations: envelope.kdf.iterations,
+      parallelism: envelope.kdf.parallelism,
+      hashLength: envelope.kdf.hashLength
+    };
+    validateKdfParams(params);
+    const salt = b64ToBytes(envelope.kdf.salt);
+    const wrappingKey = await derivePasswordWrappingKey(password, salt, argon2id, params);
+    return unwrapDataKey(wrappingKey, userId, envelope);
   }
 
   function openKeyStore() {
@@ -167,7 +228,7 @@
 
   root.MyPlannerE2EE = Object.freeze({
     version: VERSION, createDataKeyMaterial, importDataKey, encryptPlannerState, decryptPlannerState,
-    wrapDataKey, unwrapDataKey, derivePasswordWrappingKey,
+    wrapDataKey, unwrapDataKey, derivePasswordWrappingKey, createPasswordKeyEnvelope, openPasswordKeyEnvelope,
     storeDeviceKey, loadDeviceKey, removeDeviceKey
   });
 })(typeof window !== "undefined" ? window : globalThis);
