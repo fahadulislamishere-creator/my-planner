@@ -17,10 +17,13 @@ function section(start, end) {
 }
 
 test("private local-storage keys are namespaced by the authenticated user ID", () => {
-  const match = source.match(/function accountStorageKey\\(key\\)\\s*\\{[\\s\\S]*?\\n    \\}/);
-  assert.ok(match, "accountStorageKey must exist");
+  const start = source.indexOf("function accountStorageKey(key)");
+  assert.ok(start >= 0, "accountStorageKey must exist");
+  const end = source.indexOf("\n    }", start);
+  assert.ok(end > start, "accountStorageKey must have a complete function body");
+  const declaration = source.slice(start, end + 6);
   const sandbox = { user: { id: "account-a" }, encodeURIComponent, Error };
-  const keyFor = vm.runInNewContext(`(${match[0]})`, sandbox);
+  const keyFor = vm.runInNewContext(`(${declaration})`, sandbox);
   assert.equal(keyFor("data"), "myplanner:account-a:data");
   sandbox.user = { id: "account-b" };
   assert.equal(keyFor("data"), "myplanner:account-b:data");
@@ -28,9 +31,9 @@ test("private local-storage keys are namespaced by the authenticated user ID", (
 });
 
 test("private storage helpers always pass through the account namespace", () => {
-  assert.match(source, /function accountGet\\(key\\) \\{ try \\{ return localStorage\\.getItem\\(accountStorageKey\\(key\\)\\);/);
-  assert.match(source, /function accountSet\\(key, value\\) \\{ localStorage\\.setItem\\(accountStorageKey\\(key\\), value\\);/);
-  assert.match(source, /function accountRemove\\(key\\) \\{ localStorage\\.removeItem\\(accountStorageKey\\(key\\)\\);/);
+  assert.ok(source.includes("function accountGet(key) { try { return localStorage.getItem(accountStorageKey(key));"));
+  assert.ok(source.includes("function accountSet(key, value) { localStorage.setItem(accountStorageKey(key), value);"));
+  assert.ok(source.includes("function accountRemove(key) { localStorage.removeItem(accountStorageKey(key));"));
 });
 
 test("switching accounts clears in-memory state before loading the new account cache", () => {
@@ -44,8 +47,8 @@ test("switching accounts clears in-memory state before loading the new account c
 
 test("sign-out invalidates in-flight work and clears the visible account state", () => {
   const auth = section("db.auth.onAuthStateChange", '$("#authform").onsubmit');
-  assert.match(auth, /accountGeneration\\+\\+;/);
-  assert.match(auth, /user = null;/);
-  assert.match(auth, /state = emptyPlannerState\\(\\);/);
+  assert.ok(auth.includes("accountGeneration++;"));
+  assert.ok(auth.includes("user = null;"));
+  assert.ok(auth.includes("state = emptyPlannerState();"));
   assert.ok(auth.indexOf("state = emptyPlannerState();") < auth.indexOf('$("#app").classList.add("hide")'));
 });
