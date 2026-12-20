@@ -36,7 +36,7 @@ Status: isolated session-lifecycle prototype added on the security/e2ee-phase2 b
 4. **Backup and recovery**
    - Add encrypted backup/restore and clearly label plaintext export as sensitive, with a confirmation step.
    - Design and test recovery-key setup before any production migration. Password reset alone cannot recover the DEK.
-   - Interrupted first-time setup must use the separately documented password-protected pending-recovery envelope proposal; until that is implemented and tested, keep the existing fail-closed behavior. Never persist a plaintext recovery code or raw recovery key to resume setup.
+   - The isolated recovery controller now supports pending setup resume: it requires password re-entry, the existing local device key, planner-data verification, and an atomic server `pending` → `confirmed` transition that clears the temporary password-protected recovery-key envelope. The real Supabase adapter/schema and UI wiring are still not implemented; keep sync disabled until those pieces exist. Never persist a plaintext recovery code or raw recovery key.
    - Password change must re-wrap the DEK; it must not re-encrypt all planner records.
 
 5. **Migration and rollout**
