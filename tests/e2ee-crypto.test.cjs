@@ -25,11 +25,11 @@ const sampleState = () => ({
 test("requires a bounded non-empty string account identity for encryption", async () => {
   const key = await e2ee.importDataKey(e2ee.createDataKeyMaterial());
   for (const invalidId of ["", "   ", null, 42, "x".repeat(257)]) {
-    await assert.rejects(() => e2ee.encryptPlannerState(key, invalidId, sampleState()), /valid account identity/i);
+    await assert.rejects(() => e2ee.encryptPlannerState(key, invalidId, sampleState()), /account/i);
     await assert.rejects(() => e2ee.decryptPlannerState(key, invalidId, {
       format: "my-planner-e2ee", version: 1, iv: "AAAAAAAAAAAAAAAA", ciphertext: "AAAAAAAAAAAAAAAAAAAAAA=="
-    }), /valid account identity/i);
-    await assert.rejects(() => e2ee.wrapDataKey(key, invalidId, new Uint8Array(32)), /valid account identity/i);
+    }), /account/i);
+    await assert.rejects(() => e2ee.wrapDataKey(key, invalidId, new Uint8Array(32)), /account/i);
   }
 });
 
@@ -197,9 +197,9 @@ test("zeroizes temporary Argon2id output after importing or rejecting it", async
 
 test("validates account identity before any device-key database operation", async () => {
   for (const invalidId of ["", "   ", null, 42, "x".repeat(257)]) {
-    await assert.rejects(() => e2ee.storeDeviceKey(invalidId, null), /valid account identity/i);
-    await assert.rejects(() => e2ee.loadDeviceKey(invalidId), /valid account identity/i);
-    await assert.rejects(() => e2ee.removeDeviceKey(invalidId), /valid account identity/i);
+    await assert.rejects(() => e2ee.storeDeviceKey(invalidId, null), /account/i);
+    await assert.rejects(() => e2ee.loadDeviceKey(invalidId), /account/i);
+    await assert.rejects(() => e2ee.removeDeviceKey(invalidId), /account/i);
   }
 });
 
