@@ -195,6 +195,47 @@
   }
 
 
+  // A pending recovery key is temporarily wrapped by the login-password KDF key.
+  // It uses distinct AAD and a distinct envelope format from the DEK envelope.
+  async function createPendingRecoveryKeyEnvelope(password, userId, rawRecoveryKey, argon2id, params) {
+    aad("pending-recovery-key", userId);
+    if (!(rawRecoveryKey instanceof Uint8Array) || rawRecoveryKey.byteLength !== 32) {
+      throw new Error("Invalid recovery key material.");
+    }
+    validateKdfParams(params);
+    const salt = randomBytes(16);
+    const wrappingKey = await derivePasswordWrappingKey(password, salt, argon2id, params);
+    const sealed = await encryptBytes(wrappingKey, rawRecoveryKey, aad("pending-recovery-key", userId));
+    return {
+      format: "my-planner-pending-recovery-key-envelope", version: VERSION, ...sealed,
+      kdf: { name: "argon2id", version: 19, salt: bytesToB64(salt),
+        memorySize: params.memorySize, iterations: params.iterations,
+        parallelism: params.parallelism, hashLength: 32 }
+    };
+  }
+
+  async function openPendingRecoveryKeyEnvelope(password, userId, envelope, argon2id) {
+    aad("pending-recovery-key", userId);
+    if (!envelope || envelope.format !== "my-planner-pending-recovery-key-envelope" ||
+        envelope.version !== VERSION || !envelope.kdf || envelope.kdf.name !== "argon2id" ||
+        envelope.kdf.version !== 19) {
+      throw new Error("Unsupported pending recovery key envelope.");
+    }
+    const params = { name: envelope.kdf.name, version: envelope.kdf.version,
+      memorySize: envelope.kdf.memorySize, iterations: envelope.kdf.iterations,
+      parallelism: envelope.kdf.parallelism, hashLength: envelope.kdf.hashLength };
+    validateKdfParams(params);
+    const salt = b64ToBytes(envelope.kdf.salt);
+    if (salt.byteLength !== 16) throw new Error("Invalid pending recovery key salt length.");
+    const wrappingKey = await derivePasswordWrappingKey(password, salt, argon2id, params);
+    const raw = await decryptBytes(wrappingKey, envelope, aad("pending-recovery-key", userId));
+    if (raw.byteLength !== 32) {
+      raw.fill(0);
+      throw new Error("Invalid pending recovery key length.");
+    }
+    return raw; // Caller must zeroize after reconstructing the recovery code.
+  }
+
   // Recovery keys are independent random secrets, not derived from the login password.
   // The printable code is a canonical Base64 encoding of 256 bits of entropy.
   function createRecoveryKeyMaterial() {
@@ -335,6 +376,7 @@
   root.MyPlannerE2EE = Object.freeze({
     version: VERSION, createDataKeyMaterial, importDataKey, encryptPlannerState, decryptPlannerState,
     wrapDataKey, unwrapDataKey, derivePasswordWrappingKey, createPasswordKeyEnvelope, openPasswordKeyEnvelope,
+    createPendingRecoveryKeyEnvelope, openPendingRecoveryKeyEnvelope,
     createRecoveryKeyMaterial, exportRecoveryKeyCode, importRecoveryKeyCode, createRecoveryKeyEnvelope, openRecoveryKeyEnvelope,
     storeDeviceKey, loadDeviceKey, removeDeviceKey
   });
