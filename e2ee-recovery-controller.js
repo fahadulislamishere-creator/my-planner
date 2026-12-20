@@ -73,7 +73,7 @@
       startSetup: controller.startSetup,
       resumeSetup: controller.resumeSetup,
       resumeAfterReload: controller.resumeAfterReload,
-      getConfirmationChallenge: controller.getConfirmationChallenge,
+      getRecoveryCode: controller.getRecoveryCode,\n      getConfirmationChallenge: controller.getConfirmationChallenge,
       confirmRecoverySaved: controller.confirmRecoverySaved,
       recover: controller.recover,
       lock: controller.lock,
