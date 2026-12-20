@@ -49,6 +49,17 @@
     function equalJson(a, b) {
       return JSON.stringify(a) === JSON.stringify(b);
     }
+    function createChallenge(code) {
+      if (!root.crypto || typeof root.crypto.getRandomValues !== "function" || code.length < 4) {
+        throw new Error("Secure recovery confirmation is unavailable.");
+      }
+      const values = new Uint32Array(2);
+      root.crypto.getRandomValues(values);
+      const first = values[0] % code.length;
+      let second = values[1] % (code.length - 1);
+      if (second >= first) second += 1;
+      return [first, second];
+    }
 
     async function inspect(id) {
       const ticket = reset(id);
@@ -92,7 +103,7 @@
         pending = created;
         if (!pending || !pending.deviceKey || !pending.passwordEnvelope ||
             !pending.recoveryEnvelope || typeof pending.recoveryCode !== "string" ||
-            !pending.recoveryCode.length) throw new Error("Incomplete setup material.");
+            pending.recoveryCode.length < 4) throw new Error("Incomplete setup material.");
         await ensureDeviceKeyStored(ticket, id);
         if (!current(ticket, id)) return snapshot();
         await persistPending(ticket, id);
@@ -131,7 +142,7 @@
       await deps.verifyPlannerData(id, pending.deviceKey);
       if (!current(ticket, id)) return snapshot();
       recoveryCode = pending.recoveryCode;
-      challenge = [1, Math.max(0, recoveryCode.length - 2)];
+      challenge = createChallenge(recoveryCode);
       status = "awaiting-recovery-confirmation";
       error = null;
       return snapshot();
