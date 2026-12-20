@@ -115,3 +115,48 @@ test("rejects backup mismatch before creating a pending migration", async () => 
   assert.equal(f.flow.snapshot().awaitingConfirmation, false);
   assert.equal(f.calls.length, 0);
 });
+
+test("backup preview exposes only safe metadata and performs no writes", () => {
+  const f = fixture();
+  const data = { tasks: [{ id: "secret-id", title: "Private task title" }, { id: "2" }] };
+  const preview = f.flow.preview("user-a", JSON.stringify({
+    format: "my-planner-backup", version: 1, exported_at: "2026-12-21T00:00:00.000Z", data
+  }), { kind: "local", backupId: "backup-preview" });
+  assert.deepEqual({ ...preview }, {
+    valid: true, accountId: "user-a", source: "local", backupId: "backup-preview",
+    exportedAt: "2026-12-21T00:00:00.000Z", taskCount: 2,
+    encrypted: false, writesPerformed: false
+  });
+  assert.equal(JSON.stringify(preview).includes("Private task title"), false);
+  assert.equal(f.calls.length, 0);
+});
+
+test("concurrent commits cannot write the same migration twice", async () => {
+  const data = { tasks: [] };
+  let release;
+  let writes = 0;
+  const crypto = {
+    encryptPlannerState: async () => ({ ciphertext: "encrypted" }),
+    decryptPlannerState: async () => data
+  };
+  const flow = sandbox.MyPlannerE2EELegacyMigration.createLegacyMigrationFlow({
+    backup: sandbox.MyPlannerE2EEBackup,
+    migration: sandbox.MyPlannerE2EEMigration,
+    crypto,
+    getKey: async () => ({}),
+    writeEncrypted: async () => {
+      writes += 1;
+      await new Promise(resolve => { release = resolve; });
+      return { saved: true };
+    }
+  });
+  await flow.prepare("user-a", backupText(data), data, { kind: "local", backupId: "backup-race" });
+  const first = flow.commit("user-a", true);
+  await Promise.resolve();
+  await assert.rejects(() => flow.commit("user-a", true), /already in progress/);
+  assert.equal(writes, 1);
+  release();
+  const result = await first;
+  assert.equal(result.saved, true);
+  assert.equal(writes, 1);
+});
