@@ -1011,7 +1011,9 @@
     function accountGet(key) { try { return localStorage.getItem(accountStorageKey(key)); } catch (_) { return null; } }
     function accountSet(key, value) { localStorage.setItem(accountStorageKey(key), value); }
     function accountRemove(key) { localStorage.removeItem(accountStorageKey(key)); }
-    let state = { tasks: [], tracking: { days: {}, reading: [] } };
+    function emptyPlannerState() { return { tasks: [], tracking: { days: {}, reading: [] } }; }
+    let state = emptyPlannerState();
+    let accountGeneration = 0;
     let channel = null;
     let range = "d";
     let saving = false;
@@ -1027,7 +1029,11 @@
     let editingId = null;
     let expandedTaskId = null;
     let progressGroup = "salat";
-    let notifiedKeys = new Set(JSON.parse(localStorage.getItem("myplanner_notified") || "[]"));
+    let notifiedKeys = new Set();
+    function loadNotifiedKeys() {
+      try { return new Set(JSON.parse(accountGet("notified") || "[]")); }
+      catch (_) { return new Set(); }
+    }
 
     const GROUPS = {
       salat: { label: "🤲 Salat", cats: ["namaz"], hint: "Track each of the five daily prayers separately" },
@@ -1602,7 +1608,7 @@
         if(now>=triggerMs&&now<=startMs+60000&&!notifiedKeys.has(key)){
           notifiedKeys.add(key);
           try{
-            localStorage.setItem("myplanner_notified",JSON.stringify([...notifiedKeys].slice(-50)));
+            accountSet("notified",JSON.stringify([...notifiedKeys].slice(-50)));
             if(document.visibilityState==="visible")playReminderSound();
             const notice={body:remindMins>0?"Starts in "+remindMins+" min ("+t.time+")":"Starting now ("+t.time+")",tag:key,icon:"./icon.svg",badge:"./icon.svg",silent:false,vibrate:[250,100,250]};
             if("serviceWorker"in navigator)navigator.serviceWorker.ready.then(reg=>reg.showNotification("Up Next: "+t.title,notice)).catch(()=>new Notification("Up Next: "+t.title,notice));
@@ -1752,11 +1758,15 @@
 
     async function cloudLoad() {
       if (!user || !db || !navigator.onLine) throw new Error("Cloud unavailable");
+      const ownerId = user.id;
+      const generation = accountGeneration;
       status("Checking sync…");
       const pending = hasPendingLocal();
       const { data, error } = await db.from("planner_data")
         .select("data, updated_at").eq("user_id", user.id).maybeSingle();
       if (error) throw error;
+      // A response started for a previous account must never be applied to the current one.
+      if (user?.id !== ownerId || accountGeneration !== generation) return;
 
       if (pending && data?.data?.tasks) {
         const conflicts={count:0};
@@ -1815,6 +1825,8 @@
         return;
       }
       saving=true;
+      const ownerId = user.id;
+      const generation = accountGeneration;
       status("Syncing…");
       try {
         let attempts=0;
@@ -1825,6 +1837,8 @@
           const {data:current,error:readError}=await db.from("planner_data")
             .select("data, updated_at").eq("user_id",user.id).maybeSingle();
           if(readError) throw readError;
+          // Do not let an in-flight request from account A write into account B.
+          if (user?.id !== ownerId || accountGeneration !== generation) return;
 
           let snapshot=JSON.parse(JSON.stringify(state));
           let baseline=cloudVersion();
@@ -1838,6 +1852,7 @@
               setCloudVersion(current.updated_at);
               if(conflicts.count) status("Merging changes · local edits take priority on overlapping fields");
             }
+            if (user?.id !== ownerId || accountGeneration !== generation) return;
             const nextTime=new Date(Math.max(Date.now(),(Date.parse(current.updated_at)||0)+1)).toISOString();
             const result=await db.from("planner_data")
               .update({data:snapshot,updated_at:nextTime})
@@ -1853,6 +1868,7 @@
               status("Cloud record missing · local data kept");
               return;
             }
+            if (user?.id !== ownerId || accountGeneration !== generation) return;
             const inserted=await db.from("planner_data")
               .insert({user_id:user.id,data:snapshot,updated_at:new Date().toISOString()})
               .select("data, updated_at").maybeSingle();
@@ -1913,9 +1929,13 @@
     }
 
     function subscribe() {
+      if (!user) return;
+      const ownerId = user.id;
+      const generation = accountGeneration;
       if (channel) db.removeChannel(channel);
       channel = db.channel("planner-sync")
         .on("postgres_changes", { event: "*", schema: "public", table: "planner_data", filter: "user_id=eq." + user.id }, p => {
+          if (user?.id !== ownerId || accountGeneration !== generation) return;
           if (p.eventType === "DELETE") {
             syncConflict = true;
             status("Cloud record deleted · local data kept");
@@ -1949,9 +1969,14 @@
     async function enter(u) {
       if (user?.id !== u?.id) {
         if (channel) { try { await db.removeChannel(channel); } catch (_) {} channel = null; }
+        accountGeneration++;
         pendingSync = false;
         localDataLoaded = false;
         syncConflict = false;
+        state = emptyPlannerState();
+        notifiedKeys = loadNotifiedKeys();
+        legacyRecoveryRequired = false;
+        legacyBackupDone = false;
         saveRevision = 0;
         syncedRevision = 0;
         saveRequestedWhileSaving = false;
@@ -1969,8 +1994,10 @@
       }
       try {
         await cloudLoad();
+        if (user?.id !== u.id) return;
         subscribe();
       } catch (e) {
+        if (user?.id !== u.id) return;
         status(hasPendingLocal() ? "Offline · changes pending" : "Offline · local data");
         localLoad();
         render();
@@ -2016,11 +2043,13 @@
         if (s?.user && user?.id !== s.user.id) enter(s.user);
         if (!s) {
           if (channel) { db.removeChannel(channel); channel = null; }
+          accountGeneration++;
           user = null;
           pendingSync = false;
+          notifiedKeys = new Set();
           localDataLoaded = false;
           syncConflict = false;
-          state = { tasks: [], tracking: { days: {}, reading: [] } };
+          state = emptyPlannerState();
           $("#app").classList.add("hide");
           $("#auth").classList.remove("hide");
         }
