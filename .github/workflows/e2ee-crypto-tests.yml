@@ -16,8 +16,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run crypto unit tests
-        run: node --test tests/e2ee-crypto.test.cjs
+      - name: Run crypto and session unit tests
+        run: node --test tests/e2ee-crypto.test.cjs tests/e2ee-session.test.cjs
       - name: Install pinned Chromium test runner
         run: |
           npm install --no-save --package-lock=false playwright@1.56.1
