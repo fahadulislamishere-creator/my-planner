@@ -16,6 +16,7 @@
     let challenge = null;
     let error = null;
     let generation = 0;
+    const canResumeAfterReload = [deps.loadDeviceKey, deps.openPendingRecoveryCode, deps.confirmSetup].every(fn => typeof fn === "function");
 
     const snapshot = () => Object.freeze({
       status, accountId, canSync: status === "ready", recoveryCodeVisible: !!recoveryCode,
@@ -102,7 +103,7 @@
         if (!current(ticket, id)) return snapshot();
         pending = created;
         if (!pending || !pending.deviceKey || !pending.passwordEnvelope ||
-            !pending.recoveryEnvelope || typeof pending.recoveryCode !== "string" ||
+            !pending.recoveryEnvelope || !pending.pendingRecoveryKeyEnvelope || typeof pending.recoveryCode !== "string" ||
             pending.recoveryCode.length < 4) throw new Error("Incomplete setup material.");
         await ensureDeviceKeyStored(ticket, id);
         if (!current(ticket, id)) return snapshot();
@@ -162,6 +163,44 @@
       }
     }
 
+    async function resumeAfterReload(id, password) {
+      if (!canResumeAfterReload) throw new Error("Safe setup resume adapters are unavailable.");
+      const ticket = reset(id);
+      try {
+        const envelopes = await deps.readEnvelopes(id);
+        if (!current(ticket, id)) return snapshot();
+        if (!envelopes || envelopes.setupStatus !== "pending" || !envelopes.pendingRecoveryKeyEnvelope ||
+            !envelopes.passwordEnvelope || !envelopes.recoveryEnvelope) {
+          status = "existing-envelope";
+          error = "No resumable pending setup was found. No replacement key was created.";
+          return snapshot();
+        }
+        const deviceKey = await deps.loadDeviceKey(id);
+        if (!current(ticket, id)) return snapshot();
+        if (!deviceKey) {
+          status = "orphaned-device-key";
+          error = "The local device key is missing. Setup cannot be resumed safely on this device.";
+          return snapshot();
+        }
+        const recoveryCode = await deps.openPendingRecoveryCode(id, password, envelopes.pendingRecoveryKeyEnvelope);
+        if (!current(ticket, id)) return snapshot();
+        if (typeof recoveryCode !== "string" || recoveryCode.length < 4) throw new Error("Pending recovery key could not be reconstructed.");
+        await deps.verifyPlannerData(id, deviceKey);
+        if (!current(ticket, id)) return snapshot();
+        pending = { deviceKey, passwordEnvelope: envelopes.passwordEnvelope,
+          recoveryEnvelope: envelopes.recoveryEnvelope,
+          pendingRecoveryKeyEnvelope: envelopes.pendingRecoveryKeyEnvelope, recoveryCode };
+        deviceKeyStored = true;
+        recoveryCode = pending.recoveryCode;
+        challenge = createChallenge(recoveryCode);
+        status = "awaiting-recovery-confirmation";
+        error = null;
+        return snapshot();
+      } catch (cause) {
+        return fail(ticket, id, cause, "locked");
+      }
+    }
+
     function getConfirmationChallenge() {
       if (status !== "awaiting-recovery-confirmation" || !recoveryCode || !challenge) {
         throw new Error("Recovery confirmation is not available.");
@@ -169,21 +208,26 @@
       return Object.freeze(challenge.slice());
     }
 
-    function confirmRecoverySaved(answer) {
-      if (status !== "awaiting-recovery-confirmation" || !recoveryCode || !challenge) {
+    async function confirmRecoverySaved(answer) {
+      if (status !== "awaiting-recovery-confirmation" || !recoveryCode || !challenge || !pending) {
         throw new Error("Recovery confirmation is not available.");
       }
       const expected = challenge.map(index => recoveryCode[index]).join("");
-      if (typeof answer !== "string" || answer !== expected) {
-        throw new Error("Recovery confirmation did not match.");
-      }
-      recoveryCode = null;
-      challenge = null;
-      pending = null;
-      deviceKeyStored = false;
-      status = "ready";
-      error = null;
-      return snapshot();
+      if (typeof answer !== "string" || answer !== expected) throw new Error("Recovery confirmation did not match.");
+      if (typeof deps.confirmSetup !== "function") throw new Error("Atomic server confirmation is unavailable; sync remains locked.");
+      const ticket = generation, id = accountId;
+      try {
+        await deps.confirmSetup(id, pending.pendingRecoveryKeyEnvelope);
+        if (!current(ticket, id)) return snapshot();
+        const confirmed = await deps.readEnvelopes(id);
+        if (!current(ticket, id)) return snapshot();
+        if (!confirmed || confirmed.setupStatus !== "confirmed" || confirmed.pendingRecoveryKeyEnvelope != null) {
+          throw new Error("Server setup confirmation could not be verified.");
+        }
+        recoveryCode = null; challenge = null; pending = null; deviceKeyStored = false;
+        status = "ready"; error = null;
+        return snapshot();
+      } catch (cause) { return fail(ticket, id, cause, "awaiting-recovery-confirmation"); }
     }
 
     async function recover(id, code) {
@@ -224,7 +268,7 @@
     }
 
     return Object.freeze({
-      snapshot, inspect, startSetup, resumeSetup, getConfirmationChallenge,
+      snapshot, inspect, startSetup, resumeSetup, resumeAfterReload, getConfirmationChallenge,
       confirmRecoverySaved, recover, lock, signOut: lock
     });
   }
