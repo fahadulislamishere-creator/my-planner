@@ -20,10 +20,16 @@ Status: isolated session-lifecycle, encrypted-storage-boundary, and non-destruct
 
 This prototype is a lifecycle foundation, not an application integration or a security audit.
 
+## Isolated authentication/unlock gate prototype
+
+`e2ee-auth-gate.js` now orchestrates the existing session controller without retaining passwords or touching planner data. Restored sessions attempt IndexedDB key restore and remain locked with a `password-required` reason when no device key exists. Password unlock fetches the account's existing envelope and fails closed if it is missing; it never silently treats a legacy account as a new account. A separate explicit `initializeNewAccount()` path refuses to overwrite an existing envelope, persists the new password envelope before invoking the planner-load callback, and locks on persistence failure. All asynchronous paths use an operation generation to ignore stale completion after sign-out/account switch. The module is not wired into `index.html`, Supabase, or the live app. `tests/e2ee-auth-gate.test.cjs` covers restore, password unlock, missing-envelope behavior, explicit initialization order, duplicate initialization protection, and sign-out races.
+
+This is an integration seam and testable prototype only; it is not an application authentication integration or security audit.
+
 ## Required integration sequence
 
 1. **Unlock lifecycle before data-path changes**
-   - Add an explicit locked/unlocked account state.
+   - Add an explicit locked/unlocked account state. The isolated `e2ee-auth-gate.js` prototype now models this gate; it still needs UI and Supabase envelope adapter integration.
    - After password sign-in or sign-up, use the password only in memory to create/open the password-wrapped DEK; never persist it or log it.
    - On session restore, first attempt to load that account's non-extractable device key from IndexedDB. If absent, show an unlock prompt; do not fetch/decrypt planner data yet.
    - Ensure auth state callbacks cannot race or enter the same account twice while an unlock is pending.
@@ -95,3 +101,11 @@ The branch's current index.html was inspected without modifying application code
 5. Add encrypted backup/restore and recovery-key UX, then migration tooling and controlled compatibility rollout.
 
 No application code, database schema, live data, or deployment was changed by this audit. The existing app remains plaintext and E2EE remains disabled.
+
+
+## Auth gate prototype implementation notes
+
+- Added `e2ee-auth-gate.js` and `tests/e2ee-auth-gate.test.cjs` on `security/e2ee-phase2`.
+- The gate does not retain the password, write planner data, or change Supabase. It invokes an injected `onUnlocked` callback only after session restore/unlock succeeds and, for new accounts, after envelope persistence succeeds.
+- Existing accounts with no envelope fail closed. Account initialization is a separate explicit method and cannot replace an existing envelope.
+- Application code, database schema/data, `main`, and deployment remain unchanged. E2EE remains disabled.
