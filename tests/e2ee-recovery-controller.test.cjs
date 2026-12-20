@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const sandbox = { Object, Error, Promise, Math, JSON, Uint32Array };
+const sandbox = { Object, Error, Promise, Math, JSON, Uint32Array, crypto: { getRandomValues(a) { a[0] = 1; a[1] = 3; return a; } } };
 sandbox.window = sandbox;
 for (const file of ["e2ee-recovery-flow.js", "e2ee-recovery-controller.js"]) {
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sandbox, { filename: file });
@@ -68,14 +68,19 @@ test("recovery adapter zeroes temporary raw key material after setup creation", 
     openPendingRecoveryKeyEnvelope: async () => new Uint8Array(32),
     storeDeviceKey: async () => {}
   };
+  let row = null;
+  const repository = {
+    read: async () => row,
+    insertIfAbsent: async (_id, value) => { if (row) return false; row = value; return true; },
+    confirmPending: async () => { row = { ...row, setupStatus: "confirmed", pendingRecoveryKeyEnvelope: null }; return true; }
+  };
   const controller = sandbox.MyPlannerE2EERecoveryController.createRecoveryController({
-    crypto, repository: { read: async () => null, insertIfAbsent: async () => true, confirmPending: async () => true },
-    argon2id: async () => new Uint8Array(32), kdfParams: { memoryKiB: 65536, iterations: 3, parallelism: 1 }
+    crypto, repository, argon2id: async () => new Uint8Array(32),
+    kdfParams: { memoryKiB: 65536, iterations: 3, parallelism: 1 }
   });
-  const deps = sandbox.MyPlannerE2EERecoveryController;
-  assert.ok(controller && deps);
-  // Exercise setup creation through the flow; it is intentionally kept behind the state machine.
-  await assert.rejects(() => controller.startSetup("acct-test", "password"), /./);
+  const result = await controller.startSetup("acct-test", "password");
+  assert.equal(result.status, "awaiting-recovery-confirmation");
+  assert.equal(result.canSync, false);
   assert.equal(rawData.every(value => value === 0), true);
   assert.equal(rawRecovery.every(value => value === 0), true);
 });
