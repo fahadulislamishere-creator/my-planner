@@ -185,6 +185,11 @@ test("late setup creation for a signed-out account cannot erase the next account
     storeDeviceKey: async (id, key) => devices.set(id, key),
     saveEnvelopes: async (id, row) => server.set(id, row),
     verifyPlannerData: async (id, key) => { if (key.account !== id) throw new Error("wrong account"); },
+    confirmSetup: async (id, expectedEnvelope) => {
+      const row = server.get(id);
+      if (!row || JSON.stringify(row.pendingRecoveryKeyEnvelope) !== JSON.stringify(expectedEnvelope)) throw new Error("stale setup");
+      server.set(id, { ...row, setupStatus: "confirmed", pendingRecoveryKeyEnvelope: null });
+    },
     recoverWithCode: async () => { throw new Error("not used"); }
   });
   const oldAttempt = flow.startSetup("old", "pw");
