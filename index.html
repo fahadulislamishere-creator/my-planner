@@ -1763,13 +1763,17 @@
       if (!user || !db || !navigator.onLine) throw new Error("Cloud unavailable");
       const ownerId = user.id;
       const generation = accountGeneration;
+      const revisionAtStart = saveRevision;
+      const pendingAtStart = hasPendingLocal();
       status("Checking sync…");
-      const pending = hasPendingLocal();
       const { data, error } = await db.from("planner_data")
         .select("data, updated_at").eq("user_id", user.id).maybeSingle();
       if (error) throw error;
       // A response started for a previous account must never be applied to the current one.
       if (user?.id !== ownerId || accountGeneration !== generation) return;
+      // An edit made while this request was in flight must be merged, not replaced
+      // by the older local snapshot captured when the request began.
+      const pending = pendingAtStart || hasPendingLocal() || saveRevision !== revisionAtStart;
 
       if (pending && data?.data?.tasks) {
         const conflicts={count:0};
@@ -1961,6 +1965,8 @@
           }
           state = p.new.data;
           setCloudVersion(p.new.updated_at);
+          // The next three-way merge must use the latest realtime state as its base.
+          setCloudBase(p.new.data);
           local();
           render();
           renderTracking();
@@ -1996,8 +2002,10 @@
       $("#auth").classList.add("hide");
       $("#app").classList.remove("hide");
       localLoad();
+      // Paint the account-scoped cache before waiting for Supabase. The later
+      // cloud response is revision-guarded above so edits during this wait survive.
+      render();
       if (!navigator.onLine) {
-        render();
         status(hasPendingLocal() ? "Offline · changes pending" : "Offline · local data");
         return;
       }
