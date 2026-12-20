@@ -122,6 +122,52 @@ test("creates a high-entropy recovery code and wraps the account DEK independent
   rawDataKey.fill(0); recoveryKey.fill(0); imported.fill(0); wrong.fill(0);
 });
 
+test("wraps a pending recovery key with the login password and reconstructs the same code", async () => {
+  const recoveryKey = e2ee.createRecoveryKeyMaterial();
+  const originalCode = e2ee.exportRecoveryKeyCode(recoveryKey);
+  const envelope = await e2ee.createPendingRecoveryKeyEnvelope(
+    "correct horse", "user-a", recoveryKey, testArgon2id, testKdfParams
+  );
+  assert.equal(envelope.format, "my-planner-pending-recovery-key-envelope");
+  assert.notEqual(envelope.format, "my-planner-key-envelope");
+  assert.equal(envelope.kdf.name, "argon2id");
+  assert.equal(atob(envelope.kdf.salt).length, 16);
+
+  const reopened = await e2ee.openPendingRecoveryKeyEnvelope(
+    "correct horse", "user-a", envelope, testArgon2id
+  );
+  assert.deepEqual([...reopened], [...recoveryKey]);
+  assert.equal(e2ee.exportRecoveryKeyCode(reopened), originalCode);
+  reopened.fill(0);
+  assert.equal(reopened.every(byte => byte === 0), true);
+
+  await assert.rejects(() => e2ee.openPendingRecoveryKeyEnvelope(
+    "wrong password", "user-a", envelope, testArgon2id
+  ));
+  await assert.rejects(() => e2ee.openPendingRecoveryKeyEnvelope(
+    "correct horse", "user-b", envelope, testArgon2id
+  ));
+  await assert.rejects(() => e2ee.openPendingRecoveryKeyEnvelope(
+    "correct horse", "user-a", { ...envelope, format: "my-planner-key-envelope" }, testArgon2id
+  ), /unsupported/i);
+  await assert.rejects(() => e2ee.openPendingRecoveryKeyEnvelope(
+    "correct horse", "user-a", { ...envelope, kdf: { ...envelope.kdf, memorySize: 1 } }, testArgon2id
+  ), /parameters/i);
+  recoveryKey.fill(0);
+});
+
+test("rejects invalid pending recovery key input before running Argon2id", async () => {
+  let invoked = false;
+  const provider = async () => { invoked = true; return new Uint8Array(32); };
+  await assert.rejects(() => e2ee.createPendingRecoveryKeyEnvelope(
+    "password", "user-a", new Uint8Array(31), provider, testKdfParams
+  ), /recovery key material/i);
+  await assert.rejects(() => e2ee.createPendingRecoveryKeyEnvelope(
+    "password", " ", new Uint8Array(32), provider, testKdfParams
+  ), /account identity/i);
+  assert.equal(invoked, false);
+});
+
 test("requires an injected Argon2id provider and never silently downgrades", async () => {
   await assert.rejects(
     () => e2ee.derivePasswordWrappingKey("password", new Uint8Array(16)),
