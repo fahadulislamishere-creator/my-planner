@@ -18,7 +18,9 @@ The controller accepts injected adapters for envelope reads/writes, device-key p
 
 ## Limits and next gates
 
-- A setup interrupted after local key storage but before successful server write is intentionally fail-closed after page reload; it needs a separately designed safe resume/recovery mechanism, not automatic key regeneration.
+- A pending setup stores a temporary password-protected recovery-key envelope alongside the password and recovery DEK envelopes. After reload, the controller requires password re-entry, loads the existing local non-extractable device key, reconstructs the same recovery code, and verifies planner decryption before showing it again.
+- Setup confirmation is not complete until the adapter performs an atomic compare-and-set transition from `pending` to `confirmed`, clears the temporary envelope, and the controller reads back that confirmed state. The adapter must reject stale/concurrent confirmation attempts.
+- If the local device key or pending envelope is missing, the password is wrong, or confirmation/read-back fails, the controller remains locked or awaiting confirmation; it never creates a replacement DEK.
 - The in-memory recovery code is cleared by controller sign-out/account reset, but the host UI must also clear any rendered copy and revoke download object URLs.
 - This controller is not yet integrated with authentication, local cache, merge baseline, cloud sync, realtime, or export.
 - Recovery now verifies that the recovered key decrypts planner data before storing that key in IndexedDB.
