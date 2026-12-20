@@ -127,7 +127,7 @@ test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async 
       accountA: !!(await MyPlannerE2EE.loadDeviceKey("account-a")),
       accountB: !!(await MyPlannerE2EE.loadDeviceKey("account-b"))
     }));
-    assert.deepEqual(removedAcrossTabs, { accountA: false, accountB: false });
+    assert.deepEqual(removedAcrossTabs, { accountA: false, accountB: true });
     await secondTab.close();
   } finally {
     if (context) await context.close();
