@@ -187,9 +187,10 @@
         }
         const key = await deps.recoverWithCode(id, code, envelopes.recoveryEnvelope);
         if (!current(ticket, id)) return snapshot();
-        await deps.storeDeviceKey(id, key);
-        if (!current(ticket, id)) return snapshot();
+        // Prove that the recovered key decrypts the planner before persisting it locally.
         await deps.verifyPlannerData(id, key);
+        if (!current(ticket, id)) return snapshot();
+        await deps.storeDeviceKey(id, key);
         if (!current(ticket, id)) return snapshot();
         status = "ready";
         error = null;
