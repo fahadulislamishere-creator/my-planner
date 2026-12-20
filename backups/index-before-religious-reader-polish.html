@@ -1,0 +1,2225 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>My Planner</title>
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <meta name="mobile-web-app-capable" content="yes">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f6f5f1;
+      --card: #ffffff;
+      --tx: #1d1d1b;
+      --mu: #6e6c65;
+      --ac: #0f766e;
+      --ac-soft: #e6f4f2;
+      --bd: #e3e1da;
+      --danger: #dc2626;
+      --nav-h: 64px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--tx);
+      font: 15px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 12px 12px calc(var(--nav-h) + var(--safe-bottom) + 20px);
+      overscroll-behavior-y: contain;
+    }
+
+    main {
+      max-width: 720px;
+      margin: auto;
+    }
+
+    header.topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 2px 10px;
+      gap: 8px;
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    h2 {
+      font-size: 12px;
+      color: var(--mu);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 0 0 4px;
+    }
+
+    .sync-pill {
+      font-size: 11px;
+      color: var(--mu);
+      background: var(--card);
+      border: 1px solid var(--bd);
+      padding: 4px 9px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--bd);
+      border-radius: 16px;
+      padding: 15px;
+      margin: 10px 0;
+      box-shadow: 0 2px 10px rgba(25, 35, 30, 0.03);
+    }
+
+    .hide {
+      display: none !important;
+    }
+
+    /* Sticky Up Next Banner */
+    .next-sticky {
+      position: sticky;
+      top: 8px;
+      z-index: 20;
+      background: var(--ac);
+      color: white;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin: 4px 0 12px;
+      box-shadow: 0 6px 18px rgba(15, 118, 110, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .next-sticky .info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .next-sticky small {
+      display: block;
+      opacity: 0.88;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .next-sticky b {
+      display: block;
+      font-size: 18px;
+      margin: 2px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .next-sticky .sub {
+      font-size: 12px;
+      opacity: 0.92;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .next-done-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: white;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      flex: none;
+    }
+
+    .next-done-btn:active {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Buttons & Inputs (16px prevents mobile auto-zoom) */
+    button {
+      border: 1px solid var(--bd);
+      background: var(--card);
+      color: var(--tx);
+      padding: 10px 14px;
+      border-radius: 11px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 14px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .on,
+    .primary {
+      background: var(--ac);
+      color: white;
+      border-color: var(--ac);
+      font-weight: 600;
+    }
+
+    .primary.full {
+      width: 100%;
+      padding: 13px;
+      font-size: 15px;
+    }
+
+    .danger-btn {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fef2f2;
+      width: 100%;
+      padding: 12px;
+      font-weight: 600;
+    }
+
+    input,
+    select {
+      padding: 11px 12px;
+      border: 1px solid var(--bd);
+      border-radius: 10px;
+      background: var(--bg);
+      width: 100%;
+      font: inherit;
+      font-size: 16px;
+      color: var(--tx);
+    }
+
+    input:focus,
+    select:focus {
+      outline: 2px solid #99c9c2;
+      outline-offset: 1px;
+      background: #fff;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--mu);
+      display: grid;
+      gap: 5px;
+    }
+
+    form.grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 540px) {
+      form.grid.two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Quick Chips */
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .chip {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      color: var(--tx);
+    }
+
+    .chip:active {
+      background: var(--ac-soft);
+      border-color: var(--ac);
+    }
+
+    /* Tasks List */
+    .task-wrap {
+      border-bottom: 1px solid var(--bd);
+      padding: 10px 0;
+    }
+
+    .task-wrap:last-child {
+      border: 0;
+      padding-bottom: 2px;
+    }
+
+    .task {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .circle-hit {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: -6px 0 -6px -6px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      flex: none;
+    }
+
+    .circle {
+      width: 26px;
+      height: 26px;
+      border: 2px solid var(--ac);
+      border-radius: 50%;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 14px;
+    }
+
+    .done .circle {
+      background: var(--ac);
+    }
+
+    .done .circle::after {
+      content: "✓";
+    }
+
+    .done .name {
+      text-decoration: line-through;
+      color: var(--mu);
+    }
+
+    .task-body {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .task .name {
+      font-weight: 600;
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+
+    .meta,
+    .muted {
+      font-size: 12px;
+      color: var(--mu);
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      padding-left: 34px;
+    }
+
+    .task-actions button {
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    /* Horizontal Scroll Strip for Progress Groups */
+    .h-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .h-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .h-scroll button {
+      flex: none;
+      white-space: nowrap;
+      padding: 8px 13px;
+      font-size: 13px;
+      border-radius: 99px;
+    }
+
+    /* Stats & Bars */
+    /* Compact Salat progress */
+    .salat-summary{display:grid;gap:10px}
+    .salat-counts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mu)}
+    .salat-counts strong{color:var(--tx);margin-left:3px}
+    .salat-today{border-top:1px solid var(--bd);padding-top:9px}
+    .salat-today-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin-bottom:6px}
+    .salat-prayers{display:flex;flex-wrap:wrap;gap:6px 14px}
+    .salat-prayers span{font-size:12px;color:var(--mu)}
+    .salat-prayers b{color:var(--tx);font-weight:600}
+
+    .bar {
+      height: 9px;
+      background: var(--bd);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      background: var(--ac);
+    }
+
+    .stat {
+      display: grid;
+      grid-template-columns: 110px 1fr 48px;
+      gap: 9px;
+      align-items: center;
+      margin: 10px 0;
+      font-size: 13px;
+    }
+
+    .health-summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 10px 0 2px;
+    }
+
+    .health-metric {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 9px 10px;
+      border: 1px solid var(--bd);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+
+    .health-metric span {
+      color: var(--mu);
+      font-size: 11px;
+    }
+
+    .health-metric strong {
+      font-size: 17px;
+      line-height: 1.25;
+      font-weight: 700;
+    }
+
+    .health-metric small,.health-legacy {
+      color: var(--mu);
+      font-size: 10px;
+    }
+
+    .cols {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    /* Tracking Controls */
+    .quick {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .quick button {
+      flex: 1 1 auto;
+      min-width: 64px;
+      text-align: center;
+      padding: 10px 12px;
+    }
+
+    #sleepChoices button,#napChoices button{min-width:0;flex:1 1 0;padding:9px 3px;font-size:clamp(11px,3.1vw,14px);white-space:nowrap}
+    #prayerChecks .prayerline button{min-width:0!important;flex:0 1 auto;padding:7px 5px;font-size:clamp(10px,2.8vw,12px);white-space:nowrap}
+    .quick button.selected {
+      background: var(--ac);
+      color: white;
+      border-color: var(--ac);
+      font-weight: 600;
+    }
+
+    .prayerline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--bd);
+    }
+
+    .prayerline:last-child {
+      border: 0;
+    }
+
+    .prayerline span {
+      font-weight: 600;
+    }
+
+    .prayerline button {
+      min-width: 115px;
+      padding: 8px 12px;
+    }
+
+    .prayerline button.selected {
+      background: var(--ac);
+      color: white;
+      border-color: var(--ac);
+      font-weight: 600;
+    }
+
+    .sleepresult {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ac);
+      margin-top: 10px;
+    }
+
+    /* Fixed Bottom Navigation Bar */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--nav-h) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--bd);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 50;
+    }
+
+    nav.bottom-nav button {
+      border: 0;
+      background: transparent;
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      color: var(--mu);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    nav.bottom-nav button .ico {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    nav.bottom-nav button.on {
+      color: var(--ac);
+      background: transparent;
+    }
+
+    #addFab{position:fixed;right:18px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 14px);z-index:60;width:54px;height:54px;border:0;border-radius:50%;background:var(--ac);color:#fff;font-size:32px;line-height:1;padding:0;box-shadow:0 5px 18px rgba(15,118,110,.28)}
+    #quickAddCard{margin-top:4px}
+    /* Notification Permission Banner */
+    .notif-banner {
+      background: var(--ac-soft);
+      border: 1px solid #99c9c2;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+   .book-more{position:relative}.book-more summary{cursor:pointer;list-style:none;padding:4px 10px;font-size:20px}.book-more button{margin-top:6px;white-space:nowrap}.shop-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.shop-actions button{padding:5px 8px;min-width:30px}
+    .planner-overlay{position:fixed;inset:0;z-index:200;background:rgba(15,23,23,.48);display:flex;align-items:center;justify-content:center;padding:20px}
+    .planner-dialog{width:min(100%,390px);background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:20px;box-shadow:0 18px 55px rgba(0,0,0,.22)}
+    .planner-dialog h3{margin:0 0 8px;font-size:18px}.planner-dialog p{margin:0 0 14px;color:var(--mu);font-size:14px;white-space:pre-wrap}
+    .planner-dialog input{margin:2px 0 16px}.planner-dialog-actions{display:flex;justify-content:flex-end;gap:8px}.planner-dialog-actions button{min-width:88px}
+    .planner-toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + var(--safe-bottom) + 18px);transform:translateX(-50%);z-index:220;background:#292f2e;color:white;padding:11px 16px;border-radius:12px;max-width:calc(100% - 32px);font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.2);text-align:center}
+    .planner-toast.hide{display:none!important}
+    @media(prefers-reduced-motion:no-preference){.planner-overlay{animation:plannerFade .14s ease-out}@keyframes plannerFade{from{opacity:0}to{opacity:1}}}
+</style>
+</head>
+<body>
+  <main>
+    <!-- Authentication Screen -->
+    <section id="auth" class="card" style="max-width: 440px; margin: 36px auto">
+      <h1 style="margin-bottom: 4px;">My Planner</h1>
+      <h2>Your day, thoughtfully organised</h2>
+      <p class="muted">Sign in to keep your plans in sync across your phone and laptop.</p>
+      <form id="authform" class="grid">
+        <label>Email
+          <input id="email" type="email" autocomplete="email" required>
+        </label>
+        <label>Password
+          <input id="password" type="password" minlength="6" autocomplete="current-password" required>
+        </label>
+        <button class="primary full" type="submit">Sign in</button>
+        <button type="button" id="signup" style="width: 100%;">Create account</button>
+      </form>
+      <p id="authmsg" class="muted" style="margin-top: 10px;"></p>
+    </section>
+
+    <!-- Main Application -->
+    <section id="app" class="hide">
+      <header class="topbar">
+        <h1>My Planner</h1>
+        <div style="display:flex;align-items:center;gap:8px"><button type="button" id="backupDataBtn" style="padding:6px 9px;font-size:12px">Backup</button><button type="button" id="mergeLegacyBtn" class="hide" style="padding:6px 9px;font-size:12px">Merge local data</button><button type="button" id="installAppBtn" class="primary hide" style="padding:6px 10px;font-size:12px">Install app</button><span class="sync-pill" id="sync">Connecting…</span></div>
+      </header>
+
+      <!-- Notification Prompt (shows only if not yet granted) -->
+      <div id="notifBanner" class="notif-banner hide">
+        <span>🔔 Enable alerts for upcoming tasks?</span>
+        <button type="button" class="primary" id="enableNotifBtn" style="padding: 6px 10px; font-size: 12px;">Enable</button>
+      </div>
+
+      <!-- Tab 1: Today -->
+      <section id="today">
+        <div class="card hide" id="quickAddCard">
+          <h2 id="formhead">Add activity</h2>
+          <form id="taskform" class="grid">
+            <label>Activity<input id="title" required maxlength="120" placeholder="What do you need to do?"></label>
+            <label id="activeBookWrap" class="hide">Book<select id="activeBookSelect"></select></label>
+            <details class="optional-fields"><summary>Date &amp; time (optional)</summary><div class="optional-grid">
+              <label>Date<input id="date" type="date" required autocomplete="off"></label>
+              <label>Time<input id="time" type="time" autocomplete="off"></label>
+            </div></details>
+            <button class="primary full" id="submitTask">Add</button>
+            <div class="hide">
+              <select id="cat"><option value="other" selected>Other</option></select>
+              <label id="bookNameWrap"><input id="bookName" list="savedBookOptions" maxlength="120"></label>
+              <label id="prayerWrap"><select id="prayer"><option value="">Choose prayer</option><option>Fajr</option><option>Dhuhr</option><option>Asr</option><option>Maghrib</option><option>Isha</option></select></label>
+              <input id="remind" type="number" value="10">
+              <select id="repeat"><option value="">None</option><option value="d">Daily</option><option value="w">Weekly</option><option value="wd">Selected weekdays</option><option value="m">Monthly</option></select>
+              <div id="weekdayBox"><div id="weekdayChoices"></div></div>
+            </div>
+            <button type="button" id="cancelEdit" class="hide">Cancel edit</button>
+          </form>
+        </div>
+        <datalist id="savedBookOptions"></datalist>
+        <div class="next-sticky" id="next"></div>
+
+        <div class="card">
+          <h2>🕒 Scheduled</h2>
+          <p class="muted">Activities with a set start time.</p>
+          <div id="fixed"></div>
+        </div>
+
+        <div class="card">
+          <h2>🌿 Whenever you can</h2>
+          <p class="muted">Activities without a fixed time.</p>
+          <div id="flex"></div>
+        </div>
+
+        <div class="card">
+          <h2>✓ Done for today</h2>
+          <p class="muted">A record of what you have accomplished.</p>
+          <div id="completed"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Daily Tracking -->
+      <section id="track" class="hide">
+        <div class="card">
+          <h2>Daily tracking</h2>
+          <p class="muted">Log what you actually did today.</p>
+          <label>Date
+            <input id="trackDate" type="date">
+          </label>
+        </div>
+
+        <div class="card" id="religiousToggleCard"><button id="trackReligiousToggle" type="button" class="primary full">Show Religious Activities</button></div>
+        <div id="trackReligiousContent" class="hide">
+        <div class="card" id="religiousSalatCard">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>🤲 Salat</h2>
+            <span id="salatCount" class="muted" style="font-weight: 600; color: var(--ac);">0/5</span>
+          </div>
+          <div id="prayerChecks"></div>
+        </div>
+
+        <div class="card" id="religiousQuranCard">
+          <h2>📖 Quran</h2>
+          <div id="dailyQuranChecks"></div>
+        </div>
+
+
+        </div>
+
+        </div>
+
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>💧 Water intake</h2>
+            <span id="waterValue" class="muted" style="font-weight: 600; color: var(--ac);">0 L</span>
+          </div>
+          <div class="quick" id="waterChoices"></div>
+        </div>
+
+        <div class="card">
+          <h2>😴 Sleep</h2>
+          <p class="muted">Select your total overnight sleep.</p>
+          <div class="quick" id="sleepChoices" style="display:flex;flex-wrap:nowrap;gap:5px">
+            <button type="button" data-sleep-hours="4">4 hours</button>
+            <button type="button" data-sleep-hours="5">5 hours</button>
+            <button type="button" data-sleep-hours="6">6 hours</button>
+            <button type="button" data-sleep-hours="7">7 hours</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>🌙 Nap</h2>
+          <p class="muted">Select how long you napped.</p>
+          <div class="quick" id="napChoices" style="display:flex;flex-wrap:nowrap;gap:5px">
+            <button type="button" data-nap-hours="0.5">0.5 hour</button>
+            <button type="button" data-nap-hours="1">1 hour</button>
+            <button type="button" data-nap-hours="1.5">1.5 hours</button>
+            <button type="button" data-nap-hours="2">2 hours</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>🏃 Exercise & movement</h2>
+          <div class="quick" id="exerciseChoices"></div>
+          <p id="exerciseValue" class="muted" style="margin-top: 8px; margin-bottom: 0;">Nothing recorded yet</p>
+        </div>
+
+      </section>
+
+      <!-- Tab 3: Shopping -->
+      <section id="shopping" class="hide">
+        <div class="card">
+          <h2>Shopping list</h2>
+          <form id="v8ShopForm" class="grid" autocomplete="off"><div class="row-2"><input id="v8Item" required maxlength="120" placeholder="What do you need to buy?" autocomplete="off"><button class="primary">Add</button></div></form>
+          <h2 style="margin-top:16px">To buy</h2><div id="v8Pending"></div>
+          <h2 style="margin-top:16px">Purchased</h2><div id="v8Purchased"></div>
+        </div>
+      </section>
+
+      <!-- Tab 4: My Progress -->
+      <section id="progress" class="hide">
+        <div class="card" style="padding: 10px;">
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+            <button class="on" data-range="d">Daily</button>
+            <button data-range="w">Weekly</button>
+            <button data-range="m">Monthly</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Focus area</h2>
+          <div class="h-scroll" id="progressGroups" style="margin-top: 8px;"></div>
+        </div>
+
+        <div class="card">
+          <h2 id="stathead">Academic progress</h2>
+          <div id="groupSummary"></div>
+          <div id="stats"></div>
+        </div>
+
+        <div class="card">
+          <h2>Account & Device</h2>
+          <p class="muted" style="margin-bottom: 10px;">Tip: Use your browser's "Add to Home Screen" option to install My Planner as a full-screen phone app.</p>
+          <button id="logout" class="danger-btn">Sign out</button>
+        </div>
+      </section>
+
+      <!-- Fixed Bottom Navigation -->
+      <nav class="bottom-nav">
+        <button class="on" data-tab="today"><span class="ico">📅</span><span>Today</span></button>
+        <button data-tab="track"><span class="ico">✅</span><span>Track</span></button>
+        <button data-tab="shopping"><span class="ico">🛒</span><span>Shopping</span></button>
+        <button data-tab="progress"><span class="ico">📊</span><span>Progress</span></button>
+      </nav>
+      <button type="button" id="addFab" aria-label="Add activity">+</button>
+    </section>
+  </main>
+  <div id="plannerDialog" class="planner-overlay hide" role="presentation">
+    <section class="planner-dialog" role="dialog" aria-modal="true" aria-labelledby="plannerDialogTitle">
+      <h3 id="plannerDialogTitle">My Planner</h3><p id="plannerDialogMessage"></p>
+      <input id="plannerDialogInput" class="hide" autocomplete="off">
+      <div class="planner-dialog-actions"><button type="button" id="plannerDialogCancel">Cancel</button><button type="button" id="plannerDialogOK" class="primary">OK</button></div>
+    </section>
+  </div>
+  <div id="plannerToast" class="planner-toast hide" role="status" aria-live="polite"></div>
+
+  <script>
+    // Installable PWA support for Android and desktop Chromium browsers
+    let deferredInstallPrompt = null;
+    const installAppBtn = document.getElementById("installAppBtn");
+    window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); deferredInstallPrompt = event; installAppBtn.classList.remove("hide"); });
+    installAppBtn.addEventListener("click", async () => { if (!deferredInstallPrompt) return; deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; installAppBtn.classList.add("hide"); });
+    window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; installAppBtn.classList.add("hide"); });
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker registration failed:", err)); }); }
+    const SUPABASE_URL = "https://qapcnluskmyfewssbsfi.supabase.co";
+    const KEY = "sb_publishable_eWl1rL4m_F6VUtFFTubUfw_ZRWo1pgk";
+
+    const C = {
+      class: "🎓 Academics",
+      health: "💪 Health & fitness",
+      shop: "🛍️ Shopping & errands",
+      food: "🥗 Meals & nutrition",
+      book: "📖 General reading",
+      ir: "🌍 International relations",
+      history: "🏛️ History",
+      rel: "🕌 Religious reading",
+      namaz: "🤲 Salat",
+      fam: "💬 Family & relationships",
+      other: "Uncategorised"
+    };
+
+    const $ = s => document.querySelector(s);
+    const plannerDialogEl=$("#plannerDialog"), plannerDialogTitle=$("#plannerDialogTitle"), plannerDialogMessage=$("#plannerDialogMessage"), plannerDialogInput=$("#plannerDialogInput");
+    let plannerDialogResolve=null, plannerToastTimer=null;
+    function showPlannerDialog({title="My Planner",message="",input=false,value="",okText="OK",cancelText="Cancel",confirm=false}={}){
+      return new Promise(resolve=>{
+        plannerDialogResolve=resolve;plannerDialogTitle.textContent=title;plannerDialogMessage.textContent=message;
+        plannerDialogInput.classList.toggle("hide",!input);plannerDialogInput.value=value;
+        $("#plannerDialogCancel").textContent=cancelText;$("#plannerDialogCancel").classList.toggle("hide",!input&&!confirm);
+        $("#plannerDialogOK").textContent=okText;plannerDialogEl.classList.remove("hide");
+        if(input){setTimeout(()=>{plannerDialogInput.focus();plannerDialogInput.select();},30);}else $("#plannerDialogOK").focus();
+      });
+    }
+    function closePlannerDialog(value){plannerDialogEl.classList.add("hide");const done=plannerDialogResolve;plannerDialogResolve=null;if(done)done(value);}
+    $("#plannerDialogOK").onclick=()=>closePlannerDialog(plannerDialogInput.classList.contains("hide")?true:plannerDialogInput.value);
+    $("#plannerDialogCancel").onclick=()=>closePlannerDialog(null);
+    plannerDialogEl.addEventListener("click",e=>{if(e.target===plannerDialogEl)closePlannerDialog(null);});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!plannerDialogEl.classList.contains("hide"))closePlannerDialog(null);if(e.key==="Enter"&&!plannerDialogEl.classList.contains("hide"))closePlannerDialog(plannerDialogInput.classList.contains("hide")?true:plannerDialogInput.value);});
+    const plannerPrompt=(message,value="")=>showPlannerDialog({message,input:true,value});
+    const plannerConfirm=message=>showPlannerDialog({title:"Please confirm",message,confirm:true,okText:"Delete"});
+    function plannerAlert(message){const el=$("#plannerToast");el.textContent=message;el.classList.remove("hide");clearTimeout(plannerToastTimer);plannerToastTimer=setTimeout(()=>el.classList.add("hide"),2800);}
+
+    const pad = n => String(n).padStart(2, "0");
+    const today = (offsetDays = 0) => {
+      let d = new Date();
+      if (offsetDays) d.setDate(d.getDate() + offsetDays);
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    };
+
+    let db, user;
+    let state = { tasks: [], tracking: { days: {}, reading: [] } };
+    let channel = null;
+    let range = "d";
+    let saving = false;
+    let saveRequestedWhileSaving = false;
+    let saveRevision = 0;
+    let syncedRevision = 0;
+    let syncConflict = false;
+    let retryDelay = 2000;
+    let localDataLoaded = false;
+    let pendingSync = false;
+    let legacyRecoveryRequired = false;
+    let legacyBackupDone = false;
+    let editingId = null;
+    let expandedTaskId = null;
+    let progressGroup = "salat";
+    let notifiedKeys = new Set(JSON.parse(localStorage.getItem("myplanner_notified") || "[]"));
+
+    const GROUPS = {
+      salat: { label: "🤲 Salat", cats: ["namaz"], hint: "Track each of the five daily prayers separately" },
+      health: { label: "💪 Health", cats: ["health"], hint: "Water, sleep, naps, exercise and movement" },
+      academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance, assignments and focused study" },
+      books: { label: "📖 Reading", cats: ["book", "ir", "history", "rel"], hint: "Books, International Relations, History and religious reading" },
+      other: { label: "🌱 Other", cats: ["shop", "food", "fam", "other"], hint: "Personal development, daily living and relationships" }
+    };
+
+    // Initialize category dropdown & date
+    $("#cat").innerHTML = Object.entries(C).map(([k, v]) => '<option value="'+k+'">'+v+'</option>').join("");
+    $("#cat").value = "other";
+    $("#date").value = today();
+    $("#quickAddCard").classList.add("hide");
+
+    function inferCategory(title, bookName = "", prayer = "") {
+      let x = (title + " " + bookName + " " + prayer).toLowerCase();
+      if (/fajr|dhuhr|zuhr|asr|maghrib|isha|salat|salah|namaz|prayer/.test(x)) return "namaz";
+      if (/quran|qur'an|hadith|islamic|tafsir|fiqh|dua|religious|islam/.test(x)) return "rel";
+      if (/international relations|geopolitic|diplomacy|foreign policy|un|nato|security studies/.test(x)) return "ir";
+      if (/history|historical|roman|ottoman|wwi|wwii|world war|empire|revolution/.test(x)) return "history";
+      if (/read|reading|book|chapter|novel|literature/.test(x)) return "book";
+      if (/class|lecture|assignment|exam|quiz|study|revision|lab|buet|course/.test(x)) return "class";
+      if (/gym|exercise|run|running|walk|workout|fitness|health|doctor|medicine/.test(x)) return "health";
+      if (/family|call|visit|relative|friend/.test(x)) return "fam";
+      if (/buy|shopping|market|grocery|purchase|errand/.test(x)) return "shop";
+      if (/lunch|breakfast|dinner|meal|cook|food/.test(x)) return "food";
+      return "other";
+    }
+
+    function taskCategoryForBook(book) {
+      const c=String(book&&book.category||"").toLowerCase();
+      if(c==="religion") return "rel";
+      if(c==="history") return "history";
+      if(c==="international relations") return "ir";
+      return "book";
+    }
+
+    function findKnownBook(title, bookName="") {
+      const books=state.v8&&Array.isArray(state.v8.books)?state.v8.books:[];
+      const norm=x=>String(x||"").trim().toLowerCase().replace(/\\s+/g," ");
+      const a=norm(bookName),b=norm(title);
+      return books.find(x=>{const n=norm(x.name);return n&&(a===n||b===n||b==="read "+n||b.startsWith("read "+n+" "));})||null;
+    }
+
+    function resolvedCategory() {
+      return $("#title").value.trim().toLowerCase().startsWith("read") ? "book" : ($("#cat").value || "other");
+    }
+
+    function updateExtraFields() {
+      const known=findKnownBook($("#title").value,$("#bookName").value);
+      let c = $("#cat").value === "auto"
+        ? (known?taskCategoryForBook(known):inferCategory($("#title").value, $("#bookName").value, $("#prayer").value))
+        : $("#cat").value;
+      if(known && $("#cat").value==="auto") $("#bookName").value=known.name;
+      $("#bookNameWrap").classList.toggle("hide", !["book", "ir", "history", "rel"].includes(c));
+      $("#prayerWrap").classList.toggle("hide", c !== "namaz");
+    }
+
+    $("#cat").onchange = updateExtraFields;
+    $("#title").oninput = () => { const isRead=/^read(?:\s|$)/i.test($("#title").value.trim()); $("#activeBookWrap").classList.toggle("hide",!isRead); if(isRead){const active=(state.v8&&state.v8.books||[]).filter(b=>!b.done);$("#activeBookSelect").innerHTML=active.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("")||'<option value="">No books currently being read</option>';} };
+    $("#bookName").oninput = () => {};
+    updateExtraFields();
+
+    // Quick Date & Time Chips
+    document.querySelectorAll("[data-quick-date]").forEach(btn => {
+      btn.onclick = () => {
+        $("#date").value = today(Number(btn.dataset.quickDate));
+      };
+    });
+
+    document.querySelectorAll("[data-quick-time]").forEach(btn => {
+      btn.onclick = () => {
+        let val = btn.dataset.quickTime;
+        if (val === "clear") {
+          $("#time").value = "";
+          return;
+        }
+        let d = new Date(Date.now() + Number(val) * 60000);
+        $("#time").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
+      };
+    });
+
+    const DAYS = [[0, "Sun"], [1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"]];
+    $("#weekdayChoices").innerHTML = DAYS.map(([n, label]) =>
+      `<label style="display:flex;align-items:center;gap:5px;font-size:14px"><input type="checkbox" value="${n}" class="weekday" style="width:18px;height:18px">${label}</label>`
+    ).join("");
+    $("#repeat").onchange = () => $("#weekdayBox").classList.toggle("hide", $("#repeat").value !== "wd");
+
+    function status(s) {
+      $("#sync").textContent = s;
+    }
+
+    function local() {
+      try {
+        localStorage.setItem("myplanner", JSON.stringify(state));
+        localDataLoaded = true;
+        return true;
+      } catch (e) {
+        status("Local save failed · storage may be full");
+        return false;
+      }
+    }
+
+    function localLoad() {
+      try {
+        let x = JSON.parse(localStorage.getItem("myplanner") || localStorage.getItem("planner") || "null");
+        if (x?.tasks) state = x;
+        localDataLoaded = !!x?.tasks;
+        return localDataLoaded;
+      } catch (e) {
+        status("Local data could not be read");
+        return false;
+      }
+    }
+
+    function hasPendingLocal() {
+      if (pendingSync) return true;
+      try { return localStorage.getItem("myplanner_pending") === "1"; }
+      catch (e) { return false; }
+    }
+
+    function setPendingLocal(value) {
+      pendingSync = !!value;
+      try {
+        if (pendingSync) localStorage.setItem("myplanner_pending", "1");
+        else localStorage.removeItem("myplanner_pending");
+        return true;
+      } catch (e) {
+        status("Local storage unavailable · sync state kept for this session");
+        return false;
+      }
+    }
+
+    function cloudVersion() {
+      try { return localStorage.getItem("myplanner_cloud_updated_at") || ""; }
+      catch (e) { return ""; }
+    }
+
+    function setCloudVersion(value) {
+      try {
+        if (value) localStorage.setItem("myplanner_cloud_updated_at", value);
+        else localStorage.removeItem("myplanner_cloud_updated_at");
+      } catch (e) {
+        status("Cloud synced · local sync marker could not be saved");
+      }
+    }
+
+    function readCloudBase() {
+      try { return JSON.parse(localStorage.getItem("myplanner_cloud_base") || "null"); }
+      catch (e) { return null; }
+    }
+
+    function setCloudBase(value) {
+      try {
+        localStorage.setItem("myplanner_cloud_base", JSON.stringify(value));
+        return true;
+      } catch (e) {
+        status("Synced · local merge history could not be saved");
+        return false;
+      }
+    }
+
+    function exportPlannerBackup() {
+      try {
+        const payload = {
+          format: "my-planner-backup",
+          version: 1,
+          exported_at: new Date().toISOString(),
+          data: state
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "my-planner-backup-" + today() + ".json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (legacyRecoveryRequired) {
+          legacyBackupDone = true;
+          $("#mergeLegacyBtn").classList.remove("hide");
+          status("Backup exported · review it before merging");
+        } else {
+          plannerAlert("Planner backup downloaded");
+        }
+      } catch (e) {
+        plannerAlert("Backup could not be created");
+      }
+    }
+
+    $("#backupDataBtn").onclick = exportPlannerBackup;
+    $("#mergeLegacyBtn").onclick = async () => {
+      if (!legacyRecoveryRequired || !legacyBackupDone) return;
+      if (!confirm("A backup has been downloaded. Merge this device's older local data with Cloud now? Conflicting or deleted records may need manual review.")) return;
+      legacyRecoveryRequired = false;
+      $("#mergeLegacyBtn").classList.add("hide");
+      setPendingLocal(true);
+      setCloudBase(null);
+      status("Merging backed-up local data…");
+      try {
+        await cloudLoad();
+        if (!syncConflict) subscribe();
+      } catch (e) {
+        legacyRecoveryRequired = true;
+        $("#mergeLegacyBtn").classList.remove("hide");
+        status("Merge failed · local data and backup kept");
+      }
+    };
+
+    function sameData(a, b) {
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+
+    // Three-way merge: keep independent edits from both devices. When the same
+    // field changed on both, prefer this device's edit and report that choice.
+    function mergePlannerData(base, localValue, cloudValue, conflicts) {
+      if (sameData(localValue, cloudValue)) return localValue;
+      if (base !== null && base !== undefined) {
+        if (sameData(localValue, base)) return cloudValue;
+        if (sameData(cloudValue, base)) return localValue;
+      }
+
+      if (Array.isArray(localValue) && Array.isArray(cloudValue)) {
+        const hasIds = [...localValue, ...cloudValue].every(x =>
+          x && typeof x === "object" && !Array.isArray(x) && x.id !== undefined && x.id !== null
+        );
+        if (hasIds) {
+          const b = new Map((Array.isArray(base) ? base : []).filter(x => x && x.id != null).map(x => [String(x.id), x]));
+          const l = new Map(localValue.map(x => [String(x.id), x]));
+          const c = new Map(cloudValue.map(x => [String(x.id), x]));
+          const ids = new Set([...b.keys(), ...l.keys(), ...c.keys()]);
+          const out = [];
+          for (const id of ids) {
+            const bv=b.get(id), lv=l.get(id), cv=c.get(id);
+            if (bv === undefined) {
+              if (lv !== undefined && cv !== undefined) out.push(mergePlannerData(null,lv,cv,conflicts));
+              else if (lv !== undefined) out.push(lv);
+              else if (cv !== undefined) out.push(cv);
+            } else if (lv === undefined && cv === undefined) {
+              continue;
+            } else if (lv === undefined) {
+              if (!sameData(cv,bv)) out.push(cv); // preserve a concurrent cloud edit
+            } else if (cv === undefined) {
+              if (!sameData(lv,bv)) out.push(lv); // preserve a concurrent local edit
+            } else {
+              out.push(mergePlannerData(bv,lv,cv,conflicts));
+            }
+          }
+          return out;
+        }
+        if (base !== null && sameData(localValue,base)) return cloudValue;
+        if (base !== null && sameData(cloudValue,base)) return localValue;
+        const primitiveArrays=[...localValue,...cloudValue].every(x=>x===null || ["string","number","boolean"].includes(typeof x));
+        if(primitiveArrays) {
+          const before=Array.isArray(base)?base:[];
+          const values=new Set([...before,...localValue,...cloudValue].map(x=>JSON.stringify(x)));
+          const out=[];
+          for(const encoded of values) {
+            const value=JSON.parse(encoded);
+            const was=before.some(x=>sameData(x,value));
+            const inLocal=localValue.some(x=>sameData(x,value));
+            const inCloud=cloudValue.some(x=>sameData(x,value));
+            const keep=base===null||base===undefined ? (inLocal||inCloud) :
+              (inLocal===was ? inCloud : inLocal);
+            if(keep) out.push(value);
+          }
+          return out;
+        }
+        if (base === null || base === undefined) {
+          const merged=[...localValue];
+          for(const item of cloudValue) if(!merged.some(x=>sameData(x,item))) merged.push(item);
+          return merged;
+        }
+        conflicts.count++;
+        return localValue;
+      }
+
+      const isObject = x => x && typeof x === "object" && !Array.isArray(x);
+      if (isObject(localValue) && isObject(cloudValue)) {
+        const b=isObject(base)?base:{};
+        const out={};
+        const keys=new Set([...Object.keys(b),...Object.keys(localValue),...Object.keys(cloudValue)]);
+        for(const key of keys){
+          const bv=Object.prototype.hasOwnProperty.call(b,key)?b[key]:undefined;
+          const lv=Object.prototype.hasOwnProperty.call(localValue,key)?localValue[key]:undefined;
+          const cv=Object.prototype.hasOwnProperty.call(cloudValue,key)?cloudValue[key]:undefined;
+          if(lv===undefined && cv===undefined) continue;
+          if(lv===undefined){
+            if(bv===undefined || !sameData(cv,bv)) out[key]=cv;
+            continue;
+          }
+          if(cv===undefined){
+            if(bv===undefined || !sameData(lv,bv)) out[key]=lv;
+            continue;
+          }
+          out[key]=mergePlannerData(bv,lv,cv,conflicts);
+        }
+        return out;
+      }
+
+      if (base !== null && base !== undefined && sameData(localValue,base)) return cloudValue;
+      if (base !== null && base !== undefined && sameData(cloudValue,base)) return localValue;
+      conflicts.count++;
+      return localValue;
+    }
+
+    function render() {
+      let td = today();
+      let open = state.tasks
+        .filter(t => !t.done && t.date <= td)
+        .sort((a, b) => (a.date + (a.time || "99")).localeCompare(b.date + (b.time || "99")));
+
+      fill("#fixed", open.filter(t => t.time));
+      const flexTasks=open.filter(t => !t.time);const flexOrder=Array.isArray(state.flexTaskOrder)?state.flexTaskOrder:[];flexTasks.sort((a,b)=>{const ai=flexOrder.indexOf(a.id),bi=flexOrder.indexOf(b.id);return (ai<0?Number.MAX_SAFE_INTEGER:ai)-(bi<0?Number.MAX_SAFE_INTEGER:bi);});
+      fill("#flex", flexTasks);
+      fill("#completed", state.tasks.filter(t => t.done && t.doneOn === td));
+
+      let upcoming = state.tasks
+        .filter(t => !t.done && t.time && new Date(t.date + "T" + t.time) >= new Date())
+        .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0] || open[0];
+
+      if (upcoming) {
+        $("#next").innerHTML = `
+          <div class="info">
+            <small>Up Next</small>
+            <b>${esc(upcoming.title)}</b>
+            <small class="sub">${upcoming.time ? (upcoming.date === td ? "Today at " + upcoming.time : upcoming.date + " " + upcoming.time) : "Flexible"} · ${C[upcoming.cat] || "Other"}</small>
+          </div>
+          <button type="button" class="next-done-btn" id="nextDoneBtn">✓ Done</button>
+        `;
+        $("#nextDoneBtn").onclick = () => toggle(upcoming.id);
+      } else {
+        $("#next").innerHTML = `
+          <div class="info">
+            <small>Up Next</small>
+            <b>All caught up 🎉</b>
+            <small class="sub">Add a task above whenever you need.</small>
+          </div>
+        `;
+      }
+
+      stats();
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function fill(sel, arr) {
+      let el = $(sel);
+      el.innerHTML = "";
+      if (!arr.length) {
+        el.innerHTML = '<p class="muted" style="margin: 6px 0 0;">Nothing here</p>';
+        return;
+      }
+      arr.forEach(t => {
+        let wrapOuter = document.createElement("div");
+        wrapOuter.className = "task-wrap" + (t.done ? " done" : "");
+
+        let row = document.createElement("div");
+        row.className = "task";
+
+        let hit = document.createElement("button");
+        hit.className = "circle-hit";
+        hit.setAttribute("aria-label", "Toggle complete");
+        hit.innerHTML = '<span class="circle"></span>';
+        hit.onclick = (e) => {
+          e.stopPropagation();
+          toggle(t.id);
+        };
+
+        let body = document.createElement("div");
+        body.className = "task-body";
+        body.onclick = () => {
+          expandedTaskId = expandedTaskId === t.id ? null : t.id;
+          render();
+        };
+
+        let name = document.createElement("div");
+        name.className = "name";
+        name.textContent = t.title;
+
+        let meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = (C[t.cat] || "Other") +
+          (t.prayer ? " · " + t.prayer : "") +
+          (t.bookName ? " · " + t.bookName : "") +
+          (t.time ? " · " + t.time : "") +
+          (t.date !== today() ? " · " + t.date : "") +
+          (t.rep ? " · Repeat" : "");
+
+        body.append(name, meta);
+        row.append(hit, body);
+        if(sel==="#flex"){const move=document.createElement("div");move.style.cssText="display:flex;gap:4px;align-items:center";const up=document.createElement("button");up.type="button";up.textContent="↑";up.setAttribute("aria-label","Move activity up");up.style.cssText="min-width:34px;padding:4px";const down=document.createElement("button");down.type="button";down.textContent="↓";down.setAttribute("aria-label","Move activity down");down.style.cssText="min-width:34px;padding:4px";const moveTask=delta=>{const order=Array.isArray(state.flexTaskOrder)?state.flexTaskOrder:[];const list=state.tasks.filter(x=>!x.done&&x.date<=today()&&!x.time).sort((a,b)=>{const ai=order.indexOf(a.id),bi=order.indexOf(b.id);return (ai<0?Number.MAX_SAFE_INTEGER:ai)-(bi<0?Number.MAX_SAFE_INTEGER:bi);});const ids=list.map(x=>x.id);const ix=ids.indexOf(t.id),to=ix+delta;if(to<0||to>=ids.length)return;[ids[ix],ids[to]]=[ids[to],ids[ix]];state.flexTaskOrder=ids;save();};up.onclick=()=>moveTask(-1);down.onclick=()=>moveTask(1);move.append(up,down);row.append(move);}
+        wrapOuter.append(row);
+
+        if (expandedTaskId === t.id) {
+          let actions = document.createElement("div");
+          actions.className = "task-actions";
+
+          let edit = document.createElement("button");
+          edit.textContent = "✏️ Edit";
+          edit.onclick = () => editTask(t.id);
+
+          let del = document.createElement("button");
+          del.style.color = "var(--danger)";
+          del.textContent = "🗑️ Delete";
+          del.onclick = async () => {
+            if (await plannerConfirm("Delete this activity?")) {
+              state.tasks = state.tasks.filter(x => x.id !== t.id);
+              expandedTaskId = null;
+              save();
+            }
+          };
+
+          actions.append(edit, del);
+          wrapOuter.append(actions);
+        }
+
+        el.append(wrapOuter);
+      });
+    }
+
+    function addDate(s, r) {
+      let d = new Date(s + "T12:00:00");
+      if (r === "d") d.setDate(d.getDate() + 1);
+      if (r === "w") d.setDate(d.getDate() + 7);
+      if (r === "m") d.setMonth(d.getMonth() + 1);
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    }
+
+    function nextWeekdayDate(s, days) {
+      let d = new Date(s + "T12:00:00");
+      let allowed = (days || []).map(Number);
+      if (!allowed.length) return addDate(s, "w");
+      for (let i = 1; i <= 7; i++) {
+        let x = new Date(d);
+        x.setDate(d.getDate() + i);
+        if (allowed.includes(x.getDay())) {
+          return x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate());
+        }
+      }
+      return addDate(s, "w");
+    }
+
+    async function recordBookReading(t) {
+      if(!t || t.readingSessionId) return true;
+      const eligible=["book","ir","history","rel"].includes(t.cat);
+      if(!eligible) return true;
+      state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];
+      state.tracking=state.tracking||{};state.tracking.reading=Array.isArray(state.tracking.reading)?state.tracking.reading:[];
+      let book=state.v8.books.find(b=>b.id===t.bookId)||findKnownBook(t.title,t.bookName);
+      let name=(t.bookName||(book&&book.name)||String(t.title||"").replace(/^read(?:ing)?\s*[:\-]?\s*/i,"").trim()).trim();
+      if(!name) return true;
+      const raw=await plannerPrompt("How many pages did you read in "+name+"?","5");
+      if(raw===null) return false;
+      const pages=Number(raw);
+      if(!Number.isInteger(pages)||pages<0){plannerAlert("Enter a valid whole number of pages.");return false;}
+      if(pages===0) return true;
+      if(!book){
+        const category=({rel:"Religion",history:"History",ir:"International Relations",book:"General Reading"})[t.cat]||"General Reading";
+        book={id:crypto.randomUUID(),name,category,totalPages:0,done:false};state.v8.books.push(book);
+      }
+      t.bookId=book.id;
+      const sessionId=crypto.randomUUID();
+      state.tracking.reading.push({id:sessionId,bookId:book.id,book:book.name,category:t.cat,pages,date:today(),sourceTaskId:t.id});
+      t.readingSessionId=sessionId;
+      book.currentPage=Math.min(Number(book.totalPages)||Infinity,Number(book.currentPage||0)+pages);
+      const total=Number(book.totalPages)||0;
+      if(total&&book.currentPage>=total)book.done=true;
+      return true;
+    }
+
+    async function toggle(id) {
+      let t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      if(!t.done && !(await recordBookReading(t))) return;
+      t.done = !t.done;
+      if (t.done) {
+        t.doneAt = Date.now();
+        t.doneOn = today();
+        if (t.rep) {
+          let baseDate = t.date < today() ? today() : t.date;
+          let nextDate = t.rep === "wd" ? nextWeekdayDate(baseDate, t.weekdays) : addDate(baseDate, t.rep);
+          state.tasks.push({
+            ...t,
+            id: crypto.randomUUID(),
+            date: nextDate,
+            done: false,
+            doneAt: 0,
+            doneOn: "",
+            readingSessionId: null
+          });
+        }
+      } else {
+        t.doneOn = "";
+      }
+      save();
+    }
+
+    // Pre-activity reminders are only for scheduled activities.
+    let reminderAudioContext=null;
+    function playReminderSound() {
+      try {
+        const AudioCtx=window.AudioContext||window.webkitAudioContext;
+        if(!AudioCtx) return;
+        reminderAudioContext=reminderAudioContext||new AudioCtx();
+        if(reminderAudioContext.state==="suspended") reminderAudioContext.resume();
+        const ctx=reminderAudioContext,now=ctx.currentTime;
+        [0,0.22].forEach(offset=>{
+          const osc=ctx.createOscillator(),gain=ctx.createGain();
+          osc.type="sine";osc.frequency.value=880;
+          gain.gain.setValueAtTime(0.0001,now+offset);
+          gain.gain.exponentialRampToValueAtTime(0.16,now+offset+0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001,now+offset+0.16);
+          osc.connect(gain);gain.connect(ctx.destination);
+          osc.start(now+offset);osc.stop(now+offset+0.18);
+        });
+      } catch(e) {}
+    }
+
+    function checkNotifications() {
+      if (!("Notification" in window)) return;
+      if (Notification.permission === "default") {
+        $("#notifBanner").classList.remove("hide");
+        return;
+      } else {
+        $("#notifBanner").classList.add("hide");
+      }
+      if (Notification.permission !== "granted") return;
+
+      let now = Date.now();
+      let td = today();
+      const scheduled=[
+        ...state.tasks.filter(t=>!t.done&&t.time&&t.date===td).map(t=>({id:t.id,title:t.title,date:t.date,time:t.time,remind:t.remind??10})),
+        
+      ];
+      scheduled.forEach(t=>{
+        let remindMins=Number(t.remind??10),startMs=new Date(t.date+"T"+t.time).getTime(),triggerMs=startMs-remindMins*60000,key=t.id+"_"+t.date+"_"+t.time;
+        if(now>=triggerMs&&now<=startMs+60000&&!notifiedKeys.has(key)){
+          notifiedKeys.add(key);
+          try{
+            localStorage.setItem("myplanner_notified",JSON.stringify([...notifiedKeys].slice(-50)));
+            if(document.visibilityState==="visible")playReminderSound();
+            const notice={body:remindMins>0?"Starts in "+remindMins+" min ("+t.time+")":"Starting now ("+t.time+")",tag:key,icon:"./icon.svg",badge:"./icon.svg",silent:false,vibrate:[250,100,250]};
+            if("serviceWorker"in navigator)navigator.serviceWorker.ready.then(reg=>reg.showNotification("Up Next: "+t.title,notice)).catch(()=>new Notification("Up Next: "+t.title,notice));
+            else new Notification("Up Next: "+t.title,notice);
+          }catch(e){}
+        }
+      });
+    }
+
+    $("#enableNotifBtn").onclick = async () => {
+      if ("Notification" in window) {
+        await Notification.requestPermission();
+        checkNotifications();
+      }
+    };
+
+    setInterval(checkNotifications, 20000);
+
+    function stats() {
+      let d = new Date();
+      let from = today();
+      if (range === "w") {
+        d.setDate(d.getDate() - 6);
+        from = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      }
+      if (range === "m") {
+        d.setDate(d.getDate() - 29);
+        from = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      }
+
+      let g = GROUPS[progressGroup] || GROUPS.salat;
+      let label = { d: "Today", w: "7 days", m: "30 days" }[range];
+      let records = Object.entries(state.tracking?.days || {})
+        .filter(([date]) => date >= from && date <= today())
+        .map(([date, value]) => ({ date, ...value }));
+
+      let list = state.tasks.filter(t => g.cats.includes(t.cat) && t.date >= from && t.date <= today());
+      let done = list.filter(t => t.done);
+      let summary = "";
+      let rows = [];
+
+      if (progressGroup === "salat") {
+        const statusCount = { Jamaat: 0, Alone: 0, Qaza: 0 };
+        records.forEach(r => PRAYERS.forEach(p => {
+          const status = r.prayerStatus && r.prayerStatus[p] ? r.prayerStatus[p] : ((r.prayers || []).includes(p) ? "Alone" : "");
+          if (statusCount[status] !== undefined) statusCount[status]++;
+        }));
+
+        const todayRecord = state.tracking?.days?.[today()] || {};
+        const todayStatuses = PRAYERS.map(p => {
+          const status = todayRecord.prayerStatus && todayRecord.prayerStatus[p]
+            ? todayRecord.prayerStatus[p]
+            : ((todayRecord.prayers || []).includes(p) ? "Alone" : "");
+          return status ? [p, status] : null;
+        }).filter(Boolean);
+
+        summary = `<div class="salat-summary">
+          <div class="salat-counts">
+            <span>Jamat <strong>${statusCount.Jamaat}</strong></span>
+            <span>Alone <strong>${statusCount.Alone}</strong></span>
+            <span>Qaza <strong>${statusCount.Qaza}</strong></span>
+          </div>
+          ${range === "d" ? `<div class="salat-today">
+            <div class="salat-today-head"><strong>Today's Salat</strong><span class="muted">Completed ${todayStatuses.length}/5</span></div>
+            <div class="salat-prayers">${todayStatuses.length
+              ? todayStatuses.map(([prayer, status]) => `<span>${prayer} — <b>${status === "Jamaat" ? "Jamat" : status}</b></span>`).join("")
+              : '<span class="muted">No prayers recorded yet.</span>'}</div>
+          </div>` : ""}
+        </div>`;
+        rows = [];
+      } else if (progressGroup === "health") {
+        const sleepEntries = (state.tracking?.sleep || []).filter(x => x.date >= from && x.date <= today());
+        const napEntries = (state.tracking?.naps || []).filter(x => x.date >= from && x.date <= today());
+        const activityNames = ["Morning Walk", "Exercise", "Sports"];
+        const waterValues = records.map(r => Number(r.water) || 0).filter(v => v > 0);
+        const sleepValues = sleepEntries.map(x => Number(x.hours) || 0).filter(v => v > 0);
+        const napValues = napEntries.map(x => Number(x.hours) || 0).filter(v => v > 0);
+        const activityStats = Object.fromEntries(activityNames.map(name => {
+          const byDay = records.map(r => Number(r.fitness && r.fitness[name]) || 0);
+          const total = byDay.reduce((n, v) => n + v, 0);
+          const activeDays = byDay.filter(v => v > 0).length;
+          return [name, { total, activeDays, avg: activeDays ? total / activeDays : 0, today: Number((state.tracking?.days?.[today()] || {}).fitness?.[name]) || 0 }];
+        }));
+        const legacyWorkouts = records.reduce((n, r) => n + (r.exercise || []).length, 0);
+        const average = values => values.length ? values.reduce((n, v) => n + v, 0) / values.length : null;
+        const fmt = (value, suffix) => value === null ? "—" : value.toFixed(1) + suffix;
+        const dailyRecord = state.tracking?.days?.[today()] || {};
+        const waterToday = Number(dailyRecord.water) || 0;
+        const sleepToday = sleepEntries.find(x => x.date === today());
+        const napToday = napEntries.find(x => x.date === today());
+        const metric = (name, value, note = "") => `<div class="health-metric"><span>${name}</span><strong>${value}</strong>${note ? `<small>${note}</small>` : ""}</div>`;
+        const healthItems = range === "d" ? [
+          metric("Water", waterToday ? waterToday.toFixed(1) + " L" : "—"),
+          metric("Sleep", sleepToday && Number(sleepToday.hours) ? Number(sleepToday.hours).toFixed(1) + " h" : "—"),
+          metric("Nap", napToday && Number(napToday.hours) ? Number(napToday.hours).toFixed(1) + " h" : "—"),
+          ...activityNames.map(name => metric(name, activityStats[name].today ? activityStats[name].today + " min" : "—"))
+        ] : [
+          metric("Avg water", fmt(average(waterValues), " L"), waterValues.length + " logged days"),
+          metric("Avg sleep", fmt(average(sleepValues), " h"), sleepValues.length + " logged days"),
+          metric("Avg nap", fmt(average(napValues), " h"), napValues.length + " logged days"),
+          ...activityNames.map(name => metric("Avg " + name.toLowerCase(), activityStats[name].activeDays ? activityStats[name].avg.toFixed(0) + " min" : "—", activityStats[name].activeDays + " active days"))
+        ];
+        summary = `<div class="health-summary">${healthItems.join("")}</div>`;
+        if (range !== "d" && legacyWorkouts) {
+          summary += `<p class="muted health-legacy">Older exercise records: ${legacyWorkouts} session(s)</p>`;
+        }
+        rows = [];
+      } else if (progressGroup === "books") {
+        const libraryNames = new Set((state.v8?.books || []).map(b=>String(b.name).toLowerCase()));
+        const logs = (state.v8?.readingLog || []).filter(x => libraryNames.has(String(x.book||"").toLowerCase()) && x.date >= from && x.date <= today());
+        const pages = logs.reduce((n,x)=>n+Number(x.pages||0),0);
+        const daysRead = new Set(logs.filter(x=>Number(x.pages)>0).map(x=>x.date)).size;
+        const avgPages = daysRead ? pages/daysRead : 0;
+        summary = `<div class="cols">
+          <div><strong>${pages}</strong><div class="muted">Pages read</div></div>
+          <div><strong>${avgPages ? avgPages.toFixed(1) : "—"}</strong><div class="muted">Avg pages / reading day</div></div>
+        </div>`;
+        const byBook = {};
+        logs.forEach(x=>{byBook[x.book]=(byBook[x.book]||0)+Number(x.pages||0);});
+        rows = Object.entries(byBook).map(([name,n])=>[name,n,n]);
+
+      } else {
+        summary = `<div><strong>${done.length}</strong><div class="muted">Completed activities</div></div>`;
+        rows = [
+          ["Completed", done.length, list.length],
+          ...g.cats.map(k => [C[k] || k, list.filter(t => t.cat === k && t.done).length, list.filter(t => t.cat === k).length]).filter(x => x[2])
+        ];
+      }
+
+      $("#stathead").textContent = g.label + " · " + label;
+      $("#groupSummary").innerHTML = `<p class="muted">${g.hint}</p>${summary}`;
+      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health") ? "" : (rows.length
+        ? rows.map(([n, a, b]) => `<div class="stat"><span>${n}</span><div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span>${a}/${b}</span></div>`).join("")
+        : '<p class="muted">No records in this period yet.</p>');
+    }
+
+    function renderProgressGroups() {
+      if(progressGroup==="salat" && !(state.v8&&state.v8.religiousEnabled)) progressGroup="health";
+      $("#progressGroups").innerHTML = Object.entries(GROUPS).filter(([k]) => k!=="salat" || !!(state.v8&&state.v8.religiousEnabled))
+        .map(([k, g]) => `<button class="${progressGroup === k ? 'on' : ''}" data-pgroup="${k}">${g.label}</button>`)
+        .join("");
+      document.querySelectorAll("[data-pgroup]").forEach(b => b.onclick = () => {
+        progressGroup = b.dataset.pgroup;
+        renderProgressGroups();
+        stats();
+      });
+    }
+
+    async function cloudLoad() {
+      if (!user || !db || !navigator.onLine) throw new Error("Cloud unavailable");
+      status("Checking sync…");
+      const pending = hasPendingLocal();
+      const { data, error } = await db.from("planner_data")
+        .select("data, updated_at").eq("user_id", user.id).maybeSingle();
+      if (error) throw error;
+
+      if (pending && data?.data?.tasks) {
+        const conflicts={count:0};
+        const merged=mergePlannerData(readCloudBase(),state,data.data,conflicts);
+        state=merged;
+        local();
+        setCloudVersion(data.updated_at);
+        saveRevision++;
+        await cloudSave();
+        if(!syncConflict && conflicts.count) status("✓ Synced · local edits kept in "+conflicts.count+" overlapping field(s)");
+      } else if (pending && !data?.data?.tasks) {
+        if (cloudVersion()) {
+          syncConflict=true;
+          status("Cloud record missing · local data kept");
+          render();
+          return;
+        }
+        saveRevision++;
+        await cloudSave();
+      } else if (data?.data?.tasks) {
+        // Legacy clients did not persist a pending marker or a last-synced
+        // baseline. Never replace a differing local copy before the user exports it.
+        if (localDataLoaded && !readCloudBase() && !sameData(state, data.data)) {
+          legacyRecoveryRequired = true;
+          $("#mergeLegacyBtn").classList.add("hide");
+          status("Older local data differs · export Backup before merging");
+          render();
+          return;
+        }
+        state=data.data;
+        localDataLoaded=true;
+        setCloudVersion(data.updated_at);
+        setCloudBase(data.data);
+        local();
+        render();
+        status("✓ Synced");
+      } else {
+        // First cloud save for a genuinely new account.
+        saveRevision++;
+        setPendingLocal(true);
+        await cloudSave();
+      }
+      checkNotifications();
+    }
+
+    async function cloudSave() {
+      if (!user || !db) return;
+      if (!navigator.onLine) {
+        status("Offline · changes saved locally");
+        return;
+      }
+      if (saving) {
+        saveRequestedWhileSaving=true;
+        return;
+      }
+      saving=true;
+      status("Syncing…");
+      try {
+        let attempts=0;
+        let overlapCount=0;
+        while(hasPendingLocal() && attempts<6) {
+          attempts++;
+          const revision=saveRevision;
+          const {data:current,error:readError}=await db.from("planner_data")
+            .select("data, updated_at").eq("user_id",user.id).maybeSingle();
+          if(readError) throw readError;
+
+          let snapshot=JSON.parse(JSON.stringify(state));
+          let baseline=cloudVersion();
+          if(current?.data?.tasks) {
+            if(!baseline || baseline!==current.updated_at) {
+              const conflicts={count:0};
+              snapshot=mergePlannerData(readCloudBase(),snapshot,current.data,conflicts);
+              overlapCount=Math.max(overlapCount,conflicts.count);
+              state=snapshot;
+              local();
+              setCloudVersion(current.updated_at);
+              if(conflicts.count) status("Merging changes · local edits take priority on overlapping fields");
+            }
+            const nextTime=new Date(Math.max(Date.now(),(Date.parse(current.updated_at)||0)+1)).toISOString();
+            const result=await db.from("planner_data")
+              .update({data:snapshot,updated_at:nextTime})
+              .eq("user_id",user.id).eq("updated_at",current.updated_at)
+              .select("data, updated_at").maybeSingle();
+            if(result.error) throw result.error;
+            if(!result.data) continue; // another device wrote first; fetch and merge again
+            setCloudVersion(result.data.updated_at);
+            setCloudBase(snapshot);
+          } else {
+            if(baseline) {
+              syncConflict=true;
+              status("Cloud record missing · local data kept");
+              return;
+            }
+            const inserted=await db.from("planner_data")
+              .insert({user_id:user.id,data:snapshot,updated_at:new Date().toISOString()})
+              .select("data, updated_at").maybeSingle();
+            if(inserted.error) {
+              if(inserted.error.code==="23505") continue; // another device created the row
+              throw inserted.error;
+            }
+            if(!inserted.data) throw new Error("Cloud insert returned no row");
+            setCloudVersion(inserted.data.updated_at);
+            setCloudBase(snapshot);
+          }
+
+          syncedRevision=revision;
+          if(revision!==saveRevision) continue; // a newer local edit arrived during this request
+          if(!setPendingLocal(false)) {
+            status("Cloud synced · local pending marker could not be cleared");
+            return;
+          }
+          syncConflict=false;
+          retryDelay=2000;
+          status(overlapCount
+            ? "✓ Synced · this device's edits kept in "+overlapCount+" overlapping field(s)"
+            : "✓ Synced");
+          render();
+          return;
+        }
+        if(hasPendingLocal() && attempts>=6) {
+          status("Sync busy · will retry automatically");
+          clearTimeout(window.syncRetryTimer);
+          window.syncRetryTimer=setTimeout(()=>cloudLoad().catch(()=>{}),retryDelay);
+          retryDelay=Math.min(retryDelay*2,60000);
+        }
+      } catch(e) {
+        status(navigator.onLine ? "Sync failed · local changes kept" : "Offline · changes saved locally");
+        if(navigator.onLine) {
+          clearTimeout(window.syncRetryTimer);
+          window.syncRetryTimer=setTimeout(()=>cloudLoad().catch(()=>{}),retryDelay);
+          retryDelay=Math.min(retryDelay*2,60000);
+        }
+      } finally {
+        saving=false;
+        if(saveRequestedWhileSaving) {
+          saveRequestedWhileSaving=false;
+          if(navigator.onLine && hasPendingLocal() && !syncConflict) Promise.resolve().then(()=>cloudLoad().catch(()=>{}));
+        }
+      }
+    }
+
+    function save() {
+      saveRevision++;
+      const stored = local();
+      setPendingLocal(true);
+      render();
+      if (!stored) status("Local save failed · trying cloud sync");
+      clearTimeout(window.st);
+      window.st = setTimeout(cloudSave, 450);
+    }
+
+    function subscribe() {
+      if (channel) db.removeChannel(channel);
+      channel = db.channel("planner-sync")
+        .on("postgres_changes", { event: "*", schema: "public", table: "planner_data", filter: "user_id=eq." + user.id }, p => {
+          if (p.eventType === "DELETE") {
+            syncConflict = true;
+            status("Cloud record deleted · local data kept");
+            return;
+          }
+          if (!p.new?.data) return;
+          if (saving) return;
+          if (hasPendingLocal()) {
+            if (p.new.updated_at !== cloudVersion()) {
+              syncConflict = true;
+              status("Sync conflict · local changes kept");
+            }
+            return;
+          }
+          state = p.new.data;
+          setCloudVersion(p.new.updated_at);
+          local();
+          render();
+          status("✓ Updated");
+        })
+        .subscribe((subscriptionStatus) => {
+          if (subscriptionStatus === "SUBSCRIBED") {
+            if (!hasPendingLocal()) status("✓ Connected");
+          } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT" || subscriptionStatus === "CLOSED") {
+            status("Live sync unavailable");
+          }
+        });
+    }
+
+    async function enter(u) {
+      user = u;
+      $("#auth").classList.add("hide");
+      $("#app").classList.remove("hide");
+      localLoad();
+      if (!navigator.onLine) {
+        render();
+        status(hasPendingLocal() ? "Offline · changes pending" : "Offline · local data");
+        return;
+      }
+      try {
+        await cloudLoad();
+        subscribe();
+      } catch (e) {
+        status(hasPendingLocal() ? "Offline · changes pending" : "Offline · local data");
+        localLoad();
+        render();
+      }
+    }
+
+    window.addEventListener("online", async () => {
+      if (!user || !db) return;
+      status("Internet restored · syncing…");
+      try {
+        await cloudLoad();
+        if (hasPendingLocal() && !syncConflict) await cloudSave();
+        if (!channel) subscribe();
+      } catch (e) {
+        status("Sync unavailable · local data kept");
+      }
+    });
+
+    window.addEventListener("offline", () => {
+      if (user) status("Offline · changes saved locally");
+    });
+
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState !== "visible" || !user || !db || !navigator.onLine || saving) return;
+      try {
+        await cloudLoad();
+        if (hasPendingLocal() && !syncConflict) await cloudSave();
+        if (!channel) subscribe();
+      } catch (e) {
+        if (hasPendingLocal()) status("Sync pending · local data kept");
+      }
+    });
+
+    async function start() {
+      if (!window.supabase) {
+        $("#authmsg").textContent = "Supabase library did not load. Check internet and reload.";
+        return;
+      }
+      db = window.supabase.createClient(SUPABASE_URL, KEY);
+      let { data } = await db.auth.getSession();
+      if (data.session) await enter(data.session.user);
+      db.auth.onAuthStateChange((ev, s) => {
+        if (s?.user && !user) enter(s.user);
+        if (!s) {
+          user = null;
+          $("#app").classList.add("hide");
+          $("#auth").classList.remove("hide");
+        }
+      });
+    }
+
+    $("#authform").onsubmit = async e => {
+      e.preventDefault();
+      $("#authmsg").textContent = "Signing in…";
+      let { data, error } = await db.auth.signInWithPassword({ email: $("#email").value.trim(), password: $("#password").value });
+      if (error) $("#authmsg").textContent = error.message;
+      else await enter(data.user);
+    };
+
+    $("#signup").onclick = async () => {
+      let email = $("#email").value.trim();
+      let password = $("#password").value;
+      if (!email || password.length < 6) {
+        $("#authmsg").textContent = "Enter an email and password of at least 6 characters.";
+        return;
+      }
+      $("#authmsg").textContent = "Creating account…";
+      let { data, error } = await db.auth.signUp({ email, password });
+      $("#authmsg").textContent = error
+        ? error.message
+        : (data.session ? "Account created." : "Check your email to confirm your account, then sign in.");
+      if (data.session) await enter(data.user);
+    };
+
+    $("#logout").onclick = async () => {
+      if (channel) await db.removeChannel(channel);
+      channel = null;
+      await db.auth.signOut();
+      user = null;
+    };
+
+    // Bottom Tab Navigation
+    function switchTab(tabName) {
+      if(tabName==="add") tabName="today";
+      document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x.dataset.tab === tabName));
+      ["today", "track", "shopping", "progress"].forEach(id => $("#" + id).classList.toggle("hide", id !== tabName));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (tabName === "track") renderTracking();
+      if (tabName === "shopping" && window.renderShoppingTab) window.renderShoppingTab();
+      if (tabName === "progress") stats();
+    }
+
+    document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    $("#addFab").onclick=()=>{
+      if($("#today").classList.contains("hide")) switchTab("today");
+      const card=$("#quickAddCard");card.classList.toggle("hide");
+      if(!card.classList.contains("hide")){window.scrollTo({top:0,behavior:"smooth"});setTimeout(()=>$("#title").focus(),100);}
+    };
+
+    document.querySelectorAll("[data-range]").forEach(b => b.onclick = () => {
+      range = b.dataset.range;
+      document.querySelectorAll("[data-range]").forEach(x => x.classList.toggle("on", x === b));
+      stats();
+    });
+
+    renderProgressGroups();
+
+    function resetTaskForm() {
+      editingId = null;
+      $("#formhead").textContent = "Add activity";
+      $("#submitTask").textContent = "Add";
+      $("#cancelEdit").classList.add("hide");
+      $("#taskform").reset();
+      $("#cat").value = "other";
+      $("#bookName").value = "";
+      $("#activeBookWrap").classList.add("hide");
+      $("#prayer").value = "";
+      updateExtraFields();
+      $("#date").value = today();
+      $("#time").value = "";
+      $("#remind").value = 10;
+      const optional=$("#taskform .optional-fields");if(optional)optional.open=false;
+      $("#weekdayBox").classList.add("hide");
+      document.querySelectorAll(".weekday").forEach(c => c.checked = false);
+    }
+
+    function editTask(id) {
+      let t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      editingId = id;
+      $("#title").value = t.title;
+      $("#title").oninput();
+      $("#cat").value = t.cat;
+      $("#bookName").value = t.bookName || "";
+      $("#prayer").value = t.prayer || "";
+      updateExtraFields();
+      $("#date").value = t.date || today();
+      $("#time").value = t.time || "";
+      const optional=$("#taskform .optional-fields");if(optional)optional.open=!!(t.time || t.date!==today());
+      $("#remind").value = t.remind ?? 10;
+      $("#repeat").value = t.rep || "";
+      document.querySelectorAll(".weekday").forEach(c => c.checked = (t.weekdays || []).includes(Number(c.value)));
+      $("#weekdayBox").classList.toggle("hide", t.rep !== "wd");
+      $("#formhead").textContent = "Edit activity";
+      $("#submitTask").textContent = "Save";
+      $("#quickAddCard").classList.remove("hide");
+      $("#cancelEdit").classList.remove("hide");
+      switchTab("today");
+    }
+
+    $("#cancelEdit").onclick = () => {
+      resetTaskForm();
+      switchTab("today");
+    };
+
+    $("#taskform").onsubmit = e => {
+      e.preventDefault();
+      let fields = {
+        title: $("#title").value.trim(),
+        cat: resolvedCategory(),
+        bookName: $("#title").value.trim().toLowerCase().startsWith("read") ? ((state.v8.books.find(b=>b.id===$("#activeBookSelect").value)||{}).name||"") : $("#bookName").value.trim(),
+        bookId: $("#title").value.trim().toLowerCase().startsWith("read") ? ($("#activeBookSelect").value||"") : ((findKnownBook($("#title").value,$("#bookName").value)||{}).id || ""),
+        prayer: $("#prayer").value,
+        date: $("#date").value,
+        time: $("#time").value,
+        remind: +$("#remind").value,
+        rep: $("#date").value > today() ? "" : $("#repeat").value,
+        weekdays: [...document.querySelectorAll(".weekday:checked")].map(c => Number(c.value))
+      };
+
+      if (fields.rep === "wd" && !fields.weekdays.length) {
+        plannerAlert("Choose at least one weekday.");
+        return;
+      }
+
+      if (editingId) {
+        let t = state.tasks.find(x => x.id === editingId);
+        if (t) Object.assign(t, fields);
+      } else {
+        state.tasks.push({ id: crypto.randomUUID(), ...fields, done: false, doneAt: 0, doneOn: "" });
+      }
+
+      resetTaskForm();
+      $("#quickAddCard").classList.add("hide");
+      save();
+      switchTab("today");
+    };
+
+    // Daily Tracking
+    const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+    const EXERCISES = ["Running", "Walking", "Workout", "Stretching", "Sports"];
+    let selectedReadingPages = 5;
+
+    function dayRecord() {
+      state.tracking = state.tracking || { days: {}, reading: [] };
+      state.tracking.days = state.tracking.days || {};
+      let d = $("#trackDate").value || today();
+      return state.tracking.days[d] || (state.tracking.days[d] = { prayers: [], water: 0, exercise: [], sleepStart: "", sleepEnd: "" });
+    }
+
+    function renderTracking() {
+      if (!$("#trackDate").value) $("#trackDate").value = today();
+      let r = dayRecord();
+
+      r.prayerStatus = r.prayerStatus || {};
+      $("#prayerChecks").innerHTML = PRAYERS.map(p => {
+        const status = r.prayerStatus[p] || (r.prayers.includes(p) ? "Alone" : "");
+        return '<div class="prayerline" style="gap:5px;flex-wrap:nowrap;padding:7px 0"><strong style="flex:1;min-width:42px;font-size:13px">'+p+'</strong><div style="display:flex;gap:3px;flex-shrink:0">'+["Jamaat","Alone","Qaza"].map(v=>'<button type="button" data-prayer="'+p+'" data-status="'+v+'" class="'+(status===v?"selected":"")+'" style="min-width:0;width:auto;flex:0 1 auto;padding:7px 5px;font-size:11px;white-space:nowrap">'+v+'</button>').join("")+'</div></div>';
+      }).join("");
+      document.querySelectorAll('[data-prayer][data-status]').forEach(b => b.onclick = () => {
+        let x = dayRecord(); x.prayerStatus = x.prayerStatus || {};
+        x.prayerStatus[b.dataset.prayer] = b.dataset.status;
+        x.prayers = PRAYERS.filter(p => x.prayerStatus[p]);
+        save(); renderTracking();
+      });
+      $("#salatCount").textContent = PRAYERS.filter(p=>r.prayerStatus[p]||r.prayers.includes(p)).length+"/5";
+
+      $("#waterChoices").innerHTML = [1, 2, 3, 4]
+        .map(n => `<button type="button" class="${r.water === n ? 'selected' : ''}" data-water="${n}">${n} L</button>`)
+        .join("");
+      document.querySelectorAll('[data-water]').forEach(b => b.onclick = () => {
+        dayRecord().water = Number(b.dataset.water);
+        save();
+        renderTracking();
+      });
+      $("#waterValue").textContent = r.water ? `${r.water} L` : "0 L";
+
+      renderSleepNap();
+
+      r.fitness = r.fitness || {};
+      const durationGroups = [["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];
+      $("#exerciseChoices").innerHTML = durationGroups.map(g => '<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-basefit="'+g[0]+'" data-min="'+v+'" class="'+(Number(r.fitness[g[0]])===v?"selected":"")+'">'+(v>=60?(v/60)+' hour'+(v>60?'s':''):v+' min')+'</button>').join("")+'</div></div>').join("");
+      document.querySelectorAll("[data-basefit]").forEach(b=>b.onclick=()=>{
+        const x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.basefit]=Number(b.dataset.min);save();renderTracking();
+      });
+      $("#exerciseValue").textContent = Object.entries(r.fitness).filter(x=>Number(x[1])>0).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ") || "Nothing recorded yet";
+
+      const qDate = $("#trackDate").value || today();
+      state.tracking.quran = state.tracking.quran || {};
+      state.tracking.quran[qDate] = state.tracking.quran[qDate] || {};
+      const quranItems = [["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];
+      if (new Date(qDate + "T12:00:00").getDay() === 5) quranItems.push(["kahf10","Surah Al-Kahf · First 10 verses"]);
+      $("#dailyQuranChecks").innerHTML = quranItems.map(x => '<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");
+      document.querySelectorAll("[data-daily-quran]").forEach(b => b.onchange = () => {
+        state.tracking.quran[qDate][b.dataset.dailyQuran] = b.checked;
+        save();
+      });
+
+      let sessions = (state.tracking.reading || []).filter(x => x.date === $("#trackDate").value);
+      $("#readingToday").textContent = sessions.length
+        ? "Today: " + sessions.map(x => `${x.book} (${x.pages}p)`).join(", ")
+        : "No reading sessions recorded for this date yet.";
+    }
+
+    function durationMinutes(startDate, startTime, endDate, endTime) {
+      const a = new Date(startDate + "T" + startTime).getTime();
+      const b = new Date(endDate + "T" + endTime).getTime();
+      return Math.round((b - a) / 60000);
+    }
+
+    function formatDuration(mins) {
+      return Math.floor(mins / 60) + "h " + (mins % 60) + "m";
+    }
+
+    function renderSleepNap() {
+      state.tracking = state.tracking || {};
+      state.tracking.sleep = Array.isArray(state.tracking.sleep) ? state.tracking.sleep : [];
+      state.tracking.naps = Array.isArray(state.tracking.naps) ? state.tracking.naps : [];
+      const selected = $("#trackDate").value || today();
+      const sleep = state.tracking.sleep.find(x=>x.date===selected);
+      const nap = state.tracking.naps.find(x=>x.date===selected);
+      document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.sleepHours)===Number(sleep?.hours)));
+      document.querySelectorAll("[data-nap-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.napHours)===Number(nap?.hours)));
+    }
+
+    document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.onclick=()=>{
+      const date=$("#trackDate").value||today(), hours=Number(b.dataset.sleepHours);
+      state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep.filter(x=>x.date!==date):[];
+      state.tracking.sleep.push({id:"sleep-"+date,date,hours});
+      save();renderTracking();
+    });
+    document.querySelectorAll("[data-nap-hours]").forEach(b=>b.onclick=()=>{
+      const date=$("#trackDate").value||today(), hours=Number(b.dataset.napHours);
+      state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps.filter(x=>x.date!==date):[];
+      state.tracking.naps.push({id:"nap-"+date,date,hours});
+      save();renderTracking();
+    });
+
+    $("#trackDate").value = today();
+    $("#trackDate").onchange = renderTracking;
+
+    /* V8 additive life modules; all new data is stored in the existing per-user JSONB document. */
+    (function(){
+      const days=[["Saturday",6],["Sunday",0],["Monday",1],["Tuesday",2],["Wednesday",3]];
+      const uid=()=>crypto.randomUUID?crypto.randomUUID():"v8-"+Date.now()+"-"+Math.random();
+      const safe=s=>esc(String(s==null?"":s));
+      function ensure(){
+        state.tasks=Array.isArray(state.tasks)?state.tasks:[];
+        state.tracking=state.tracking||{};state.tracking.days=state.tracking.days||{};
+        state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];
+        state.tracking.reading=Array.isArray(state.tracking.reading)?state.tracking.reading:[];
+        state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps:[];
+        state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep:[];
+        state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];
+        // Preserve existing history when older data has no migration marker.
+        // The marker is added without clearing Sleep or Reading records.
+        if(!state.v8.freshTrackReset) state.v8.freshTrackReset=true;
+        // Normalize any newly recorded sleep/nap entries.
+        state.tracking.sleep=state.tracking.sleep.map(x=>{
+          if(x.date&&Number.isFinite(Number(x.hours)))return x;
+          const mins=Number(x.durationMins)||((x.startDate&&x.startTime&&x.endDate&&x.endTime)?Math.max(0,durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime)):0);
+          return {...x,date:x.endDate||x.startDate||today(),hours:Math.round(mins/60*10)/10};
+        });
+        state.tracking.naps=state.tracking.naps.map(x=>{
+          if(x.date&&Number.isFinite(Number(x.hours)))return x;
+          const mins=Number(x.durationMins)||((x.startDate&&x.startTime&&x.endDate&&x.endTime)?Math.max(0,durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime)):0);
+          return {...x,date:x.endDate||x.startDate||today(),hours:Math.round(mins/60*10)/10};
+        });
+
+        // Include legacy sleep records created from older daily tracking entries.
+        state.tracking.sleep=state.tracking.sleep.map(x=>{
+          if(x.date&&Number.isFinite(Number(x.hours)))return x;
+          const mins=Number(x.durationMins)||((x.startDate&&x.startTime&&x.endDate&&x.endTime)?Math.max(0,durationMinutes(x.startDate,x.startTime,x.endDate,x.endTime)):0);
+          return {...x,date:x.endDate||x.startDate||today(),hours:Math.round(mins/60*10)/10};
+        });
+        state.v8=state.v8||{};state.v8.books=state.v8.books||[];state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.classes=state.v8.classes||[];
+        state.v8.classDone=state.v8.classDone||{};state.v8.shopping=state.v8.shopping||[];
+        state.v8.quran=state.v8.quran||{};state.v8.routineEnabled=state.v8.routineEnabled!==false;if(!state.v8.religiousTrackPreferenceV1){state.v8.religiousEnabled=false;state.v8.religiousTrackPreferenceV1=true;}else state.v8.religiousEnabled=state.v8.religiousEnabled===true;state.v8.religious=state.v8.religious||{};state.v8.religious.items=Array.isArray(state.v8.religious.items)?state.v8.religious.items:[];state.v8.religious.readingLog=Array.isArray(state.v8.religious.readingLog)?state.v8.religious.readingLog:[];
+        state.tracking.reading.forEach(s=>{let n=String(s.book||"").trim();if(!n)return;let b=state.v8.books.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!b){b={id:uid(),name:n,category:({rel:"Religion",history:"History",ir:"Other",book:"Other"})[s.category]||"Other",legacy:true};state.v8.books.push(b);}if(!s.bookId)s.bookId=b.id;});
+      }
+      const persist=()=>{ensure();save();};
+const routineStyle=document.createElement("style");routineStyle.textContent=`
+.v8-grid-wrap{width:100%;overflow-x:auto;margin-top:14px;border:1px solid var(--line,#334155);border-radius:12px}
+.v8-routine-grid{border-collapse:separate;border-spacing:0;min-width:900px;width:100%;table-layout:fixed}
+.v8-routine-grid th,.v8-routine-grid td{border-right:1px solid var(--line,#334155);border-bottom:1px solid var(--line,#334155);padding:7px 5px;text-align:center;vertical-align:top}
+.v8-routine-grid thead th{position:sticky;top:0;background:var(--card,#202938);z-index:2;font-size:12px;white-space:nowrap}
+.v8-routine-grid th:first-child{position:sticky;left:0;background:var(--card,#202938);z-index:3;width:74px}
+.v8-routine-grid tbody th{font-size:12px}.v8-routine-grid td{height:100px}
+.v8-class-cell{border-radius:8px;padding:7px 4px;background:rgba(92,151,220,.15);border:1px solid rgba(92,151,220,.4);display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.v8-class-cell strong{font-size:12px}.v8-class-cell span{font-size:12px;font-weight:700;color:var(--accent,#75baff)}.v8-class-cell small{font-size:10px;color:var(--muted)}
+.v8-cell-actions{display:flex;justify-content:center;gap:4px;margin-top:3px}.v8-cell-actions button{font-size:10px;padding:3px 6px;min-height:24px}
+@media(max-width:600px){.v8-grid-wrap{margin-left:-4px;width:calc(100% + 8px)}.v8-routine-grid{min-width:820px}}
+@media(max-width:600px){
+  html{ -webkit-text-size-adjust:100%; }
+  body{padding-left:10px;padding-right:10px;padding-bottom:calc(var(--nav-h) + var(--safe-bottom) + 24px);}
+  input,select,textarea{font-size:16px!important;min-height:46px;}
+  button{min-height:44px;touch-action:manipulation;}
+  nav.bottom-nav button{min-height:64px;padding:7px 2px;}
+  nav.bottom-nav button .ico{font-size:21px;}
+  #addFab{width:58px;height:58px;right:16px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 12px);}
+  .row-2{grid-template-columns:minmax(0,1fr);gap:8px;}
+  .prayerline{gap:8px;align-items:flex-start;flex-wrap:wrap;}
+  .prayerline>span{min-width:0;flex:1 1 100%;}
+  .prayerline button{min-width:0;flex:1 1 auto;}
+  .v8-book-row{align-items:flex-start;}
+  .v8-book-info{flex:1 1 100%!important;overflow-wrap:anywhere;}
+  .v8-book-actions{display:flex;gap:6px;flex-wrap:wrap;width:100%;}
+  .v8-book-actions button{flex:1 1 30%;min-width:0;padding:8px 6px;font-size:13px;}
+  .card{padding:12px;margin:7px 0;}
+  #track>.card{padding:10px 12px;}
+  #track h2{margin-bottom:2px;}
+  .prayerline{padding:5px 0;align-items:center;flex-wrap:nowrap;}
+  .prayerline>span{flex:1 1 auto;min-width:0;}
+  .prayerline button{min-height:36px;padding:5px 8px;font-size:12px;}
+  #prayerChecks .quick{gap:4px;}
+  #prayerChecks .quick button{min-height:34px;padding:4px 6px!important;font-size:11px;}
+  #dailyQuranChecks .prayerline{padding:5px 0;}
+  #dailyQuranChecks input{min-height:24px;width:24px!important;}
+  #sleepForm,#napForm{gap:7px!important;}
+  #sleepForm .row-2,#napForm .row-2{grid-template-columns:1fr 1fr;gap:7px;}
+  #sleepForm label,#napForm label{font-size:11px;gap:3px;}
+  #sleepForm input,#napForm input{padding:8px 7px;min-height:40px;}
+  #sleepForm button,#napForm button{min-height:38px;padding:7px 10px;}
+  .sleepresult{font-size:17px;margin-top:6px;}
+  #sleepHistory,#napHistory{font-size:11px;margin-top:4px!important;}
+  .optional-fields{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;}
+  .optional-fields summary{font-size:13px;color:var(--mu);font-weight:600;cursor:pointer;padding:3px 0;}
+  .optional-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+  .optional-grid label{font-size:11px;}
+  .optional-grid input{min-height:42px;padding:8px;}
+}
+.v8-book-row{align-items:center;}
+.v8-book-info{min-width:0;flex:1;}
+.v8-book-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+.v8-book-actions button{min-width:0;padding:7px 9px;}
+.v8-book-actions .danger{color:var(--danger);border-color:var(--danger);}
+`;document.head.appendChild(routineStyle);
+      const sec=document.createElement("section");sec.id="v8modules";sec.className="hide";
+      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="classes">🎓 Classes</button><button data-v8="books">📚 Library</button><button data-v8="religion">🤲 Religious Activities</button></div></div>'+
+      '<div class="card v8page" id="v8classes"><h2>Class Routine</h2><label><input id="v8Enabled" type="checkbox" style="width:auto"> Enable routine</label><form id="v8ClassForm" class="grid"><label>Subject / Course<input id="v8Course" required maxlength="100" placeholder="e.g. Physics"></label><label>Course code / Room<input id="v8Code" maxlength="60" placeholder="e.g. 113 or A2"></label><label>Teacher<input id="v8Teacher" maxlength="100"></label><div class="row-2"><label>Day<select id="v8Day">'+days.map(d=>'<option value="'+d[1]+'">'+d[0]+'</option>').join("")+'</select></label><label>Start<input id="v8Start" type="time" required></label></div><div class="row-2"><label>End<input id="v8End" type="time" required></label><button class="primary">Add class</button></div></form><div id="v8Routine"></div><h3>Today</h3><div id="v8Today"></div></div>'+
+      '<div class="card v8page hide" id="v8books"><h2>Library</h2><form id="v8BookForm" class="grid" autocomplete="off"><label>Book name<input id="v8BookName" required autocomplete="off"></label><label>Category<select id="v8BookCat"><option>Academic</option><option>General Reading</option><option>International Relations</option><option>History</option><option>Religion</option><option>Fiction</option><option>Biography</option><option>Other</option></select></label><label>Total pages<input id="v8BookTotal" type="number" min="1" step="1" required placeholder="Total pages" autocomplete="off"></label><label>Current page (where you are now)<input id="v8BookStart" type="number" min="0" step="1" value="0" required placeholder="Starting page" autocomplete="off"></label><button class="primary">Add Book</button></form><h3>Currently Reading</h3><div id="v8BookList"></div><h3 style="margin-top:18px">Completed Books</h3><div id="v8CompletedBooks"></div></div>'+
+      '<div class="card v8page hide" id="v8religion"><h2>🤲 Religious Activities</h2><p class="muted">Your personal Adhkar library and Quran reading space. Text you enter is saved on this device and synced through your planner data.</p>        <div class="card" id="religionPersonalLibrary"><h2>🤲 Religious Activities</h2><p class="muted">Your personal Dua, selected Ayat and daily reading routine.</p><div class="quick" id="religionModes"><button type="button" data-rmode="morning" class="selected">Morning</button><button type="button" data-rmode="before_sleep">Before Sleep</button><button type="button" data-rmode="anytime">Anytime</button><button type="button" data-rmode="all">All</button></div><div id="religionSummary" class="info" style="margin-top:10px"></div><div id="religionReader" style="margin-top:12px"></div><h3 style="margin-top:18px">Add Dua, Ayat or Adhkar</h3><form id="religionItemForm" class="grid"><label>Title<input id="religionTitle" required maxlength="120" placeholder="e.g. Dua before sleeping"></label><div class="row-2"><label>Type<select id="religionType"><option value="dua">Dua</option><option value="ayat">Ayat</option><option value="adhkar">Adhkar</option></select></label><label>Reading time<select id="religionSchedule"><option value="morning">Morning</option><option value="before_sleep">Before Sleep</option><option value="anytime">Anytime</option></select></label></div><label>Arabic text<textarea id="religionArabic" rows="3" maxlength="5000" placeholder="Paste Arabic text (optional)"></textarea></label><label>Bangla meaning<textarea id="religionMeaning" rows="3" maxlength="5000" placeholder="বাংলা অর্থ লিখুন"></textarea></label><button class="primary" type="submit">Save to my library</button></form><h3 style="margin-top:18px">Recent reading history</h3><div id="religionHistory"></div></div><h3 style="margin-top:18px">Quran reading</h3><p class="muted">Paste your own Arabic text below. Nothing is pre-filled.</p><div class="quick" id="quranTextTabs"><button type="button" data-quran-text="yasin">Surah Yasin</button><button type="button" data-quran-text="rahman">Surah Ar-Rahman</button><button type="button" data-quran-text="kahf10">Al-Kahf · First 10 Ayat</button></div><div id="quranTextEditor" style="margin-top:12px"></div><div id="quranTextDisplay"></div><h3 style="margin-top:18px">Reading history</h3><div id="religionHistory"></div></div>' +
+      '';
+      $("#app").insertBefore(sec,document.querySelector("nav.bottom-nav"));
+      const account=document.querySelector("#progress .card:last-child");
+      const openBtn=document.createElement("button");openBtn.type="button";openBtn.className="primary full";openBtn.textContent="Open Life Modules";openBtn.style.marginBottom="10px";openBtn.onclick=openModules;account.insertBefore(openBtn,account.firstChild);
+      function openModules(){["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));renderAll();}
+      $("#v8Back").onclick=()=>switchTab("progress");
+      document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");if(b.dataset.v8==="religion")renderReligion("morning");});
+
+      function applyReligiousVisibility(){
+        const enabled=!!(state.v8&&state.v8.religiousEnabled);
+        const content=$("#trackReligiousContent");if(content)content.classList.toggle("hide",!enabled);
+        const toggle=$("#trackReligiousToggle");if(toggle)toggle.textContent=enabled?"Hide Religious Activities":"Show Religious Activities";
+        if(!enabled&&progressGroup==="salat")progressGroup="health";
+        renderProgressGroups();
+      }
+      $("#trackReligiousToggle").onclick=()=>{
+        state.v8.religiousEnabled=!state.v8.religiousEnabled;
+        persist();
+        applyReligiousVisibility();
+        if(state.v8.religiousEnabled)renderReligion("morning");
+        if(!$("#track").classList.contains("hide"))renderTracking();
+      };
+      let religionMode="morning";
+      let quranTextMode="yasin";
+      function renderQuranText(){
+        ensure();
+        state.v8.religious.quranTexts=state.v8.religious.quranTexts||{};
+        const names={yasin:"Surah Yasin",rahman:"Surah Ar-Rahman",kahf10:"Surah Al-Kahf · First 10 Ayat"};
+        $("#quranTextEditor").innerHTML='<label>'+names[quranTextMode]+' · Arabic text<textarea id="quranArabicInput" rows="7" maxlength="30000" dir="rtl" lang="ar" placeholder="এখানে নিজের Arabic text লিখুন বা paste করুন">'+safe(state.v8.religious.quranTexts[quranTextMode]||"")+'</textarea></label><button type="button" class="primary full" id="saveQuranText" style="margin-top:8px">Save text</button><button type="button" id="markQuranRead" class="full" style="margin-top:8px">✓ Mark as read</button>';
+        $("#quranTextDisplay").innerHTML=state.v8.religious.quranTexts[quranTextMode]?'<div class="card" style="background:var(--bg);margin-top:10px"><h3>'+names[quranTextMode]+'</h3><p dir="rtl" lang="ar" style="font-size:24px;line-height:2;text-align:right;white-space:pre-wrap">'+safe(state.v8.religious.quranTexts[quranTextMode])+'</p></div>':'<p class="muted" style="margin-top:8px">No text saved yet. Add your own text above.</p>';
+        document.querySelectorAll("[data-quran-text]").forEach(b=>b.classList.toggle("selected",b.dataset.quranText===quranTextMode));
+        $("#saveQuranText").onclick=()=>{state.v8.religious.quranTexts[quranTextMode]=$("#quranArabicInput").value;persist();renderQuranText();plannerAlert("Quran text saved.");};
+        $("#markQuranRead").onclick=()=>{state.v8.religious.readingLog.push({id:uid(),title:names[quranTextMode],date:today(),slot:"Quran"});persist();renderReligion();plannerAlert("Reading recorded.");};
+      }
+      function renderReligion(mode){
+        ensure();if(mode)religionMode=mode;
+        document.querySelectorAll("[data-rmode]").forEach(b=>b.classList.toggle("selected",b.dataset.rmode===religionMode));
+        const schedule=x=>x==="evening"?"before_sleep":x;
+        const items=state.v8.religious.items.filter(x=>religionMode==="all"||schedule(x.schedule)==religionMode||schedule(x.schedule)==="anytime");
+        const readToday=state.v8.religious.readingLog.filter(x=>x.date===today()).length;
+        $("#religionSummary").textContent=state.v8.religious.items.length+" saved items · "+readToday+" readings today · "+state.v8.religious.readingLog.length+" total reading records";
+        $("#religionReader").innerHTML=items.map(x=>'<article class="card" style="margin:8px 0;background:var(--bg)"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+safe(x.title)+'</strong><small class="muted">'+safe(x.type||"Dua")+' · '+safe(schedule(x.schedule)||"Anytime")+'</small></div>'+(x.arabic?'<p dir="rtl" lang="ar" style="font-size:23px;line-height:1.9;text-align:right;margin:10px 0">'+safe(x.arabic).replace(/\n/g,"<br>")+'</p>':'')+(x.meaning?'<p class="muted" style="white-space:pre-wrap">'+safe(x.meaning)+'</p>':'')+'<div class="quick"><button type="button" data-rread="'+x.id+'">✓ Mark as read</button><button type="button" data-redit="'+x.id+'">Edit</button><button type="button" data-rdelete="'+x.id+'">Delete</button></div></article>').join("")||'<p class="muted">Nothing saved for this reading time yet. Add a Dua, Ayat or Adhkar below.</p>';
+        const logs=state.v8.religious.readingLog.slice().reverse().slice(0,20);
+        $("#religionHistory").innerHTML=logs.map(x=>{const item=state.v8.religious.items.find(y=>y.id===x.itemId);return '<div class="prayerline"><span>'+safe(item?item.title:x.title||"Reading")+'</span><small class="muted">'+safe(x.date)+' · '+safe(x.slot||"")+'</small></div>';}).join("")||'<p class="muted">No reading recorded yet.</p>';
+        document.querySelectorAll("[data-rread]").forEach(b=>b.onclick=()=>{const item=state.v8.religious.items.find(x=>x.id===b.dataset.rread);if(!item)return;state.v8.religious.readingLog.push({id:uid(),itemId:item.id,title:item.title,date:today(),slot:religionMode});persist();renderReligion();plannerAlert("Reading recorded.");});
+        document.querySelectorAll("[data-redit]").forEach(b=>b.onclick=async()=>{const item=state.v8.religious.items.find(x=>x.id===b.dataset.redit);if(!item)return;const title=await plannerPrompt("Title:",item.title);if(title===null)return;const arabic=await plannerPrompt("Arabic text:",item.arabic||"");if(arabic===null)return;const meaning=await plannerPrompt("Bangla meaning:",item.meaning||"");if(meaning===null)return;item.title=title.trim()||item.title;item.arabic=arabic;item.meaning=meaning;persist();renderReligion();});
+        document.querySelectorAll("[data-rdelete]").forEach(b=>b.onclick=async()=>{if(!(await plannerConfirm("Delete this item from your religious library?")))return;state.v8.religious.items=state.v8.religious.items.filter(x=>x.id!==b.dataset.rdelete);persist();renderReligion();});
+        renderQuranText();
+      }
+      document.querySelectorAll("[data-rmode]").forEach(b=>b.onclick=()=>renderReligion(b.dataset.rmode));
+      document.querySelectorAll("[data-quran-text]").forEach(b=>b.onclick=()=>{quranTextMode=b.dataset.quranText;renderQuranText();});
+      $("#religionItemForm").onsubmit=e=>{e.preventDefault();const item={id:uid(),title:$("#religionTitle").value.trim(),type:$("#religionType").value,schedule:$("#religionSchedule").value,arabic:$("#religionArabic").value.trim(),meaning:$("#religionMeaning").value.trim(),createdAt:today()};if(!item.title)return;state.v8.religious.items.push(item);$("#religionItemForm").reset();persist();renderReligion(religionMode);plannerAlert("Saved to your religious library.");};
+      ensure();
+      applyReligiousVisibility();
+
+      let editClass=null;
+      function renderClasses(){
+        ensure();$("#v8Enabled").checked=state.v8.routineEnabled;
+        const cs=state.v8.classes.slice().sort((a,b)=>a.day-b.day||a.start.localeCompare(b.start));
+        const slots=[["08:00","09:00","8–9"],["09:00","10:00","9–10"],["10:00","11:00","10–11"],["11:00","12:00","11–12"],["12:00","13:00","12–1"],["13:00","14:00","1–2"],["14:30","15:00","2:30–3"],["15:00","16:00","3–4"],["16:00","17:00","4–5"]];const slotFor=c=>slots.findIndex(x=>c.start>=x[0]&&c.start<x[1]);$("#v8Routine").innerHTML=cs.length?'<div class="v8-grid-wrap"><table class="v8-routine-grid"><thead><tr><th>Day</th>'+slots.map(x=>'<th>'+x[2]+'</th>').join("")+'</tr></thead><tbody>'+days.map(d=>'<tr><th>'+d[0]+'</th>'+slots.map((x,i)=>{const matches=cs.filter(c=>c.day===d[1]&&slotFor(c)===i);return '<td>'+matches.map(c=>'<div class="v8-class-cell"><strong>'+safe(c.course)+'</strong>'+(c.code?'<span>'+safe(c.code)+'</span>':'')+(c.teacher?'<small>'+safe(c.teacher)+'</small>':'')+'<small>'+safe(c.start)+'–'+safe(c.end)+'</small><div class="v8-cell-actions"><button type="button" data-v8edit="'+c.id+'">Edit</button><button type="button" data-v8del="'+c.id+'">×</button></div></div>').join("")+'</td>';}).join("")+'</tr>').join("")+'</tbody></table></div>':'<p class="muted">No classes added. Add your first class above.</p>';
+        document.querySelectorAll("[data-v8edit]").forEach(b=>b.onclick=()=>{let c=state.v8.classes.find(x=>x.id===b.dataset.v8edit);if(!c)return;editClass=c.id;$("#v8Course").value=c.course;$("#v8Code").value=c.code||"";$("#v8Teacher").value=c.teacher||"";$("#v8Day").value=c.day;$("#v8Start").value=c.start;$("#v8End").value=c.end;$("#v8ClassForm").querySelector("button.primary").textContent="Update class";$("#v8Course").focus();});
+        document.querySelectorAll("[data-v8del]").forEach(b=>b.onclick=async()=>{if(await plannerConfirm("Delete this class?")){state.v8.classes=state.v8.classes.filter(x=>x.id!==b.dataset.v8del);persist();renderClasses();}});
+        const now=new Date(),t=pad(now.getHours())+":"+pad(now.getMinutes()),current=state.v8.routineEnabled?cs.filter(c=>c.day===now.getDay()&&c.start<=t&&c.end>t):[];
+        $("#v8Today").innerHTML=cs.filter(c=>c.day===now.getDay()).map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+c.start+'–'+c.end+'</span><button data-v8done="'+c.id+'">'+(state.v8.classDone[today()+"_"+c.id]?"✓ Done":"Mark Done")+'</button></div>').join("")||'<p class="muted">No classes today.</p>';
+        document.querySelectorAll("[data-v8done]").forEach(b=>b.onclick=()=>{let k=today()+"_"+b.dataset.v8done;state.v8.classDone[k]=!state.v8.classDone[k];persist();renderClasses();});
+        const prior=$("#v8CurrentClass");if(prior)prior.remove();if(current.length){let el=document.createElement("div");el.id="v8CurrentClass";el.className="info";el.style.marginTop="6px";el.innerHTML="<small>Class in progress</small><b>"+safe(current[0].course)+"</b><small class=sub>"+safe(current[0].teacher)+" · "+current[0].start+"–"+current[0].end+"</small>";$("#next").appendChild(el);}
+      }
+      $("#v8Enabled").onchange=()=>{state.v8.routineEnabled=$("#v8Enabled").checked;persist();renderClasses();};
+      $("#v8ClassForm").onsubmit=e=>{e.preventDefault();let c={id:editClass||uid(),course:$("#v8Course").value.trim(),code:$("#v8Code").value.trim(),teacher:$("#v8Teacher").value.trim(),day:Number($("#v8Day").value),start:$("#v8Start").value,end:$("#v8End").value};if(c.end<=c.start){plannerAlert("End time must be later than start time.");return;}if(editClass){let i=state.v8.classes.findIndex(x=>x.id===editClass);if(i>=0)state.v8.classes[i]=c;}else state.v8.classes.push(c);editClass=null;$("#v8ClassForm").reset();$("#v8ClassForm").querySelector("button.primary").textContent="Add class";persist();renderClasses();};
+      function renderBooks(){ensure();const books=state.v8.books;books.forEach(b=>{if(!Number.isFinite(Number(b.currentPage)))b.currentPage=state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0);if(Number(b.totalPages)>0&&Number(b.currentPage)>=Number(b.totalPages))b.done=true;});const active=books.filter(b=>!b.done);const completed=books.filter(b=>b.done);const dl=$("#savedBookOptions");if(dl)dl.innerHTML=active.map(b=>'<option value="'+safe(b.name)+'"></option>').join("");$("#activeBookSelect").innerHTML=active.map(b=>'<option value="'+b.id+'">'+safe(b.name)+'</option>').join("")||'<option value="">No books currently being read</option>';$("#v8BookList").innerHTML=active.map(b=>{const total=Number(b.totalPages)||0;const current=Math.max(0,Math.min(total||Infinity,Number.isFinite(Number(b.currentPage))?Number(b.currentPage):state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0)));b.currentPage=current;if(total&&current>=total)b.done=true;const pct=total?Math.min(100,Math.round(current/total*100)):0;return '<div class="prayerline v8-book-row"><div class="v8-book-info"><strong>'+safe(b.name)+'</strong><div class="row" style="gap:6px;margin-top:7px;align-items:center"><input type="number" min="0" max="'+total+'" value="'+current+'" data-v8current="'+b.id+'" aria-label="Current page" placeholder="Page" autocomplete="off" style="width:78px;min-height:38px"><span class="muted">/ '+total+' pages</span></div><span style="display:block;height:5px;background:var(--line);border-radius:8px;margin-top:7px;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:var(--ac)"></i></span></div><div class="v8-book-actions"><button type="button" data-v8plus="5" data-book="'+b.id+'">+5</button><button type="button" data-v8plus="10" data-book="'+b.id+'">+10</button><button type="button" data-v8total="'+b.id+'">Total</button><button type="button" data-v8bookdone="'+b.id+'">Done</button><button type="button" class="danger" data-v8bookdelete="'+b.id+'">Delete</button></div></div>';}).join("")||'<p class="muted">No books currently being read.</p>';$("#v8CompletedBooks").innerHTML=completed.map(b=>'<div class="prayerline"><span>'+safe(b.name)+'</span><details class="book-more"><summary aria-label="Book options">⋮</summary><button type="button" data-v8bookundo="'+b.id+'">Undo completion</button></details></div>').join("")||'<p class="muted">No completed books yet.</p>';document.querySelectorAll("[data-v8current]").forEach(input=>input.onchange=()=>{const b=books.find(x=>x.id===input.dataset.v8current);const n=Number(input.value);if(!b||!Number.isInteger(n)||n<0||n>Number(b.totalPages)){plannerAlert("Enter a page between 0 and the total pages.");renderBooks();return;}const delta=n-Number(b.currentPage||0);b.currentPage=n;if(delta>0){state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.readingLog.push({date:today(),book:b.name,pages:delta});}if(n>=Number(b.totalPages))b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8plus]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.book);if(!b)return;const old=Number(b.currentPage||0);b.currentPage=Math.min(Number(b.totalPages),old+Number(btn.dataset.v8plus));const delta=b.currentPage-old;if(delta>0){state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.readingLog.push({date:today(),book:b.name,pages:delta});}if(b.currentPage>=Number(b.totalPages))b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8total]").forEach(btn=>btn.onclick=async()=>{const b=books.find(x=>x.id===btn.dataset.v8total);if(!b)return;const raw=await plannerPrompt("Total pages in "+b.name+":",String(b.totalPages||""));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n<Number(b.currentPage||0)){plannerAlert("Total pages must be at least the current page.");return;}b.totalPages=n;persist();renderBooks();});document.querySelectorAll("[data-v8bookdone]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.v8bookdone);if(b){b.done=true;persist();renderBooks();}});document.querySelectorAll("[data-v8bookundo]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.v8bookundo);if(!b)return;b.done=false;if(Number(b.totalPages)>0&&Number(b.currentPage)>=Number(b.totalPages))b.currentPage=Math.max(0,Number(b.totalPages)-1);persist();renderBooks();});document.querySelectorAll("[data-v8bookdelete]").forEach(btn=>btn.onclick=async()=>{const b=books.find(x=>x.id===btn.dataset.v8bookdelete);if(!b)return;if(!(await plannerConfirm('Permanently delete "'+b.name+'" and all its reading history?')))return;state.v8.books=state.v8.books.filter(x=>x.id!==b.id);state.v8.readingLog=state.v8.readingLog.filter(x=>String(x.book||"").toLowerCase()!==b.name.toLowerCase());state.tracking.reading=state.tracking.reading.filter(x=>x.bookId!==b.id&&String(x.book||"").toLowerCase()!==b.name.toLowerCase());state.tasks=state.tasks.filter(t=>t.bookId!==b.id&&String(t.bookName||"").toLowerCase()!==b.name.toLowerCase());persist();renderBooks();stats();});}
+      $("#v8BookForm").onsubmit=e=>{e.preventDefault();let n=$("#v8BookName").value.trim(),total=Number($("#v8BookTotal").value),start=Number($("#v8BookStart").value);if(state.v8.books.some(b=>b.name.toLowerCase()===n.toLowerCase())){plannerAlert("Book already exists.");return;}if(!Number.isInteger(total)||total<1){plannerAlert("Enter the book's total page count.");return;}if(!Number.isInteger(start)||start<0||start>total){plannerAlert("Current page must be between 0 and total pages.");return;}state.v8.books.push({id:uid(),name:n,category:$("#v8BookCat").value,totalPages:total,currentPage:start,done:start>=total});$("#v8BookForm").reset();$("#v8BookStart").value="0";persist();renderBooks();};
+      function renderShop(){let a=state.v8.shopping.filter(x=>!x.purchased),d=state.v8.shopping.filter(x=>x.purchased);const row=(x,isDone)=>'<div class="prayerline"><span>'+safe(x.name)+(isDone&&x.price?'<small class="muted" style="display:block">Price: '+safe(String(x.price))+'</small>':'')+'</span><span class="shop-actions"><button type="button" data-v8buy="'+x.id+'">'+(isDone?"Undo":"Purchased")+'</button>'+(isDone?' <button type="button" data-v8price="'+x.id+'">Price</button>':' <button type="button" data-v8up="'+x.id+'" aria-label="Move up">↑</button> <button type="button" data-v8down="'+x.id+'" aria-label="Move down">↓</button>')+' <button type="button" data-v8remove="'+x.id+'">×</button></span></div>';$("#v8Pending").innerHTML=a.map(x=>row(x,false)).join("")||'<p class="muted">Nothing to buy.</p>';$("#v8Purchased").innerHTML=d.map(x=>row(x,true)).join("")||'<p class="muted">Nothing purchased yet.</p>';document.querySelectorAll("[data-v8buy]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8buy);if(!x)return;if(!x.purchased){const p=await plannerPrompt("Price (optional). Leave blank to skip:","");if(p!==null&&p.trim())x.price=p.trim();x.purchased=true;}else{x.purchased=false;}persist();renderShop();});document.querySelectorAll("[data-v8price]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8price);if(!x)return;const p=await plannerPrompt("Enter price (leave blank to remove):",String(x.price||""));if(p===null)return;x.price=p.trim();persist();renderShop();});document.querySelectorAll("[data-v8up],[data-v8down]").forEach(b=>b.onclick=()=>{const id=b.dataset.v8up||b.dataset.v8down;const list=state.v8.shopping.filter(x=>!x.purchased);const i=list.findIndex(x=>x.id===id),j=i+(b.dataset.v8up?-1:1);if(i<0||j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];const purchased=state.v8.shopping.filter(x=>x.purchased);state.v8.shopping=[...list,...purchased];persist();renderShop();});document.querySelectorAll("[data-v8remove]").forEach(b=>b.onclick=()=>{state.v8.shopping=state.v8.shopping.filter(z=>z.id!==b.dataset.v8remove);persist();renderShop();});}
+      window.renderShoppingTab=()=>{ensure();renderShop();};
+      $("#v8ShopForm").onsubmit=e=>{e.preventDefault();let name=$("#v8Item").value.trim();if(!name)return;state.v8.shopping.push({id:uid(),name,purchased:false});$("#v8Item").value="";persist();renderShop();};
+function renderAll(){ensure();renderClasses();renderBooks();renderShop();applyReligiousVisibility();}
+      const oldTrack2=renderTracking;
+      renderTracking=function(){oldTrack2();ensure();const qDate=$("#trackDate").value||today();state.tracking.quran=state.tracking.quran||{};state.tracking.quran[qDate]=state.tracking.quran[qDate]||{};const friday=new Date(qDate+"T12:00:00").getDay()===5;const qItems=[["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];if(friday)qItems.push(["kahf10","Surah Al-Kahf · First 10 verses"]);$("#dailyQuranChecks").innerHTML=qItems.map(x=>'<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");document.querySelectorAll("[data-daily-quran]").forEach(b=>b.onchange=()=>{state.tracking.quran[qDate][b.dataset.dailyQuran]=b.checked;persist();});let r=dayRecord();r.fitness=r.fitness||{};let groups=[["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];$("#exerciseChoices").innerHTML=groups.map(g=>'<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(r.fitness[g[0]]===v?"selected":"")+'">'+(v>=60?v/60+" hour"+(v>60?"s":""):v+" min")+'</button>').join("")+'</div></div>').join("");document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{let x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();});$("#exerciseValue").textContent=Object.entries(r.fitness).filter(x=>x[1]).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ")||"Nothing recorded yet";};
+      const oldRender=render;render=function(){ensure();oldRender();const dl=$("#savedBookOptions");if(dl)dl.innerHTML=state.v8.books.filter(b=>!b.done).map(b=>'<option value="'+safe(b.name)+'"></option>').join("");if(!sec.classList.contains("hide"))renderAll();else renderClasses();};
+      function renderDailyQuran(){const qDate=$("#trackDate").value||today();state.tracking.quran=state.tracking.quran||{};state.tracking.quran[qDate]=state.tracking.quran[qDate]||{};const items=[["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];if(new Date(qDate+"T12:00:00").getDay()===5)items.push(["kahf10","Surah Al-Kahf · First 10 verses"]);const box=$("#dailyQuranChecks");if(!box)return;box.innerHTML=items.map(x=>'<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");box.querySelectorAll("[data-daily-quran]").forEach(b=>b.onchange=()=>{state.tracking.quran[qDate][b.dataset.dailyQuran]=b.checked;persist();});}
+      const renderTrackBeforeQuran=renderTracking;renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();};
+      $("#trackDate").onchange=renderTracking;
+      const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
+      $("#trackDate").onchange=renderTracking;
+      ensure();setInterval(()=>{if(user&&state.v8&&state.v8.routineEnabled){let n=new Date(),t=pad(n.getHours())+":"+pad(n.getMinutes()),c=state.v8.classes.filter(x=>x.day===n.getDay()&&x.start<=t&&x.end>t);let el=$("#v8CurrentClass");if(!c.length&&el)el.remove();else if(c.length&&!el)renderClasses();}},30000);
+    })();
+
+    start();
+  </script>
+</body>
+</html>
+
+<!-- Browser smoke test checkpoint: rerun -->
