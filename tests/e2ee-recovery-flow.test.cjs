@@ -44,12 +44,12 @@ function fixture() {
       if (!key || key.account !== id) throw new Error("Planner verification failed");
       return true;
     },
-    recoverWithCode: async (id, code, envelope) => {
+    loadDeviceKey: async id => devices.get(id) || null,\n    openPendingRecoveryCode: async (id, password, envelope) => {\n      if (password !== "password" || !envelope || envelope.account !== id) throw new Error("Wrong password or pending envelope");\n      return "ABCDEFGH12345678";\n    },\n    confirmSetup: async (id, expectedEnvelope) => {\n      if (failConfirm) { failConfirm = false; throw new Error("confirmation write failed"); }\n      const row = server.get(id);\n      if (!row || JSON.stringify(row.pendingRecoveryKeyEnvelope) !== JSON.stringify(expectedEnvelope) || row.setupStatus !== "pending") throw new Error("stale pending setup");\n      server.set(id, { ...row, setupStatus: "confirmed", pendingRecoveryKeyEnvelope: null });\n    },\n    recoverWithCode: async (id, code, envelope) => {
       if (code !== "VALID-RECOVERY-CODE" || envelope.account !== id) throw new Error("Wrong code");
       return { account: id, secret: "recovered-key" };
     }
   });
-  return { flow, server, devices, get createCount() { return createCount; },
+  return { flow, server, devices, failConfirm() { failConfirm = true; }, get createCount() { return createCount; },
     failSave() { failSave = true; }, failReadBack() { failReadBack = true; }, failStore() { failStore = true; } };
 }
 
@@ -66,7 +66,7 @@ test("new setup cannot sync before envelope read-back and recovery confirmation"
   assert.ok(positions.every(i => Number.isInteger(i) && i >= 0 && i < code.length));
   const answer = positions.map(i => code[i]).join("");
   assert.throws(() => f.flow.confirmRecoverySaved("wrong"), /did not match/);
-  assert.equal(f.flow.confirmRecoverySaved(answer).canSync, true);
+  assert.equal((await f.flow.confirmRecoverySaved(answer)).canSync, true);
   assert.equal(f.flow.snapshot().recoveryCodeVisible, false);
 });
 
@@ -187,5 +187,62 @@ test("late setup creation for a signed-out account cannot erase the next account
   const code = "1234567890";
   const challenge = flow.getConfirmationChallenge();
   const answer = challenge.map(index => code[index]).join("");
-  assert.equal(flow.confirmRecoverySaved(answer).canSync, true);
+  assert.equal((await flow.confirmRecoverySaved(answer)).canSync, true);
+});
+
+test("reload resumes the same pending setup with password and existing device key", async () => {
+  const f = fixture();
+  const first = await f.flow.startSetup("user-a", "password");
+  assert.equal(first.status, "awaiting-recovery-confirmation");
+  const saved = f.server.get("user-a");
+  assert.equal(saved.setupStatus, "pending");
+  assert.ok(saved.pendingRecoveryKeyEnvelope);
+  f.flow.lock();
+  const inspected = await f.flow.inspect("user-a");
+  assert.equal(inspected.status, "pending-setup-resume-available");
+  const resumed = await f.flow.resumeAfterReload("user-a", "password");
+  assert.equal(resumed.status, "awaiting-recovery-confirmation");
+  assert.equal(resumed.recoveryCodeVisible, true);
+  assert.equal(f.createCount, 1);
+  const challenge = f.flow.getConfirmationChallenge();
+  const code = "ABCDEFGH12345678";
+  const answer = challenge.map(i => code[i]).join("");
+  const ready = await f.flow.confirmRecoverySaved(answer);
+  assert.equal(ready.canSync, true);
+  assert.equal(f.server.get("user-a").setupStatus, "confirmed");
+  assert.equal(f.server.get("user-a").pendingRecoveryKeyEnvelope, null);
+});
+
+test("wrong password cannot resume pending setup or enable sync", async () => {
+  const f = fixture();
+  await f.flow.startSetup("user-a", "password");
+  f.flow.lock();
+  const result = await f.flow.resumeAfterReload("user-a", "wrong");
+  assert.equal(result.status, "locked");
+  assert.equal(result.canSync, false);
+  assert.equal(f.server.get("user-a").setupStatus, "pending");
+  assert.equal(f.createCount, 1);
+});
+
+test("missing local device key fails closed during reload resume", async () => {
+  const f = fixture();
+  await f.flow.startSetup("user-a", "password");
+  f.devices.delete("user-a");
+  f.flow.lock();
+  const result = await f.flow.resumeAfterReload("user-a", "password");
+  assert.equal(result.status, "orphaned-device-key");
+  assert.equal(result.canSync, false);
+  assert.equal(f.createCount, 1);
+});
+
+test("server confirmation failure keeps sync disabled and recovery confirmation available", async () => {
+  const f = fixture();
+  await f.flow.startSetup("user-a", "password");
+  f.failConfirm();
+  const challenge = f.flow.getConfirmationChallenge();
+  const answer = challenge.map(i => "ABCDEFGH12345678"[i]).join("");
+  const result = await f.flow.confirmRecoverySaved(answer);
+  assert.equal(result.status, "awaiting-recovery-confirmation");
+  assert.equal(result.canSync, false);
+  assert.equal(f.server.get("user-a").setupStatus, "pending");
 });
