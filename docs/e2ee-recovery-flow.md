@@ -1,0 +1,24 @@
+# Recovery-flow controller
+
+Status: isolated branch-only orchestration module. It is not loaded by index.html and does not enable planner sync.
+
+## Responsibilities
+
+- Inspect server envelopes before setup. Existing envelopes are never replaced by automatic initialization.
+- Block initialization when a device key exists but its server envelope is missing.
+- Store the non-extractable device key before attempting the envelope write. If the write fails, retain the same setup material in memory for retry; after a reload, an orphaned device key fails closed rather than generating a new key.
+- Require successful envelope read-back and planner-decryption verification before showing the recovery code.
+- Keep sync disabled until the user completes the character challenge. Clear the code and pending setup from controller memory after confirmation, sign-out, or account switch.
+- Recovery requires an existing recovery envelope, stores the recovered device key, and verifies planner decryption before returning a sync-eligible state.
+- Wrong-code and decryption failures leave the flow locked and never replace server envelopes.
+
+## Adapter contract
+
+The controller accepts injected adapters for envelope reads/writes, device-key presence/storage, setup creation, recovery, and planner-data verification. This keeps the state machine testable without connecting it to Supabase or application data paths. Adapters must use the real crypto module and IndexedDB only when a separately reviewed integration is approved.
+
+## Limits and next gates
+
+- A setup interrupted after local key storage but before successful server write is intentionally fail-closed after page reload; it needs a separately designed safe resume/recovery mechanism, not automatic key regeneration.
+- The in-memory recovery code is cleared by controller sign-out/account reset, but the host UI must also clear any rendered copy and revoke download object URLs.
+- This controller is not yet integrated with authentication, local cache, merge baseline, cloud sync, realtime, or export.
+- Before application integration: review adapter atomicity and stale async account switching, add real browser flow tests, define interrupted-setup resume across reloads, review accessible recovery confirmation, and test low-end mobile browsers.
