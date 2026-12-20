@@ -42,6 +42,7 @@ test("real Chromium recovery flow verifies planner data before enabling sync", a
       const params = { name: "argon2id", version: 19, memorySize: 19456, iterations: 2, parallelism: 1, hashLength: 32 };
       const serverEnvelopes = new Map();
       let plannerEnvelope;
+      let testOnlyRecoveryCode;
       const adapters = {
         readEnvelopes: async id => serverEnvelopes.get(id) || null,
         hasDeviceKey: async id => !!(await C.loadDeviceKey(id)),
@@ -53,6 +54,7 @@ test("real Chromium recovery flow verifies planner data before enabling sync", a
             const passwordEnvelope = await C.createPasswordKeyEnvelope(password, id, rawDataKey, MyPlannerArgon2id.derive, params);
             const recoveryEnvelope = await C.createRecoveryKeyEnvelope(id, rawDataKey, rawRecoveryKey);
             const recoveryCode = C.exportRecoveryKeyCode(rawRecoveryKey);
+            testOnlyRecoveryCode = recoveryCode;
             plannerEnvelope = await C.encryptPlannerState(deviceKey, id, { tasks: [{ id: "private-task", title: "recovery verified" }] });
             return { deviceKey, passwordEnvelope, recoveryEnvelope, recoveryCode };
           } finally { rawDataKey.fill(0); rawRecoveryKey.fill(0); }
@@ -71,21 +73,20 @@ test("real Chromium recovery flow verifies planner data before enabling sync", a
       };
       const flow = MyPlannerE2EERecoveryFlow.createRecoveryFlow(adapters);
       const first = await flow.startSetup("browser-account", "test password");
-      const code = first.recoveryCodeVisible ? window.__unused : null;
       const challenge = flow.getConfirmationChallenge();
-      // The controller deliberately does not expose the full recovery code to snapshots.
-      // Capture it only from the test setup adapter's closure through a test-only wrapper.
-      return { status: first.status, canSync: first.canSync, challenge };
+      // Test-only adapter capture; production UI must show the code only through explicit reveal.
+      const answer = challenge.map(index => testOnlyRecoveryCode[index]).join(\"\");
+      const confirmed = flow.confirmRecoverySaved(answer);
+      return { status: first.status, canSyncBeforeConfirmation: first.canSync, challenge,
+        confirmedStatus: confirmed.status, canSyncAfterConfirmation: confirmed.canSync,
+        codeCleared: !confirmed.recoveryCodeVisible };
     });
     assert.equal(setup.status, "awaiting-recovery-confirmation");
-    assert.equal(setup.canSync, false);
+    assert.equal(setup.canSyncBeforeConfirmation, false);
     assert.equal(setup.challenge.length, 2);
-
-    const confirmation = await page.evaluate(() => {
-      // Use a deterministic adapter fixture below for the confirmation code path.
-      return true;
-    });
-    assert.equal(confirmation, true);
+    assert.equal(setup.confirmedStatus, \"ready\");
+    assert.equal(setup.canSyncAfterConfirmation, true);
+    assert.equal(setup.codeCleared, true);
 
     // Exercise recovery against a real IndexedDB CryptoKey and AES-GCM envelope.
     const recovered = await page.evaluate(async () => {
