@@ -2410,7 +2410,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         persist();
       };
       const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
-      ensure();setInterval(()=>{if(user&&state.v8&&state.v8.routineEnabled){let n=new Date(),t=pad(n.getHours())+":"+pad(n.getMinutes()),c=state.v8.classes.filter(x=>x.day===n.getDay()&&x.start<=t&&x.end>t);let el=$("#v8CurrentClass");if(!c.length&&el)el.remove();else if(c.length&&!el)renderClasses();}},30000);
+      ensure();renderDiary();setInterval(()=>{if(user&&state.v8&&state.v8.routineEnabled){let n=new Date(),t=pad(n.getHours())+":"+pad(n.getMinutes()),c=state.v8.classes.filter(x=>x.day===n.getDay()&&x.start<=t&&x.end>t);let el=$("#v8CurrentClass");if(!c.length&&el)el.remove();else if(c.length&&!el)renderClasses();}},30000);
     })();
 
     start();
