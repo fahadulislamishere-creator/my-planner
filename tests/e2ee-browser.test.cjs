@@ -10,6 +10,8 @@ test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async 
   const server = http.createServer((req, res) => {
     const assets = {
       "/e2ee-crypto.js": cryptoSource,
+      "/e2ee-storage-boundary.js": fs.readFileSync(path.join(__dirname, "..", "e2ee-storage-boundary.js"), "utf8"),
+      "/e2ee-planner-adapter.js": fs.readFileSync(path.join(__dirname, "..", "e2ee-planner-adapter.js"), "utf8"),
       "/e2ee-argon2id.js": fs.readFileSync(path.join(__dirname, "..", "e2ee-argon2id.js"), "utf8"),
       "/argon2-wasm-loader.js": fs.readFileSync(path.join(__dirname, "..", "vendor/argon2-browser/argon2-wasm-loader.js"), "utf8"),
       "/argon2.js": fs.readFileSync(path.join(__dirname, "..", "vendor/argon2-browser/lib/argon2.js"), "utf8"),
@@ -21,7 +23,7 @@ test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async 
       return;
     }
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    res.end('<!doctype html><meta charset="utf-8"><script src="/argon2-wasm-loader.js"></script><script src="/argon2.js"></script><script src="/e2ee-argon2id.js"></script><script src="/e2ee-crypto.js"></script>');
+    res.end('<!doctype html><meta charset="utf-8"><script src="/argon2-wasm-loader.js"></script><script src="/argon2.js"></script><script src="/e2ee-argon2id.js"></script><script src="/e2ee-crypto.js"></script><script src="/e2ee-storage-boundary.js"></script><script src="/e2ee-planner-adapter.js"></script>');
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -129,6 +131,78 @@ test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async 
     }));
     assert.deepEqual(removedAcrossTabs, { accountA: false, accountB: true });
     await secondTab.close();
+  } finally {
+    if (context) await context.close();
+    if (browser) await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+
+test("Chromium planner adapter stores real encrypted local data and preserves legacy plaintext", async () => {
+  const assets = {
+    "/e2ee-crypto.js": fs.readFileSync(path.join(__dirname, "..", "e2ee-crypto.js"), "utf8"),
+    "/e2ee-storage-boundary.js": fs.readFileSync(path.join(__dirname, "..", "e2ee-storage-boundary.js"), "utf8"),
+    "/e2ee-planner-adapter.js": fs.readFileSync(path.join(__dirname, "..", "e2ee-planner-adapter.js"), "utf8")
+  };
+  const server = http.createServer((req, res) => {
+    if (assets[req.url]) {
+      res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" });
+      res.end(assets[req.url]);
+      return;
+    }
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end('<!doctype html><meta charset="utf-8"><script src="/e2ee-crypto.js"></script><script src="/e2ee-storage-boundary.js"></script><script src="/e2ee-planner-adapter.js"></script>');
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  let browser;
+  let context;
+  try {
+    browser = await chromium.launch({ headless: true });
+    context = await browser.newContext();
+    const page = await context.newPage();
+    const address = server.address();
+    await page.goto(`http://127.0.0.1:${address.port}`);
+    const result = await page.evaluate(async () => {
+      const raw = MyPlannerE2EE.createDataKeyMaterial();
+      const key = await MyPlannerE2EE.importDataKey(raw);
+      raw.fill(0);
+      await MyPlannerE2EE.storeDeviceKey("account-a", key);
+      const boundary = MyPlannerE2EEStorage.createStorageBoundary({
+        crypto: MyPlannerE2EE,
+        getKey: async id => MyPlannerE2EE.loadDeviceKey(id)
+      });
+      const adapter = MyPlannerE2EEPlannerAdapter.createPlannerAdapter({
+        boundary, storage: localStorage,
+        db: { from() { throw new Error("cloud should not be touched by local-only test"); } }
+      });
+      const state = { tasks: [{ id: "secret", title: "browser private planner item" }] };
+      await adapter.saveLocal("account-a", state);
+      const rawStored = localStorage.getItem("myplanner:account-a:data");
+      const roundTrip = await adapter.loadLocal("account-a");
+      localStorage.setItem("myplanner:account-b:data", rawStored);
+      const wrongAccountRejected = await adapter.loadLocal("account-b").then(() => false, () => true);
+      const legacy = JSON.stringify({ tasks: [{ title: "legacy must survive" }] });
+      localStorage.setItem("myplanner:legacy-account:data", legacy);
+      const legacyRejected = await adapter.loadLocal("legacy-account").then(() => false, () => true);
+      return {
+        ciphertextHidesPlaintext: !rawStored.includes("browser private planner item"),
+        roundTripMatches: roundTrip.tasks[0].title === state.tasks[0].title,
+        wrongAccountRejected,
+        legacyRejected,
+        legacyUnchanged: localStorage.getItem("myplanner:legacy-account:data") === legacy
+      };
+    });
+    assert.deepEqual(result, {
+      ciphertextHidesPlaintext: true,
+      roundTripMatches: true,
+      wrongAccountRejected: true,
+      legacyRejected: true,
+      legacyUnchanged: true
+    });
   } finally {
     if (context) await context.close();
     if (browser) await browser.close();
