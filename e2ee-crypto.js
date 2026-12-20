@@ -21,8 +21,13 @@
   const randomBytes = length => root.crypto.getRandomValues(new Uint8Array(length));
   const aad = (kind, userId) => encoder.encode("my-planner:e2ee:v" + VERSION + ":" + kind + ":" + userId);
 
-  async function createDataKey() {
-    return subtle().generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  function createDataKeyMaterial() {
+    return randomBytes(32);
+  }
+
+  async function importDataKey(raw) {
+    if (!(raw instanceof Uint8Array) || raw.byteLength !== 32) throw new Error("Invalid data key material.");
+    return importDataKey(raw);
   }
 
   async function encryptBytes(key, bytes, additionalData) {
@@ -60,9 +65,9 @@
     return state;
   }
 
-  async function wrapDataKey(wrappingKey, userId, dataKey) {
-    const raw = await subtle().exportKey("raw", dataKey);
-    const wrapped = await encryptBytes(wrappingKey, new Uint8Array(raw), aad("dek", userId));
+  async function wrapDataKey(wrappingKey, userId, rawDataKey) {
+    if (!(rawDataKey instanceof Uint8Array) || rawDataKey.byteLength !== 32) throw new Error("Invalid data key material.");
+    const wrapped = await encryptBytes(wrappingKey, rawDataKey, aad("dek", userId));
     return { format: "my-planner-key-envelope", version: VERSION, ...wrapped };
   }
 
@@ -141,7 +146,7 @@
   }
 
   root.MyPlannerE2EE = Object.freeze({
-    version: VERSION, createDataKey, encryptPlannerState, decryptPlannerState,
+    version: VERSION, createDataKeyMaterial, importDataKey, encryptPlannerState, decryptPlannerState,
     wrapDataKey, unwrapDataKey, derivePasswordWrappingKey,
     storeDeviceKey, loadDeviceKey, removeDeviceKey
   });
