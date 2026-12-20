@@ -34,7 +34,8 @@ test("prepares and verifies encrypted candidate while preserving legacy snapshot
   const f = fixture();
   const legacy = { tasks: [{ id: "1", title: "Keep this task" }], tracking: { water: 6 } };
   const original = JSON.stringify(legacy);
-  const candidate = await f.planner.prepare("account-a", legacy, { kind: "cloud", backupId: "backup-2026-01" });
+  const backupPayload = { format: "my-planner-backup", version: 1, data: legacy };
+  const candidate = await f.planner.prepare("account-a", legacy, { kind: "cloud", backupId: "backup-2026-01", backupPayload });
   assert.equal(candidate.verified, true);
   assert.equal(candidate.source.backupId, "backup-2026-01");
   assert.equal(JSON.stringify(candidate).includes("Keep this task"), false);
@@ -48,7 +49,7 @@ test("requires a backup reference and rejects wrong account or backup", async ()
   const f = fixture();
   const state = { tasks: [] };
   await assert.rejects(() => f.planner.prepare("account-a", state, { kind: "local" }), /backup reference/);
-  const candidate = await f.planner.prepare("account-a", state, { kind: "local", backupId: "backup-a" });
+  const candidate = await f.planner.prepare("account-a", state, { kind: "local", backupId: "backup-a", backupPayload: { format: "my-planner-backup", version: 1, data: state } });
   await assert.rejects(() => f.planner.verifyCandidate("account-b", candidate, "backup-a"), /invalid/);
   await assert.rejects(() => f.planner.verifyCandidate("account-a", candidate, "backup-b"), /invalid/);
 });
@@ -56,7 +57,7 @@ test("requires a backup reference and rejects wrong account or backup", async ()
 test("locked account cannot prepare or verify migration candidate", async () => {
   const f = fixture();
   f.lock();
-  await assert.rejects(() => f.planner.prepare("account-a", { tasks: [] }, { kind: "local", backupId: "backup-a" }), /locked/);
+  await assert.rejects(() => f.planner.prepare("account-a", { tasks: [] }, { kind: "local", backupId: "backup-a", backupPayload: { format: "my-planner-backup", version: 1, data: { tasks: [] } } }), /locked/);
   const candidate = { format: "my-planner-e2ee-migration-candidate", version: 1, accountId: "account-a", verified: true, source: { kind: "local", backupId: "backup-a" }, envelope: {} };
   await assert.rejects(() => f.planner.verifyCandidate("account-a", candidate, "backup-a"), /locked/);
   assert.deepEqual(f.calls, []);
@@ -65,6 +66,6 @@ test("locked account cannot prepare or verify migration candidate", async () => 
 test("invalid source and legacy payload fail before encryption", async () => {
   const f = fixture();
   await assert.rejects(() => f.planner.prepare("account-a", [], { kind: "local", backupId: "backup-a" }), /snapshot/);
-  await assert.rejects(() => f.planner.prepare("account-a", { tasks: [] }, { kind: "remote", backupId: "backup-a" }), /backup reference/);
+  await assert.rejects(() => f.planner.prepare("account-a", { tasks: [] }, { kind: "remote", backupId: "backup-a", backupPayload: { format: "my-planner-backup", version: 1, data: { tasks: [] } } }), /backup/);
   assert.deepEqual(f.calls, []);
 });
