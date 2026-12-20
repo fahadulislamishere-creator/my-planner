@@ -63,3 +63,10 @@ This is an atomic compare-and-set because the predicate and update execute as on
 ## Repository adapter prototype
 
 `e2ee-envelope-store.js` defines an injected repository contract for reading envelopes, creating a setup only if absent, and confirming pending setup. It deliberately performs no network/database calls. The repository's `insertIfAbsent` must rely on the database unique key; `confirmPending` must perform one conditional SQL UPDATE matching account ID, pending status, and exact pending envelope. The adapter validates read-back and rejects stale state. Mock tests cover isolation, duplicate/concurrent setup, conditional confirmation, retry, and malformed rows. This does not prove real Supabase RLS or database atomicity; those require integration tests against a disposable test project before any production migration.
+
+
+## Additional read-only privilege audit (2026-12-20)
+
+The configured project's current `planner_data` grants include broad table privileges for `authenticated` (including TRUNCATE, REFERENCES and TRIGGER), although the row policies scope ordinary row operations by owner. This is an existing privilege-hardening concern and was not changed in this E2EE work. RLS does not filter TRUNCATE in the same way as row-level UPDATE/DELETE; review this separately with a carefully scoped migration and regression tests.
+
+The project's `public` schema default privileges currently grant new tables broad CRUD/table privileges to both `anon` and `authenticated` for the observed object owners (`postgres` and `supabase_admin`). Therefore, merely creating the proposed table and enabling RLS is insufficient. The reviewed migration must explicitly revoke all table privileges on the new E2EE table from `anon`, then grant only SELECT, INSERT and UPDATE to `authenticated`, before relying on owner-scoped RLS policies. Do not alter schema-wide default privileges as part of this feature; that could affect unrelated future tables. Verify effective grants after migration using `information_schema.role_table_grants` and test anonymous denial.
