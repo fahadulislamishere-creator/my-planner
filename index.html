@@ -810,7 +810,7 @@
         <div class="next-sticky" id="next"></div>
 
         <div class="card today-classes-card"><div class="today-card-head"><p class="today-section-label">Classes</p><span class="muted">Today</span></div><div id="todayClasses"></div></div>
-        <div class="card today-salat-card"><div class="today-card-head"><p class="today-section-label">Salat <span id="todaySalatCount">0/5</span></p><button type="button" class="text-link" id="todayTrackLink">Track ›</button></div><div class="today-prayers" id="todayPrayerPreview"></div><div class="today-track-summary" id="todayTrackSummary"></div></div>
+        <div class="card today-salat-card" id="todaySalatCard"><div class="today-card-head"><p class="today-section-label">Salat <span id="todaySalatCount">0/5</span></p><button type="button" class="text-link" id="todayTrackLink">Track ›</button></div><div class="today-prayers" id="todayPrayerPreview"></div><div class="today-track-summary" id="todayTrackSummary"></div></div>
         <div class="card today-tasks-card"><p class="today-section-label">Scheduled</p><div id="fixed"></div><p class="today-section-label anytime-label">Anytime</p><div id="flex"></div></div>
         <details class="today-completed-card"><summary>Done today <span id="todayCompletedCount">0</span><span class="done-chevron">›</span></summary><div id="completed"></div></details>
       </section>
@@ -2386,6 +2386,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
             function applyReligiousVisibility(){
         const enabled=!!(state.v8&&state.v8.religiousEnabled);
         const content=$("#trackReligiousContent");if(content)content.classList.toggle("hide",!enabled);
+        const todaySalat=$("#todaySalatCard");if(todaySalat)todaySalat.classList.toggle("hide",!enabled);
         const toggle=$("#trackReligiousToggle");if(toggle)toggle.textContent=enabled?"Hide Religious Activities":"Show Religious Activities";
         if(!enabled&&(progressGroup==="salat"||progressGroup==="religion"))progressGroup="health";
         renderProgressGroups();
@@ -2394,6 +2395,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         state.v8.religiousEnabled=!state.v8.religiousEnabled;
         persist();
         applyReligiousVisibility();
+        renderTodayDashboard();
         if(state.v8.religiousEnabled)renderReligion("morning");
         if(!$("#track").classList.contains("hide"))renderTracking();
       };
