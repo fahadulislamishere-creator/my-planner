@@ -184,6 +184,14 @@ test("zeroizes temporary Argon2id output after importing or rejecting it", async
   assert.equal(invalid.every(byte => byte === 0), true);
 });
 
+test("validates account identity before any device-key database operation", async () => {
+  for (const invalidId of ["", "   ", null, 42, "x".repeat(257)]) {
+    await assert.rejects(() => e2ee.storeDeviceKey(invalidId, null), /valid account identity/i);
+    await assert.rejects(() => e2ee.loadDeviceKey(invalidId), /valid account identity/i);
+    await assert.rejects(() => e2ee.removeDeviceKey(invalidId), /valid account identity/i);
+  }
+});
+
 test("refuses extractable or non-AES device keys before touching IndexedDB", async () => {
   const extractableAes = await webcrypto.subtle.generateKey(
     { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]
