@@ -74,21 +74,62 @@ test("rejects a wrapped key opened for another account", async () => {
   await assert.rejects(() => e2ee.unwrapDataKey(wrappingKey, "user-b", envelope));
 });
 
+const testKdfParams = {
+  name: "argon2id", version: 19, memorySize: 8192,
+  iterations: 1, parallelism: 1, hashLength: 32
+};
+const testArgon2id = async (password, salt, params) => {
+  assert.equal(params.hashLength, 32);
+  return new Uint8Array(32).fill(password.charCodeAt(0) ^ salt[0]);
+};
+
 test("requires an injected Argon2id provider and never silently downgrades", async () => {
   await assert.rejects(
     () => e2ee.derivePasswordWrappingKey("password", new Uint8Array(16)),
     /locally bundled Argon2id/
   );
   const key = await e2ee.derivePasswordWrappingKey(
-    "password",
-    new Uint8Array(16),
-    async () => new Uint8Array(32).fill(7)
+    "password", new Uint8Array(16), async () => new Uint8Array(32).fill(7), testKdfParams
   );
   assert.equal(key.extractable, false);
   await assert.rejects(
-    () => e2ee.derivePasswordWrappingKey("password", new Uint8Array(16), async () => new Uint8Array(16)),
+    () => e2ee.derivePasswordWrappingKey(
+      "password", new Uint8Array(16), async () => new Uint8Array(16), testKdfParams
+    ),
     /invalid key/
   );
+});
+
+test("stores bounded Argon2id parameters and opens a password-wrapped DEK", async () => {
+  const rawDataKey = e2ee.createDataKeyMaterial();
+  const envelope = await e2ee.createPasswordKeyEnvelope(
+    "correct horse", "user-a", rawDataKey, testArgon2id, testKdfParams
+  );
+  assert.equal(envelope.kdf.name, "argon2id");
+  assert.equal(envelope.kdf.version, 19);
+  assert.equal(envelope.kdf.hashLength, 32);
+  assert.equal(atob(envelope.kdf.salt).length, 16);
+  const opened = await e2ee.openPasswordKeyEnvelope(
+    "correct horse", "user-a", envelope, testArgon2id
+  );
+  assert.equal(opened.extractable, false);
+  await assert.rejects(
+    () => e2ee.openPasswordKeyEnvelope("wrong password", "user-a", envelope, testArgon2id)
+  );
+  rawDataKey.fill(0);
+});
+
+test("rejects unsafe Argon2id work factors before invoking the provider", async () => {
+  let invoked = false;
+  const provider = async () => { invoked = true; return new Uint8Array(32); };
+  await assert.rejects(
+    () => e2ee.createPasswordKeyEnvelope(
+      "password", "user-a", e2ee.createDataKeyMaterial(), provider,
+      { ...testKdfParams, memorySize: 1024 * 1024 }
+    ),
+    /Invalid or unsupported Argon2id parameters/
+  );
+  assert.equal(invoked, false);
 });
 
 test("rejects malformed planner states and unsupported envelope versions", async () => {
@@ -101,11 +142,11 @@ test("rejects malformed planner states and unsupported envelope versions", async
 
 test("zeroizes temporary Argon2id output after importing or rejecting it", async () => {
   const valid = new Uint8Array(32).fill(9);
-  await e2ee.derivePasswordWrappingKey("password", new Uint8Array(16), async () => valid);
+  await e2ee.derivePasswordWrappingKey("password", new Uint8Array(16), async () => valid, testKdfParams);
   assert.equal(valid.every(byte => byte === 0), true);
   const invalid = new Uint8Array(16).fill(9);
   await assert.rejects(() => e2ee.derivePasswordWrappingKey(
-    "password", new Uint8Array(16), async () => invalid
+    "password", new Uint8Array(16), async () => invalid, testKdfParams
   ), /invalid key/);
   assert.equal(invalid.every(byte => byte === 0), true);
 });
