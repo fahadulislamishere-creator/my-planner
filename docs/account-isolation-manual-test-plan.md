@@ -140,3 +140,11 @@ These results were reported by the app owner after testing with existing account
 | Cloud merge regression | NOT TESTED | Concurrent edit/conflict behavior still needs a dedicated test. |
 
 Do not include actual personal backup contents, task names, diary text, prayer details, credentials, or account IDs in test reports. Keep the plaintext backup private.
+
+
+## Branch CI verification update (2026-12-21)
+
+- E2EE crypto/browser workflow run #201: **PASS** on PR head `09fdacc278c32a8819405aa328d0fffdc02012a8`.
+- Health progress browser smoke workflow run #76: **PASS** on the same PR head.
+- These are automated branch CI results. The user-reported manual checks above were performed on published `main`, not this branch; do not treat them as branch test results.
+- A safety backup of the current branch head was created before this documentation update: `backup/e2ee-before-final-scope-review-2026-12-21`.
