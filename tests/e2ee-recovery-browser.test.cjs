@@ -75,7 +75,7 @@ test("real Chromium recovery flow verifies planner data before enabling sync", a
       const first = await flow.startSetup("browser-account", "test password");
       const challenge = flow.getConfirmationChallenge();
       // Test-only adapter capture; production UI must show the code only through explicit reveal.
-      const answer = challenge.map(index => testOnlyRecoveryCode[index]).join(\"\");
+      const answer = challenge.map(index => testOnlyRecoveryCode[index]).join("");
       const confirmed = flow.confirmRecoverySaved(answer);
       return { status: first.status, canSyncBeforeConfirmation: first.canSync, challenge,
         confirmedStatus: confirmed.status, canSyncAfterConfirmation: confirmed.canSync,
@@ -84,7 +84,7 @@ test("real Chromium recovery flow verifies planner data before enabling sync", a
     assert.equal(setup.status, "awaiting-recovery-confirmation");
     assert.equal(setup.canSyncBeforeConfirmation, false);
     assert.equal(setup.challenge.length, 2);
-    assert.equal(setup.confirmedStatus, \"ready\");
+    assert.equal(setup.confirmedStatus, "ready");
     assert.equal(setup.canSyncAfterConfirmation, true);
     assert.equal(setup.codeCleared, true);
 
