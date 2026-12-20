@@ -11,6 +11,7 @@ test("real Chromium recovery flow verifies planner data before enabling sync", a
     "/e2ee-crypto.js": "e2ee-crypto.js",
     "/e2ee-argon2id.js": "e2ee-argon2id.js",
     "/e2ee-recovery-flow.js": "e2ee-recovery-flow.js",
+    "/e2ee-storage-boundary.js": "e2ee-storage-boundary.js",
     "/argon2-wasm-loader.js": "vendor/argon2-browser/argon2-wasm-loader.js",
     "/argon2.js": "vendor/argon2-browser/lib/argon2.js",
     "/dist/argon2.js": "vendor/argon2-browser/dist/argon2.js"
@@ -24,7 +25,7 @@ test("real Chromium recovery flow verifies planner data before enabling sync", a
       return;
     }
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    res.end('<!doctype html><meta charset="utf-8"><script src="/argon2-wasm-loader.js"></script><script src="/argon2.js"></script><script src="/e2ee-argon2id.js"></script><script src="/e2ee-crypto.js"></script><script src="/e2ee-recovery-flow.js"></script>');
+    res.end('<!doctype html><meta charset="utf-8"><script src="/argon2-wasm-loader.js"></script><script src="/argon2.js"></script><script src="/e2ee-argon2id.js"></script><script src="/e2ee-crypto.js"></script><script src="/e2ee-recovery-flow.js"></script><script src="/e2ee-storage-boundary.js"></script>');
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -142,6 +143,35 @@ test("real Chromium recovery flow verifies planner data before enabling sync", a
     assert.equal(recovered.canSync, true);
     assert.equal(recovered.restored, true);
     assert.equal(recovered.extractable, false);
+
+    const storageBoundary = await page.evaluate(async () => {
+      const C = MyPlannerE2EE;
+      const raw = C.createDataKeyMaterial();
+      try {
+        const key = await C.importDataKey(raw);
+        await C.storeDeviceKey("storage-account", key);
+      } finally { raw.fill(0); }
+      const boundary = MyPlannerE2EEStorage.createStorageBoundary({
+        crypto: C,
+        getKey: C.loadDeviceKey
+      });
+      const state = { tasks: [{ id: "private", title: "encrypted boundary check" }] };
+      const cloudRecord = await boundary.sealForCloud("storage-account", state);
+      const localRecord = await boundary.sealForLocalCache("storage-account", state);
+      return {
+        cloudTagged: boundary.isEncryptedRecord(cloudRecord),
+        localTagged: boundary.isEncryptedRecord(localRecord),
+        plaintextAbsent: !JSON.stringify(cloudRecord).includes("encrypted boundary check") &&
+          !JSON.stringify(localRecord).includes("encrypted boundary check"),
+        cloudRoundTrip: (await boundary.openFromCloud("storage-account", cloudRecord)).tasks[0].title,
+        localRoundTrip: (await boundary.openFromLocalCache("storage-account", localRecord)).tasks[0].title
+      };
+    });
+    assert.equal(storageBoundary.cloudTagged, true);
+    assert.equal(storageBoundary.localTagged, true);
+    assert.equal(storageBoundary.plaintextAbsent, true);
+    assert.equal(storageBoundary.cloudRoundTrip, "encrypted boundary check");
+    assert.equal(storageBoundary.localRoundTrip, "encrypted boundary check");
 
     // Simulate a reload after the device key was stored but before server envelopes were saved.
     // A fresh controller has no in-memory pending material and must fail closed.
