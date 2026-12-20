@@ -1789,6 +1789,11 @@
     }
 
     async function cloudSave() {
+      // Commit the live diary editor through its closure-safe callback.
+      if (typeof window.__myPlannerCommitDiary === "function") {
+        window.__myPlannerCommitDiary();
+        local();
+      }
       if (!user || !db) return;
       if (!navigator.onLine) {
         status("Offline · changes saved locally");
@@ -2386,18 +2391,53 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
       }
       renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
-      $("#diaryEntry").addEventListener("input",()=>{
+      let diaryCloudTimer=null;
+      function commitDiaryEditor(){
         ensure();
+        const date=diaryActiveDate||$('#trackDate').value||today();
+        state.tracking.diary=state.tracking.diary||{};
+        state.tracking.diary[date]=$('#diaryEntry').value;
+        return date;
+      }
+      // Expose the active-date commit safely to the outer sync function.
+      window.__myPlannerCommitDiary=()=>{
+        commitDiaryEditor();
+        return true;
+      };
+      function saveDiaryEntry(){
+        commitDiaryEditor();
+        saveRevision++;
+        const stored=local();
+        setPendingLocal(true);
+        if(!stored) status("Diary local save failed · trying cloud sync");
+        clearTimeout(diaryCloudTimer);
+        diaryCloudTimer=setTimeout(()=>cloudSave(),700);
+      }
+      $("#diaryEntry").addEventListener("input",()=>{
         const date=diaryActiveDate||$("#trackDate").value||today();
         state.tracking.diary=state.tracking.diary||{};
         state.tracking.diary[date]=$("#diaryEntry").value;
-        persist();
+        saveDiaryEntry();
       });
-      $("#diaryFont").addEventListener("change",()=>{
-        ensure();
-        state.tracking.diaryFont=$("#diaryFont").value;
+      // Persist the latest diary text locally when the page is backgrounded or closed.
+      const flushDiaryLocal=()=>{
+        if(!$('#diaryEntry')) return;
+        commitDiaryEditor();
+        saveRevision++;
+        local();
+        setPendingLocal(true);
+      };
+      window.addEventListener('pagehide',flushDiaryLocal);
+      window.addEventListener('beforeunload',flushDiaryLocal);
+      document.addEventListener('visibilitychange',()=>{
+        if(document.visibilityState==='hidden') flushDiaryLocal();
+      });
+      $('#diaryEntry').addEventListener('blur',flushDiaryLocal);
+      $('#diaryFont').addEventListener('change',()=>{
+        commitDiaryEditor();
+        state.tracking.diaryFont=$('#diaryFont').value;
+        saveDiaryEntry();
         renderDiary();
-        persist();
       });
       $("#trackDate").onchange=()=>{
         const previous=diaryActiveDate;
