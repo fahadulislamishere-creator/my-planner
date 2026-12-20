@@ -1,0 +1,115 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const sandbox = { Uint8Array, Object, Error, Promise };
+sandbox.window = sandbox;
+vm.runInNewContext(fs.readFileSync("e2ee-session.js", "utf8"), sandbox, { filename: "e2ee-session.js" });
+const createSessionController = sandbox.MyPlannerE2EESession.createSessionController;
+
+function makeCrypto() {
+  const keys = new Map();
+  let pendingLoad;
+  let pendingOpen;
+  const key = () => ({ type: "secret", extractable: false, algorithm: { name: "AES-GCM", length: 256 } });
+  return {
+    keys, setPendingLoad(p) { pendingLoad = p; }, setPendingOpen(p) { pendingOpen = p; },
+    createDataKeyMaterial: () => new Uint8Array(32).fill(7),
+    createPasswordKeyEnvelope: async (password, id, raw) => {
+      assert.equal(password, "pw");
+      assert.equal(raw.every(x => x === 7), true);
+      return { wrappedFor: id };
+    },
+    importDataKey: async () => key(),
+    openPasswordKeyEnvelope: async (password, id, envelope) => {
+      if (pendingOpen) return pendingOpen;
+      if (password !== "pw" || envelope.wrappedFor !== id) throw new Error("Unlock failed.");
+      return key();
+    },
+    storeDeviceKey: async (id, k) => { keys.set(id, k); },
+    loadDeviceKey: async id => pendingLoad || keys.get(id) || null
+  };
+}
+
+test("restores a device key or leaves the account locked when none exists", async () => {
+  const crypto = makeCrypto();
+  const session = createSessionController({ crypto });
+  assert.equal((await session.restore("account-a")).status, "locked");
+  const key = { type: "secret", extractable: false, algorithm: { name: "AES-GCM", length: 256 } };
+  crypto.keys.set("account-a", key);
+  assert.equal((await session.restore("account-a")).status, "unlocked");
+  assert.equal(session.getKey(), key);
+});
+
+test("initializes an account, stores only the non-extractable device key, and zeroizes raw key bytes", async () => {
+  const crypto = makeCrypto();
+  let rawReference;
+  const original = crypto.createDataKeyMaterial;
+  crypto.createDataKeyMaterial = () => (rawReference = original());
+  const session = createSessionController({ crypto, argon2id: async () => new Uint8Array(32), kdfParams: {} });
+  const result = await session.initialize("account-a", "pw");
+  assert.equal(result.session.status, "unlocked");
+  assert.deepEqual(result.passwordEnvelope, { wrappedFor: "account-a" });
+  assert.equal(crypto.keys.get("account-a").extractable, false);
+  assert.equal(rawReference.every(x => x === 0), true);
+  assert.equal(session.getKey(), crypto.keys.get("account-a"));
+});
+
+test("password unlock is account-bound and persists the device key", async () => {
+  const crypto = makeCrypto();
+  const session = createSessionController({ crypto, argon2id: async () => new Uint8Array(32) });
+  const result = await session.unlock("account-a", "pw", { wrappedFor: "account-a" });
+  assert.equal(result.status, "unlocked");
+  assert.equal(crypto.keys.has("account-a"), true);
+  await assert.rejects(() => session.unlock("account-b", "pw", { wrappedFor: "account-a" }), /Unlock failed/);
+  assert.equal(session.snapshot().status, "error");
+  assert.throws(() => session.getKey(), /locked/);
+});
+
+test("sign-out clears the in-memory key and account identity", async () => {
+  const crypto = makeCrypto();
+  const session = createSessionController({ crypto });
+  await session.restore("account-a");
+  const locked = session.signOut();
+  assert.equal(locked.status, "locked");
+  assert.equal(locked.userId, null);
+  assert.throws(() => session.getKey(), /locked/);
+});
+
+test("a late device-key read cannot unlock a different account", async () => {
+  const crypto = makeCrypto();
+  let resolveLoad;
+  crypto.setPendingLoad(new Promise(resolve => { resolveLoad = resolve; }));
+  const session = createSessionController({ crypto });
+  const first = session.restore("account-a");
+  await Promise.resolve();
+  const second = session.restore("account-b");
+  resolveLoad({ type: "secret", extractable: false, algorithm: { name: "AES-GCM", length: 256 } });
+  await first;
+  const current = await second;
+  assert.equal(current.userId, "account-b");
+  assert.equal(current.status, "locked");
+  assert.throws(() => session.getKey(), /locked/);
+});
+
+test("sign-out during password derivation prevents late unlock", async () => {
+  const crypto = makeCrypto();
+  let resolveOpen;
+  crypto.setPendingOpen(new Promise(resolve => { resolveOpen = resolve; }));
+  const session = createSessionController({ crypto, argon2id: async () => new Uint8Array(32) });
+  const pending = session.unlock("account-a", "pw", { wrappedFor: "account-a" });
+  await Promise.resolve();
+  session.signOut();
+  resolveOpen({ type: "secret", extractable: false, algorithm: { name: "AES-GCM", length: 256 } });
+  await pending;
+  assert.equal(session.snapshot().status, "locked");
+  assert.equal(crypto.keys.has("account-a"), false);
+  assert.throws(() => session.getKey(), /locked/);
+});
+
+test("rejects invalid account identifiers before starting a session", async () => {
+  const session = createSessionController({ crypto: makeCrypto() });
+  await assert.rejects(() => session.restore(" "));
+  assert.equal(session.snapshot().status, "locked");
+});
