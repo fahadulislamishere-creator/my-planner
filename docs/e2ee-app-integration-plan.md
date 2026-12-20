@@ -14,7 +14,13 @@ Status: isolated session-lifecycle, encrypted-storage-boundary, and non-destruct
 - Manual JSON backup is created in `exportPlannerBackup()` and currently contains plaintext planner state.
 - The app currently uses the Supabase session restore path in `start()`; a restored session does not provide the user's password.
 
-## Isolated session-lifecycle prototype\n\n`e2ee-session.js` provides a standalone state controller with `locked`, `restoring`, `unlocking`, `unlocked`, and `error` states. It supports same-device key restore, password-envelope unlock, first-device initialization, explicit lock/sign-out, and stale-operation protection during account switches or sign-out. Passwords are passed through call scope only; raw DEK bytes are zeroized after import. The module is not loaded by `index.html` and does not call Supabase or touch planner data. `tests/e2ee-session.test.cjs` covers initialization, restore, account binding, sign-out, invalid identities, and asynchronous race cases.\n\nThis prototype is a lifecycle foundation, not an application integration or a security audit.\n\n## Required integration sequence
+## Isolated session-lifecycle prototype
+
+`e2ee-session.js` provides a standalone state controller with `locked`, `restoring`, `unlocking`, `unlocked`, and `error` states. It supports same-device key restore, password-envelope unlock, first-device initialization, explicit lock/sign-out, and stale-operation protection during account switches or sign-out. Passwords are passed through call scope only; raw DEK bytes are zeroized after import. The module is not loaded by `index.html` and does not call Supabase or touch planner data. `tests/e2ee-session.test.cjs` covers initialization, restore, account binding, sign-out, invalid identities, and asynchronous race cases.
+
+This prototype is a lifecycle foundation, not an application integration or a security audit.
+
+## Required integration sequence
 
 1. **Unlock lifecycle before data-path changes**
    - Add an explicit locked/unlocked account state.
@@ -43,7 +49,7 @@ Status: isolated session-lifecycle, encrypted-storage-boundary, and non-destruct
 
 5. **Migration and rollout**
    - Create a verified backup before converting any legacy local/cloud data.
-- Use `e2ee-migration.js` to prepare and verify a candidate in isolation; the real backup creation, durable candidate storage, controlled account rollout, and operator confirmation still need app/backend integration.
+   - Use `e2ee-migration.js` to prepare and verify a candidate in isolation; the real backup creation, durable candidate storage, controlled account rollout, and operator confirmation still need app/backend integration.
    - Migrate one account in a controlled test environment, read back, decrypt, and compare before considering broader rollout.
    - Use an explicit schema/envelope compatibility gate and prevent old clients from writing plaintext.
    - Production migration and deployment require separate explicit approval.
@@ -67,3 +73,25 @@ Status: isolated session-lifecycle, encrypted-storage-boundary, and non-destruct
 - Offline edits, reconnect, multi-tab updates, and concurrent-device writes.
 - Legacy backup, migration interruption/retry, encrypted backup restore, and recovery-key restore.
 - No password, raw DEK, plaintext planner JSON, or sensitive task title in logs or server payloads.
+
+
+## Data-path audit (2026-12-20)
+
+The branch's current index.html was inspected without modifying application code. The concrete call flow confirms these integration hazards:
+
+- enter(u) calls localLoad() before any E2EE unlock step, then immediately attempts cloudLoad() and subscribes. A locked account therefore needs a gate before both local decryption and cloud access, not merely a prompt added after entry.
+- local() writes the complete planner JSON as plaintext under the account-scoped data key. localLoad() parses it directly into live state. The same localStorage namespace also holds cloud_base, which contains a second plaintext copy of planner content; encrypting only data would leave the merge baseline exposed.
+- cloudLoad() reads planner_data.data, merges it directly with local state, and may call cloudSave(). cloudSave() re-reads, merges, then inserts/updates a plain object in planner_data.data. The encryption boundary must wrap both the read and write sides while preserving the current compare-and-set/update timestamp behavior.
+- subscribe() currently assigns p.new.data directly to planner state. Realtime must become asynchronous decrypt-and-validate work, protected by the existing account-generation guard and a new unlock/session-generation guard.
+- The password exists in the sign-in and sign-up handlers, but enter(u) receives only the user object. The restored-session path calls enter(data.session.user) without a password. Password use must therefore be a one-time, in-memory unlock input; it must never be retained for later sync or stored in browser storage.
+- The existing backup export serializes the in-memory planner state as plaintext JSON. That behavior must remain clearly marked as sensitive or gain a separate encrypted export before E2EE is offered to users.
+
+### Safe next integration order
+
+1. Build a narrow authentication/unlock gate that can be tested independently. Password login should unlock or initialize the key before loading planner data; restored sessions should restore the IndexedDB key or remain locked and request the password.
+2. Add encrypted local cache and encrypted merge-baseline handling as a single coherent unit. Preserve the legacy keys untouched and fail closed on malformed ciphertext.
+3. Adapt cloud load/save with decrypt-before-merge and encrypt-before-write while retaining optimistic concurrency checks and account-generation guards.
+4. Adapt realtime last, with stale async decrypt results discarded after account switch, sign-out, or relock.
+5. Add encrypted backup/restore and recovery-key UX, then migration tooling and controlled compatibility rollout.
+
+No application code, database schema, live data, or deployment was changed by this audit. The existing app remains plaintext and E2EE remains disabled.
