@@ -8,13 +8,20 @@ const { chromium } = require("playwright");
 test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async () => {
   const cryptoSource = fs.readFileSync(path.join(__dirname, "..", "e2ee-crypto.js"), "utf8");
   const server = http.createServer((req, res) => {
-    if (req.url === "/e2ee-crypto.js") {
+    const assets = {
+      "/e2ee-crypto.js": cryptoSource,
+      "/e2ee-argon2id.js": fs.readFileSync(path.join(__dirname, "..", "e2ee-argon2id.js"), "utf8"),
+      "/argon2-wasm-loader.js": fs.readFileSync(path.join(__dirname, "..", "vendor/argon2-browser/argon2-wasm-loader.js"), "utf8"),
+      "/argon2.js": fs.readFileSync(path.join(__dirname, "..", "vendor/argon2-browser/lib/argon2.js"), "utf8"),
+      "/dist/argon2.js": fs.readFileSync(path.join(__dirname, "..", "vendor/argon2-browser/dist/argon2.js"), "utf8")
+    };
+    if (assets[req.url]) {
       res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" });
-      res.end(cryptoSource);
+      res.end(assets[req.url]);
       return;
     }
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    res.end('<!doctype html><meta charset="utf-8"><script src="/e2ee-crypto.js"></script>');
+    res.end('<!doctype html><meta charset="utf-8"><script src="/argon2-wasm-loader.js"></script><script src="/argon2.js"></script><script src="/e2ee-argon2id.js"></script><script src="/e2ee-crypto.js"></script>');
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -28,6 +35,25 @@ test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async 
     const address = server.address();
     const origin = `http://127.0.0.1:${address.port}`;
     await page.goto(origin);
+
+    const kdfVector = await page.evaluate(async () => {
+      const result = await argon2.hash({
+        pass: "password",
+        salt: "somesalt",
+        time: 2,
+        mem: 65536,
+        parallelism: 1,
+        hashLen: 32,
+        type: argon2.ArgonType.Argon2id
+      });
+      const adapterResult = await MyPlannerArgon2id.derive(
+        "password", new TextEncoder().encode("sixteen-byte-salt"),
+        { iterations: 2, memorySize: 19456, parallelism: 1, hashLength: 32 }
+      );
+      return { vector: result.hashHex, adapterLength: adapterResult.byteLength };
+    });
+    assert.equal(kdfVector.vector, "31111cc053ba0a799c0884148fd7ec9dc3631f3e8cf476cca9521d4ccc5136e8");
+    assert.equal(kdfVector.adapterLength, 32);
 
     const first = await page.evaluate(async () => {
       const raw = MyPlannerE2EE.createDataKeyMaterial();
