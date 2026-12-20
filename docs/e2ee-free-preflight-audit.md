@@ -14,17 +14,17 @@ Scope: read-only source review and free CI/browser checks only.
 
 ## Latest branch verification
 
-- Latest branch commit at this update: `62992a58672ad0a016668c07d9ae8c53231fdd38` (documentation-only update after the tested code commit).
-- GitHub Actions E2EE run #193 completed successfully; its crypto/session unit-test step, pinned Chromium installation, and real-browser IndexedDB test step all passed. Health progress browser smoke run #73 also completed successfully.
-- A pre-review backup branch was created at the reviewed head: `backup/e2ee-before-final-review-2026-12-21`.
+- Latest branch head at this update: `09fdacc278c32a8819405aa328d0fffdc02012a8`.
+- GitHub Actions E2EE run #201 completed successfully on head `09fdacc278c32a8819405aa328d0fffdc02012a8`; the crypto/session unit-test step, pinned Chromium installation, and real-browser IndexedDB test step all passed. Health progress browser smoke run #76 also completed successfully on the same head.
+- A pre-review backup branch was created at the reviewed head: `backup/e2ee-before-final-review-2026-12-21`. A further scope-review backup was created at the latest head: `backup/e2ee-before-final-scope-review-2026-12-21`.
 - Added `tests/backup-export-warning.test.cjs` and included it in the E2EE CI test command. The test checks that plaintext backup confirmation appears before serialization/download and that cancellation exits early.
 - The backup warning change is limited to the existing explicit JSON export flow; it does not encrypt the file or change the backup format.
 - CI success does not replace manual legacy-data/account-switch tests, real Supabase integration, cross-device compatibility, or independent security review.
 
 ## Verified repository state
 
-- Draft PR #18 remains open, draft, and unmerged; head is `62992a58672ad0a016668c07d9ae8c53231fdd38`.
-- E2EE run #193 and Health progress browser smoke run #73 both completed successfully on the tested code head. The workflow job reports all steps completed successfully.
+- Draft PR #18 remains open, draft, and unmerged; head is `09fdacc278c32a8819405aa328d0fffdc02012a8`.
+- E2EE run #201 and Health progress browser smoke run #76 both completed successfully on PR head `09fdacc278c32a8819405aa328d0fffdc02012a8`. Both workflow runs report success.
 - These CI results cover the isolated E2EE prototypes and browser IndexedDB/recovery tests, not the live planner app's Supabase or cross-browser integration.
 - The E2EE helpers remain prototypes and are not imported by `index.html`.
 
@@ -103,4 +103,4 @@ Do not record the user's actual task titles, diary entries, prayer details, acco
 
 ## Final review status
 
-The free branch-side checks are complete for this pass. No further app, database, or deployment changes were made. The account-isolation and sync behavior observed by the user is encouraging, but it does not establish encryption. Keep E2EE disabled and keep PR #18 draft until the release blockers above are addressed.
+The free branch-side CI checks and documentation scope review are complete for this pass. No application integration, database, or deployment changes were made. The account-isolation and sync behavior observed by the user is encouraging, but it does not establish encryption. Keep E2EE disabled and keep PR #18 draft until the release blockers above are addressed.
