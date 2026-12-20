@@ -1789,12 +1789,9 @@
     }
 
     async function cloudSave() {
-      // Commit the live diary editor before taking a cloud snapshot.
-      const diaryEditor=document.querySelector('#diaryEntry');
-      if(diaryEditor && typeof diaryActiveDate!=='undefined') {
-        state.tracking=state.tracking||{};
-        state.tracking.diary=state.tracking.diary||{};
-        state.tracking.diary[diaryActiveDate]=diaryEditor.value;
+      // Commit the live diary editor through its closure-safe callback.
+      if (typeof window.__myPlannerCommitDiary === "function") {
+        window.__myPlannerCommitDiary();
         local();
       }
       if (!user || !db) return;
@@ -2402,6 +2399,11 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         state.tracking.diary[date]=$('#diaryEntry').value;
         return date;
       }
+      // Expose the active-date commit safely to the outer sync function.
+      window.__myPlannerCommitDiary=()=>{
+        commitDiaryEditor();
+        return true;
+      };
       function saveDiaryEntry(){
         commitDiaryEditor();
         saveRevision++;
