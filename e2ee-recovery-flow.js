@@ -209,6 +209,13 @@
       }
     }
 
+    function getRecoveryCode() {
+      if (status !== "awaiting-recovery-confirmation" || !recoveryCode || !pending) {
+        throw new Error("Recovery code is not available.");
+      }
+      return recoveryCode;
+    }
+
     function getConfirmationChallenge() {
       if (status !== "awaiting-recovery-confirmation" || !recoveryCode || !challenge) {
         throw new Error("Recovery confirmation is not available.");
@@ -288,7 +295,7 @@
     }
 
     return Object.freeze({
-      snapshot, inspect, startSetup, resumeSetup, resumeAfterReload, getConfirmationChallenge,
+      snapshot, inspect, startSetup, resumeSetup, resumeAfterReload, getRecoveryCode, getConfirmationChallenge,
       confirmRecoverySaved, recover, lock, signOut: lock
     });
   }
