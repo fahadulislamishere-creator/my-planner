@@ -11,6 +11,7 @@
     let status = "locked";
     let accountId = null;
     let pending = null;
+    let deviceKeyStored = false;
     let recoveryCode = null;
     let challenge = null;
     let error = null;
@@ -32,6 +33,7 @@
       accountId = id;
       status = "checking";
       pending = null;
+      deviceKeyStored = false;
       recoveryCode = null;
       challenge = null;
       error = null;
@@ -85,12 +87,13 @@
           error = "A device key exists without a server envelope. Automatic key generation is blocked.";
           return snapshot();
         }
-        pending = await deps.createSetup(id, password);
-        if (!current(ticket, id)) { pending = null; return snapshot(); }
+        const created = await deps.createSetup(id, password);
+        if (!current(ticket, id)) return snapshot();
+        pending = created;
         if (!pending || !pending.deviceKey || !pending.passwordEnvelope ||
             !pending.recoveryEnvelope || typeof pending.recoveryCode !== "string" ||
             !pending.recoveryCode.length) throw new Error("Incomplete setup material.");
-        await deps.storeDeviceKey(id, pending.deviceKey);
+        await ensureDeviceKeyStored(ticket, id);
         if (!current(ticket, id)) return snapshot();
         await persistPending(ticket, id);
         return snapshot();
@@ -99,8 +102,20 @@
       }
     }
 
+    async function ensureDeviceKeyStored(ticket, id) {
+      if (!pending || !current(ticket, id)) return snapshot();
+      if (!deviceKeyStored) {
+        await deps.storeDeviceKey(id, pending.deviceKey);
+        if (!current(ticket, id)) return snapshot();
+        deviceKeyStored = true;
+      }
+      return snapshot();
+    }
+
     async function persistPending(ticket, id) {
       if (!pending || !current(ticket, id)) return snapshot();
+      await ensureDeviceKeyStored(ticket, id);
+      if (!current(ticket, id)) return snapshot();
       await deps.saveEnvelopes(id, {
         passwordEnvelope: pending.passwordEnvelope,
         recoveryEnvelope: pending.recoveryEnvelope
@@ -154,6 +169,7 @@
       recoveryCode = null;
       challenge = null;
       pending = null;
+      deviceKeyStored = false;
       status = "ready";
       error = null;
       return snapshot();
@@ -187,6 +203,7 @@
       generation += 1;
       accountId = null;
       pending = null;
+      deviceKeyStored = false;
       recoveryCode = null;
       challenge = null;
       error = null;
