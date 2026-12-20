@@ -1,0 +1,68 @@
+# E2EE Free Preflight Audit
+
+Date: 2026-12-20
+Branch: `security/e2ee-phase2`
+Scope: read-only source review and free CI/browser checks only.
+
+## Environment and cost boundary
+
+- No disposable Supabase project or paid branch was created.
+- No SQL was executed and no database schema, RLS policy, grant, or row was changed.
+- No production data was read or modified during this preflight.
+- No merge, deployment, or live application change was performed.
+- A Git backup branch was created before this review: `backup/e2ee-before-integration-review-2026-12-20`.
+
+## Verified repository state
+
+- Draft PR #18 remains open and unmerged.
+- Head at review start: `a83833f46616f679dddfea53a5be0280bb595ca5`.
+- Latest reported CI at that head: E2EE tests and Health browser smoke test both completed successfully.
+- E2EE test run reported 73 unit tests and Chromium IndexedDB browser coverage passing.
+- The E2EE helpers remain prototypes and are not imported by `index.html`.
+
+## Free static review findings
+
+### 1. Account-scoped local storage is not E2EE
+
+The branch changes planner cache and sync metadata from shared legacy keys to account-scoped keys:
+`myplanner:<encoded-user-id>:data`, `cloud_base`, `pending`, `cloud_updated_at`, and `notified`.
+
+This is useful isolation groundwork, but values remain plaintext JSON. It must not be described as encryption or as E2EE.
+
+### 2. Legacy local data is deliberately not auto-imported
+
+The branch leaves legacy keys such as `myplanner`, `planner`, `myplanner_cloud_base`, and older sync markers untouched. This avoids silently assigning one user's old local data to whichever account signs in first.
+
+Before users rely on the new namespace, test and document a user-controlled legacy recovery/import flow. The current branch has backup/merge UI flags, but a complete end-user migration walkthrough has not been validated here.
+
+### 3. E2EE gate is still absent from application data paths
+
+`enter(u)` currently calls `localLoad()`, then `cloudLoad()`, then `subscribe()` without an E2EE unlock gate. The local cache, cloud payload, merge baseline, realtime updates, and JSON backup remain plaintext. Do not activate E2EE or migrate real accounts until the gate precedes every planner-data read/write/render path.
+
+### 4. Supabase envelope adapter is contract-tested only
+
+`e2ee-supabase-repository.js` uses a conditional UPDATE with filters on user ID, pending status, and the expected JSONB envelope. Its mock tests establish the intended query-builder calls, not actual PostgREST JSONB serialization, RLS behavior, database concurrency, or grants. Those require a disposable database or local Supabase stack; they cannot be honestly marked passed from static review.
+
+## Free tests to run before any integration
+
+1. **Legacy recovery:** create a legacy local planner snapshot, sign in as account A, export and verify it remains untouched; sign in as account B and confirm no data crosses accounts; exercise the documented manual import path.
+2. **Account switching:** switch A → B → A with pending offline edits and verify each account's tasks, tracking, books, classes, shopping and merge baseline remain isolated.
+3. **Stale async requests:** delay cloud read/write responses for A, switch to B, then release the responses; verify no A response updates B's UI or storage.
+4. **Realtime isolation:** simulate a delayed A event after switching to B; verify it is ignored.
+5. **Storage failures:** simulate quota/private-mode errors and malformed local JSON; ensure the app does not silently overwrite recoverable data.
+6. **Merge regression:** test first login, legacy local/cloud mismatch, pending offline edits, concurrent cloud update, conflict and retry.
+7. **E2EE boundary:** test locked reads/writes, wrong account, malformed envelope, tampered ciphertext, and no plaintext in local cache/cloud/realtime/export payloads after integration.
+8. **Device compatibility:** repeat IndexedDB non-extractable CryptoKey restore and Argon2id performance checks on Android Chrome, iOS Safari, desktop Safari/Firefox/Chrome, including storage clearing and private browsing.
+
+## Release blockers
+
+- No real Supabase integration test for the envelope table/repository.
+- No app-level E2EE unlock gate or encrypted local/cloud/realtime integration.
+- No controlled legacy-data migration and rollback rehearsal.
+- No Safari/iOS/Firefox or real-device CryptoKey persistence test.
+- Vendored Argon2id dependency still needs maintenance/security review and low-end device performance benchmarking.
+- No independent cryptographic/security review.
+
+## Safe next step
+
+Continue with free repository-side tests and a user-facing legacy-data recovery test plan. Keep E2EE disabled. A disposable Supabase environment is needed before claiming database/RLS/JSONB integration is verified.
