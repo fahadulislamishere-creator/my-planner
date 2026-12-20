@@ -67,6 +67,10 @@
       try {
         const envelopes = await deps.readEnvelopes(id);
         if (!current(ticket, id)) return snapshot();
+        if (envelopes && envelopes.setupStatus === "pending" && envelopes.pendingRecoveryKeyEnvelope) {
+          status = "pending-setup-resume-available";
+          return snapshot();
+        }
         if (envelopes) {
           status = "existing-envelope";
           return snapshot();
