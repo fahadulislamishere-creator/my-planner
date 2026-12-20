@@ -2387,7 +2387,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         const enabled=!!(state.v8&&state.v8.religiousEnabled);
         const content=$("#trackReligiousContent");if(content)content.classList.toggle("hide",!enabled);
         const toggle=$("#trackReligiousToggle");if(toggle)toggle.textContent=enabled?"Hide Religious Activities":"Show Religious Activities";
-        if(!enabled&&progressGroup==="salat")progressGroup="health";
+        if(!enabled&&(progressGroup==="salat"||progressGroup==="religion"))progressGroup="health";
         renderProgressGroups();
       }
       $("#trackReligiousToggle").onclick=()=>{
