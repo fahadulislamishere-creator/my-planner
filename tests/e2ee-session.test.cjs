@@ -28,7 +28,7 @@ function makeCrypto() {
       return key();
     },
     storeDeviceKey: async (id, k) => { keys.set(id, k); },
-    loadDeviceKey: async id => pendingLoad || keys.get(id) || null
+    loadDeviceKey: async id => { if (pendingLoad) { const pending = pendingLoad; pendingLoad = null; return pending; } return keys.get(id) || null; }
   };
 }
 
