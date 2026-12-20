@@ -12,6 +12,14 @@ Scope: read-only source review and free CI/browser checks only.
 - No merge, deployment, or live application change was performed.
 - A Git backup branch was created before this review: `backup/e2ee-before-integration-review-2026-12-20`.
 
+## Latest branch verification
+
+- Latest branch commit at this update: `6b745286563c064b0e0212a397aec6e545cffd8e`.
+- GitHub Actions run #192 completed successfully on that commit. The crypto/session test step, pinned Chromium installation, and real-browser IndexedDB test step all passed.
+- Added `tests/backup-export-warning.test.cjs` and included it in the E2EE CI test command. The test checks that plaintext backup confirmation appears before serialization/download and that cancellation exits early.
+- The backup warning change is limited to the existing explicit JSON export flow; it does not encrypt the file or change the backup format.
+- CI success does not replace manual legacy-data/account-switch tests, real Supabase integration, cross-device compatibility, or independent security review.
+
 ## Verified repository state
 
 - Draft PR #18 remains open and unmerged.
