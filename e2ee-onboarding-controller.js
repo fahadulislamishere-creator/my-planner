@@ -80,7 +80,7 @@
     async function confirmRecoverySaved(answer) {
       if (!accountId) throw new Error("No account setup is active.");
       const id = accountId;
-      const token = operationId;
+      const token = ++operationId;
       const result = await recovery.confirmRecoverySaved(answer);
       if (!isCurrent(id, token)) return staleResult(id);
       set(result.status, id, result.error);
