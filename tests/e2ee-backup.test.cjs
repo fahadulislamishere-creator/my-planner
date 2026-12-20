@@ -33,3 +33,14 @@ test("rejects oversized backup input before parsing", () => {
   const input = JSON.stringify({ format: "my-planner-backup", version: 1, data: { tasks: [] } });
   assert.throws(() => backup.parseBackupText(input, 8), /too large/);
 });
+
+test("freezes the imported planner snapshot recursively to prevent post-validation tampering", () => {
+  const parsed = backup.parseBackupText(JSON.stringify({
+    format: "my-planner-backup", version: 1,
+    data: { tasks: [{ id: "t1", title: "Original" }], tracking: { water: { count: 4 } } }
+  }));
+  assert.equal(Object.isFrozen(parsed.data), true);
+  assert.equal(Object.isFrozen(parsed.data.tasks), true);
+  assert.equal(Object.isFrozen(parsed.data.tasks[0]), true);
+  assert.equal(Object.isFrozen(parsed.data.tracking.water), true);
+});
