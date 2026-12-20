@@ -68,7 +68,7 @@ test("confirmation is one conditional UPDATE with exact JSONB compare-and-set", 
   assert.deepEqual(calls.filter(x => x[0] === "eq"), [
     ["eq", "user_id", "user-a"],
     ["eq", "setup_status", "pending"],
-    ["eq", "pending_recovery_key_envelope", expected]
+    ["eq", "pending_recovery_key_envelope", JSON.stringify(expected)]
   ]);
 });
 
