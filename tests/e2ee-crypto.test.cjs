@@ -105,6 +105,10 @@ test("stores bounded Argon2id parameters and opens a password-wrapped DEK", asyn
   const envelope = await e2ee.createPasswordKeyEnvelope(
     "correct horse", "user-a", rawDataKey, testArgon2id, testKdfParams
   );
+  const secondEnvelope = await e2ee.createPasswordKeyEnvelope(
+    "correct horse", "user-a", rawDataKey, testArgon2id, testKdfParams
+  );
+  assert.notEqual(envelope.kdf.salt, secondEnvelope.kdf.salt);
   assert.equal(envelope.kdf.name, "argon2id");
   assert.equal(envelope.kdf.version, 19);
   assert.equal(envelope.kdf.hashLength, 32);
@@ -115,6 +119,9 @@ test("stores bounded Argon2id parameters and opens a password-wrapped DEK", asyn
   assert.equal(opened.extractable, false);
   await assert.rejects(
     () => e2ee.openPasswordKeyEnvelope("wrong password", "user-a", envelope, testArgon2id)
+  );
+  await assert.rejects(
+    () => e2ee.openPasswordKeyEnvelope("correct horse", "user-b", envelope, testArgon2id)
   );
   rawDataKey.fill(0);
 });
