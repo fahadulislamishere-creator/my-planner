@@ -122,3 +122,14 @@ If device-key restore or password unlock succeeds but the planner-load callback 
 - The mapped project's `planner_data` table has RLS enabled and owner-scoped SELECT/INSERT/UPDATE/DELETE policies. Existing rows remain plaintext legacy data.
 - Proposed separate envelope-table structure, RLS/grant requirements, atomic conditional confirmation, and rollout safeguards are documented in `docs/e2ee-envelope-storage-design.md`.
 - This is a proposal only. No Supabase schema, policy, data, or live application code was changed.
+
+
+## Expanded plaintext data-flow audit
+
+The current `index.html` storage helpers show that:
+- `local()` serializes the entire `state` object to account-scoped localStorage key `data`. That object includes tasks, tracking, reading/books, classes, shopping and other planner modules.
+- `setCloudBase()` serializes the merge baseline to a separate `cloud_base` key. It is a second copy of private planner data and must be encrypted independently; encrypting only `data` is insufficient.
+- `exportPlannerBackup()` intentionally emits a plaintext JSON backup today. Under E2EE this must remain an explicit user-triggered plaintext export with a clear warning, or gain a separate encrypted-backup option. Never silently export ciphertext while presenting it as a normal readable backup.
+- Notification de-duplication keys are stored separately as `notified`; they are operational metadata rather than the planner payload, but should remain account-scoped and should not contain task titles.
+
+The integration gate must run before `localLoad()`, cloud reads, realtime subscription, merge, render, and every write path. A failed unlock or decrypt must clear any partially hydrated planner state and keep all planner data access locked. This remains a design requirement; no application wiring has been done.
