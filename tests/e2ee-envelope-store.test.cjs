@@ -93,3 +93,72 @@ test("rejects an object that is not a versioned ciphertext envelope", async () =
     pendingRecoveryKeyEnvelope: { arbitrary: "plaintext" }
   }), /Invalid password envelope/);
 });
+
+test("read-back validates every envelope, not only setup status", async () => {
+  const malformed = [
+    { passwordEnvelope: { arbitrary: "plain" }, recoveryEnvelope: initial().recoveryEnvelope,
+      pendingRecoveryKeyEnvelope: initial().pendingRecoveryKeyEnvelope, setupStatus: "pending" },
+    { passwordEnvelope: initial().passwordEnvelope, recoveryEnvelope: { format: "wrong", version: 1, iv: "i", ciphertext: "c" },
+      pendingRecoveryKeyEnvelope: initial().pendingRecoveryKeyEnvelope, setupStatus: "pending" },
+    { passwordEnvelope: initial().passwordEnvelope, recoveryEnvelope: initial().recoveryEnvelope,
+      pendingRecoveryKeyEnvelope: { format: "wrong", version: 1, iv: "i", ciphertext: "c", kdf: {} }, setupStatus: "pending" }
+  ];
+  for (const row of malformed) {
+    const store = createStore({
+      async read() { return clone(row); },
+      async insertIfAbsent() { return null; },
+      async confirmPending() { return null; }
+    });
+    await assert.rejects(store.readEnvelopes("user-a"), /Invalid/);
+  }
+});
+
+test("JSONB read-back with reordered object keys is accepted", async () => {
+  const rows = new Map();
+  const reorder = value => {
+    if (Array.isArray(value)) return value.map(reorder);
+    if (value && typeof value === "object") {
+      const out = {};
+      Object.keys(value).sort().reverse().forEach(k => { out[k] = reorder(value[k]); });
+      return out;
+    }
+    return value;
+  };
+  const repo = {
+    async read(id) { return clone(rows.get(id) || null); },
+    async insertIfAbsent(id, row) {
+      if (rows.has(id)) return null;
+      const returned = reorder(row);
+      rows.set(id, returned);
+      return clone(returned);
+    },
+    async confirmPending(id, expected) {
+      const row = rows.get(id);
+      if (!row || row.setupStatus !== "pending" ||
+          JSON.stringify(row.pendingRecoveryKeyEnvelope) !== JSON.stringify(reorder(expected))) return null;
+      row.setupStatus = "confirmed";
+      row.pendingRecoveryKeyEnvelope = null;
+      return clone(row);
+    }
+  };
+  const store = createStore(repo);
+  const created = await store.createSetup("user-a", initial());
+  assert.equal(created.setupStatus, "pending");
+  assert.equal((await store.readEnvelopes("user-a")).passwordEnvelope.format, "my-planner-key-envelope");
+});
+
+test("confirmation passes the exact account and pending envelope to the atomic repository method", async () => {
+  const base = fakeRepository(), calls = [];
+  const repo = {
+    read: base.read,
+    insertIfAbsent: base.insertIfAbsent,
+    async confirmPending(id, expected) {
+      calls.push({ id, expected: clone(expected) });
+      return base.confirmPending(id, expected);
+    }
+  };
+  const store = createStore(repo), input = initial();
+  await store.createSetup("user-a", input);
+  await store.confirmSetup("user-a", input.pendingRecoveryKeyEnvelope);
+  assert.deepEqual(calls, [{ id: "user-a", expected: input.pendingRecoveryKeyEnvelope }]);
+});
