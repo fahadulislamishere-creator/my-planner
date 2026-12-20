@@ -130,6 +130,38 @@ test("real Chromium recovery flow verifies planner data before enabling sync", a
     assert.equal(recovered.canSync, true);
     assert.equal(recovered.restored, true);
     assert.equal(recovered.extractable, false);
+
+    // Simulate a reload after the device key was stored but before server envelopes were saved.
+    // A fresh controller has no in-memory pending material and must fail closed.
+    const interrupted = await page.evaluate(async () => {
+      const C = MyPlannerE2EE;
+      const id = "interrupted-setup-account";
+      const raw = C.createDataKeyMaterial();
+      try {
+        const key = await C.importDataKey(raw);
+        await C.storeDeviceKey(id, key);
+      } finally { raw.fill(0); }
+      let setupCalls = 0;
+      let writes = 0;
+      const flow = MyPlannerE2EERecoveryFlow.createRecoveryFlow({
+        readEnvelopes: async () => null,
+        hasDeviceKey: async accountId => !!(await C.loadDeviceKey(accountId)),
+        createSetup: async () => { setupCalls += 1; throw new Error("must not create a replacement key"); },
+        storeDeviceKey: C.storeDeviceKey,
+        saveEnvelopes: async () => { writes += 1; },
+        verifyPlannerData: async () => {},
+        recoverWithCode: async () => { throw new Error("not used"); }
+      });
+      const inspected = await flow.inspect(id);
+      const attempted = await flow.startSetup(id, "password after reload");
+      return { inspected: inspected.status, attempted: attempted.status,
+        setupCalls, writes, canSync: attempted.canSync };
+    });
+    assert.equal(interrupted.inspected, "orphaned-device-key");
+    assert.equal(interrupted.attempted, "orphaned-device-key");
+    assert.equal(interrupted.setupCalls, 0);
+    assert.equal(interrupted.writes, 0);
+    assert.equal(interrupted.canSync, false);
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));
