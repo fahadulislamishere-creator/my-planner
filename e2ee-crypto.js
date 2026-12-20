@@ -194,6 +194,58 @@
     return unwrapDataKey(wrappingKey, userId, envelope);
   }
 
+
+  // Recovery keys are independent random secrets, not derived from the login password.
+  // The printable code is a canonical Base64 encoding of 256 bits of entropy.
+  function createRecoveryKeyMaterial() {
+    return randomBytes(32);
+  }
+
+  function exportRecoveryKeyCode(rawRecoveryKey) {
+    if (!(rawRecoveryKey instanceof Uint8Array) || rawRecoveryKey.byteLength !== 32) {
+      throw new Error("Invalid recovery key material.");
+    }
+    return bytesToB64(rawRecoveryKey);
+  }
+
+  function importRecoveryKeyCode(code) {
+    const raw = b64ToBytes(code);
+    if (raw.byteLength !== 32) {
+      raw.fill(0);
+      throw new Error("Invalid recovery key code length.");
+    }
+    return raw;
+  }
+
+  async function createRecoveryKeyEnvelope(userId, rawDataKey, rawRecoveryKey) {
+    aad("recovery-dek", userId);
+    if (!(rawDataKey instanceof Uint8Array) || rawDataKey.byteLength !== 32 ||
+        !(rawRecoveryKey instanceof Uint8Array) || rawRecoveryKey.byteLength !== 32) {
+      throw new Error("Invalid data or recovery key material.");
+    }
+    const recoveryWrappingKey = await importDataKey(rawRecoveryKey);
+    const sealed = await encryptBytes(recoveryWrappingKey, rawDataKey, aad("recovery-dek", userId));
+    return { format: "my-planner-recovery-key-envelope", version: VERSION, ...sealed };
+  }
+
+  async function openRecoveryKeyEnvelope(userId, rawRecoveryKey, envelope) {
+    const additionalData = aad("recovery-dek", userId);
+    if (!envelope || envelope.format !== "my-planner-recovery-key-envelope" || envelope.version !== VERSION) {
+      throw new Error("Unsupported recovery key envelope.");
+    }
+    if (!(rawRecoveryKey instanceof Uint8Array) || rawRecoveryKey.byteLength !== 32) {
+      throw new Error("Invalid recovery key material.");
+    }
+    const recoveryWrappingKey = await importDataKey(rawRecoveryKey);
+    const rawDataKey = await decryptBytes(recoveryWrappingKey, envelope, additionalData);
+    try {
+      if (rawDataKey.byteLength !== 32) throw new Error("Invalid recovered data key length.");
+      return await importDataKey(rawDataKey);
+    } finally {
+      rawDataKey.fill(0);
+    }
+  }
+
   function assertUserId(userId) {
     if (typeof userId !== "string" || !userId.trim() || userId.length > 256) {
       throw new Error("A valid account identity is required for device key storage.");
@@ -283,6 +335,7 @@
   root.MyPlannerE2EE = Object.freeze({
     version: VERSION, createDataKeyMaterial, importDataKey, encryptPlannerState, decryptPlannerState,
     wrapDataKey, unwrapDataKey, derivePasswordWrappingKey, createPasswordKeyEnvelope, openPasswordKeyEnvelope,
+    createRecoveryKeyMaterial, exportRecoveryKeyCode, importRecoveryKeyCode, createRecoveryKeyEnvelope, openRecoveryKeyEnvelope,
     storeDeviceKey, loadDeviceKey, removeDeviceKey
   });
 })(typeof window !== "undefined" ? window : globalThis);
