@@ -1,6 +1,6 @@
 # E2EE App Integration Plan
 
-Status: isolated session-lifecycle prototype added on the security/e2ee-phase2 branch. It is not wired into application authentication, planner persistence, database access, or live deployment.
+Status: isolated session-lifecycle and encrypted-storage-boundary prototypes added on the security/e2ee-phase2 branch. Neither is wired into application authentication, planner persistence, database access, or live deployment.
 
 ## Existing integration points (security/e2ee-phase2)
 
@@ -9,6 +9,7 @@ Status: isolated session-lifecycle prototype added on the security/e2ee-phase2 b
 - Local planner data is serialized by `local()` into the account-scoped localStorage key `data`. The merge baseline is separately serialized by `setCloudBase()` into `cloud_base`.
 - Cloud reads and writes are centralized in `cloudLoad()` and `cloudSave()`, using `planner_data.data`.
 - Realtime updates are applied in `subscribe()` directly from `p.new.data`.
+- `e2ee-storage-boundary.js` now provides a standalone fail-closed adapter for independently encrypting/decrypting cloud and local-cache planner records. It rejects plaintext, wrong-account, malformed, or locked-state access; it is not yet used by `local()`, `cloudLoad()`, `cloudSave()`, or `subscribe()`.
 - Manual JSON backup is created in `exportPlannerBackup()` and currently contains plaintext planner state.
 - The app currently uses the Supabase session restore path in `start()`; a restored session does not provide the user's password.
 
@@ -22,13 +23,13 @@ Status: isolated session-lifecycle prototype added on the security/e2ee-phase2 b
    - On sign-out/account switch, clear in-memory references and lock the UI. Device key removal must be an explicit user choice, not an automatic destructive action.
 
 2. **Encrypted local persistence**
-   - Replace plaintext local planner state and merge baseline with versioned ciphertext envelopes.
+   - Use `e2ee-storage-boundary.js` as the reviewed entry point to replace plaintext local planner state and merge baseline with versioned ciphertext envelopes. It currently offers independent `sealForLocalCache`/`openFromLocalCache` and `sealForCloud`/`openFromCloud` methods; app wiring and encrypted merge-baseline handling remain outstanding.
    - Keep only non-sensitive sync metadata (revision, timestamps, pending marker) outside encryption.
    - Existing plaintext local keys must be preserved for recovery until an explicit migration has been verified.
    - Do not treat parse/decrypt failure as an empty planner and overwrite the previous value.
 
 3. **Cloud load/save/realtime**
-   - Cloud load: validate envelope and account binding, decrypt before merge.
+   - Cloud load: validate envelope and account binding through the storage boundary, decrypt before merge.
    - Cloud save: merge only decrypted snapshots in memory, encrypt the final snapshot with a fresh nonce, and write only the envelope.
    - Realtime: validate and decrypt before applying; never pass ciphertext envelope objects into existing merge/render code.
    - Reject legacy plaintext rows once encryption mode is activated; old clients must not be allowed to overwrite encrypted rows.
@@ -51,7 +52,7 @@ Status: isolated session-lifecycle prototype added on the security/e2ee-phase2 b
 - Current local cache, merge baseline, cloud payloads, realtime handling, and JSON backup are plaintext. Encrypting only Supabase writes would leave sensitive local copies exposed and break merge semantics.
 - Existing cloud rows and local caches may contain valuable data. Never overwrite or delete them during initial rollout.
 - The vendored Argon2id candidate has passed a known-answer test, but is old and not independently audited. Security/maintenance review and low-end device benchmarks remain a prerequisite before user-facing activation.
-- Chromium CI does not establish Safari/iOS, Firefox, or real mobile-device compatibility.
+- The storage boundary has Node contract tests and a real-Chromium AES-GCM/IndexedDB round-trip test planned in the browser suite; passing Chromium CI still does not establish Safari/iOS, Firefox, or real mobile-device compatibility.
 - E2EE does not protect plaintext while the app is unlocked on a compromised device or against a compromised script delivered by the hosting origin.
 
 ## Acceptance tests before app integration
