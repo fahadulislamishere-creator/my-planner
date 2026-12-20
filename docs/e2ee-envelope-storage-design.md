@@ -58,3 +58,8 @@ This is an atomic compare-and-set because the predicate and update execute as on
 5. Test confirmation races and retry-after-response-loss.
 6. Do not enable E2EE for existing accounts until plaintext backup, recovery, encryption, read-back verification, and old-client write prevention are proven.
 7. No live DDL, data migration, or production write is authorized by this proposal.
+
+
+## Repository adapter prototype
+
+`e2ee-envelope-store.js` defines an injected repository contract for reading envelopes, creating a setup only if absent, and confirming pending setup. It deliberately performs no network/database calls. The repository's `insertIfAbsent` must rely on the database unique key; `confirmPending` must perform one conditional SQL UPDATE matching account ID, pending status, and exact pending envelope. The adapter validates read-back and rejects stale state. Mock tests cover isolation, duplicate/concurrent setup, conditional confirmation, retry, and malformed rows. This does not prove real Supabase RLS or database atomicity; those require integration tests against a disposable test project before any production migration.
