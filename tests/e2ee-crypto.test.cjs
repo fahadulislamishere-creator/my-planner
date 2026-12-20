@@ -94,6 +94,34 @@ const testArgon2id = async (password, salt, params) => {
   return new Uint8Array(32).fill(password.charCodeAt(0) ^ salt[0]);
 };
 
+
+test("creates a high-entropy recovery code and wraps the account DEK independently of password", async () => {
+  const rawDataKey = e2ee.createDataKeyMaterial();
+  const recoveryKey = e2ee.createRecoveryKeyMaterial();
+  const code = e2ee.exportRecoveryKeyCode(recoveryKey);
+  assert.equal(code.length, 44);
+  const imported = e2ee.importRecoveryKeyCode(code);
+  assert.deepEqual([...imported], [...recoveryKey]);
+
+  const envelope = await e2ee.createRecoveryKeyEnvelope("user-a", rawDataKey, recoveryKey);
+  assert.equal(envelope.format, "my-planner-recovery-key-envelope");
+  const recovered = await e2ee.openRecoveryKeyEnvelope("user-a", imported, envelope);
+  assert.equal(recovered.extractable, false);
+
+  const expected = await e2ee.importDataKey(rawDataKey);
+  const state = sampleState();
+  const encrypted = await e2ee.encryptPlannerState(expected, "user-a", state);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(await e2ee.decryptPlannerState(recovered, "user-a", encrypted))),
+    state
+  );
+  await assert.rejects(() => e2ee.openRecoveryKeyEnvelope("user-b", imported, envelope));
+  const wrong = e2ee.createRecoveryKeyMaterial();
+  await assert.rejects(() => e2ee.openRecoveryKeyEnvelope("user-a", wrong, envelope));
+  await assert.rejects(() => e2ee.importRecoveryKeyCode("AQIDBA=="), /length/i);
+  rawDataKey.fill(0); recoveryKey.fill(0); imported.fill(0); wrong.fill(0);
+});
+
 test("requires an injected Argon2id provider and never silently downgrades", async () => {
   await assert.rejects(
     () => e2ee.derivePasswordWrappingKey("password", new Uint8Array(16)),
