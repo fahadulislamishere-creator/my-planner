@@ -57,17 +57,28 @@ test("Chromium persists non-extractable account CryptoKeys in IndexedDB", async 
 
     const first = await page.evaluate(async () => {
       const raw = MyPlannerE2EE.createDataKeyMaterial();
-      const key = await MyPlannerE2EE.importDataKey(raw);
-      raw.fill(0);
+      const keyEnvelope = await MyPlannerE2EE.createPasswordKeyEnvelope(
+        "correct password", "account-a", raw, MyPlannerArgon2id.derive,
+        { name: "argon2id", version: 19, memorySize: 19456, iterations: 2, parallelism: 1, hashLength: 32 }
+      );
+      const key = await MyPlannerE2EE.openPasswordKeyEnvelope(
+        "correct password", "account-a", keyEnvelope, MyPlannerArgon2id.derive
+      );
       const sample = { tasks: [{ id: "private", title: "browser persistence test" }] };
       const encrypted = await MyPlannerE2EE.encryptPlannerState(key, "account-a", sample);
       await MyPlannerE2EE.storeDeviceKey("account-a", key);
+      raw.fill(0);
+      const wrongPasswordRejected = await MyPlannerE2EE.openPasswordKeyEnvelope(
+        "incorrect password", "account-a", keyEnvelope, MyPlannerArgon2id.derive
+      ).then(() => false, () => true);
       return {
         extractable: key.extractable,
+        wrongPasswordRejected,
         decrypted: await MyPlannerE2EE.decryptPlannerState(key, "account-a", encrypted)
       };
     });
     assert.equal(first.extractable, false);
+    assert.equal(first.wrongPasswordRejected, true);
     assert.equal(first.decrypted.tasks[0].title, "browser persistence test");
 
     await page.reload();
