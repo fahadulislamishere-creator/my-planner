@@ -94,8 +94,9 @@
     if (typeof password !== "string" || !password.length) throw new Error("Password is required.");
     if (typeof argon2id !== "function") throw new Error("A locally bundled Argon2id provider is required.");
     const raw = await argon2id(password, salt);
-    if (!(raw instanceof Uint8Array) || raw.byteLength !== 32) throw new Error("Argon2id provider returned an invalid key.");
+    if (!(raw instanceof Uint8Array)) throw new Error("Argon2id provider returned an invalid key.");
     try {
+      if (raw.byteLength !== 32) throw new Error("Argon2id provider returned an invalid key.");
       return await subtle().importKey("raw", raw, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
     } finally {
       raw.fill(0);
