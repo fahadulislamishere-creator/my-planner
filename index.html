@@ -737,7 +737,6 @@
     .diary-controls{display:flex;align-items:center;gap:8px;margin-top:12px}
     .diary-font-label{font-family:Georgia,serif;font-size:18px;color:#49331d}
     #diaryFont{max-width:160px;padding:7px 9px;border:1px solid rgba(94,62,30,.45);border-radius:9px;background:rgba(255,238,205,.55);color:#49331d}
-    .diary-save{margin-left:auto;padding:8px 18px;border:0;border-radius:22px;background:#62512d;color:#fff1d6;font-weight:600}
     @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}}
   </style>
 </head>
@@ -874,13 +873,12 @@
             <div class="diary-date-label" id="diaryDateLabel"></div>
             <textarea id="diaryEntry" class="diary-paper" aria-label="Diary entry for selected date" placeholder="What's on your mind today?"></textarea>
             <div class="diary-controls">
-              <label class="diary-font-label" for="diaryFont">Aa</label>
+              <label class="diary-font-label" for="diaryFont">Font</label>
               <select id="diaryFont" aria-label="Diary font">
                 <option value="simple">Simple</option>
                 <option value="serif">Classic Serif</option>
                 <option value="handwritten">Handwritten</option>
               </select>
-              <button type="button" id="diarySave" class="diary-save">Save</button>
             </div>
           </div>
           <p class="muted" style="font-size:11px;margin:8px 0 0">Your writing is saved automatically.</p>
@@ -2399,13 +2397,6 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         ensure();
         state.tracking.diaryFont=$("#diaryFont").value;
         renderDiary();
-        persist();
-      });
-      $("#diarySave").addEventListener("click",()=>{
-        ensure();
-        const date=diaryActiveDate||$("#trackDate").value||today();
-        state.tracking.diary=state.tracking.diary||{};
-        state.tracking.diary[date]=$("#diaryEntry").value;
         persist();
       });
       $("#trackDate").onchange=()=>{
