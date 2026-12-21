@@ -12,6 +12,20 @@
     if (!client || typeof client.from !== "function") {
       throw new Error("An authenticated Supabase client is required.");
     }
+    async function assertAuthenticatedUser(userId) {
+      if (typeof userId !== "string" || !userId.trim() || userId.length > 256) {
+        throw new Error("A valid account identity is required.");
+      }
+      if (!client.auth || typeof client.auth.getUser !== "function") {
+        throw new Error("Supabase authenticated-user verification is required.");
+      }
+      const { data, error } = await client.auth.getUser();
+      if (error) throw error;
+      if (!data || !data.user || data.user.id !== userId) {
+        throw new Error("The requested account does not match the authenticated Supabase user.");
+      }
+    }
+
     function mapRow(row) {
       if (!row) return null;
       return {
@@ -27,12 +41,20 @@
 
     return Object.freeze({
       async read(userId) {
+        await assertAuthenticatedUser(userId);
         const { data, error } = await client.from(TABLE)
           .select(COLUMNS).eq("user_id", userId).maybeSingle();
         if (error) throw error;
         return mapRow(data);
       },
       async insertIfAbsent(userId, row) {
+        await assertAuthenticatedUser(userId);
+        if (!row || !["pending", "confirmed"].includes(row.setupStatus) ||
+            !row.passwordEnvelope || !row.recoveryEnvelope ||
+            (row.setupStatus === "pending" && !row.pendingRecoveryKeyEnvelope) ||
+            (row.setupStatus === "confirmed" && row.pendingRecoveryKeyEnvelope != null)) {
+          throw new Error("E2EE key-envelope setup state is invalid.");
+        }
         const payload = {
           user_id: userId,
           password_envelope: row.passwordEnvelope,
@@ -48,6 +70,10 @@
         return mapRow(data);
       },
       async confirmPending(userId, expectedPendingEnvelope) {
+        await assertAuthenticatedUser(userId);
+        if (!expectedPendingEnvelope || typeof expectedPendingEnvelope !== "object") {
+          throw new Error("A pending recovery envelope is required.");
+        }
         // A single UPDATE with all compare-and-set predicates. JSONB equality is
         // evaluated by PostgreSQL; do not split this into read-then-write calls.
         const { data, error } = await client.from(TABLE)
