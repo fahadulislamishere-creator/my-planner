@@ -7,11 +7,29 @@
 - Argon2 WASM blob: fdf06c88e439005d00e7b2df5ef240d235e44526
 - License: MIT; see LICENSE.
 
-The WASM binary is embedded in argon2-wasm-loader.js and supplied to the
-Emscripten runtime directly. No runtime CDN or remote WASM request is used.
+## Important loading detail
 
-Local patch: the JS wrapper best-effort zeroizes password, salt, and temporary
-WASM heap buffers before freeing them. Re-run the real-browser known-answer
-and envelope tests whenever this vendor code changes.
-The adapter explicitly selects Argon2id (type 2). Keep the upstream license
-with all redistributed source and binary assets.
+`argon2-wasm-loader.js` embeds the WASM bytes and exposes them through
+`loadArgon2WasmBinary()`. The Emscripten runtime in `dist/argon2.js`
+does not automatically call that helper: it initializes from
+`Module.wasmBinary` when supplied, otherwise it resolves `argon2.wasm`
+relative to the runtime script and attempts a fetch/read.
+
+Therefore, loading the helper and importing `dist/argon2.js` alone does
+**not** prove that the embedded bytes are used or that no external WASM
+request occurs. Any future integration must explicitly pass the embedded
+bytes as `Module.wasmBinary` before runtime initialization, or use a
+separately verified loading path. Add a browser network assertion that
+fails if an unexpected `argon2.wasm` request occurs.
+
+## Memory-handling note
+
+The vendored runtime contains a local best-effort zeroization patch for
+password, salt, and temporary WASM heap buffers before freeing them.
+This is not a guarantee that every copy made by JavaScript, Emscripten,
+the browser, or the engine is erased. Re-run browser known-answer,
+envelope, and memory-lifecycle tests whenever this vendor code changes.
+
+The implementation supports selecting Argon2id (type 2). Keep the upstream
+license with all redistributed source and binary assets. This vendor is
+an audit candidate only; it is not the selected production provider.

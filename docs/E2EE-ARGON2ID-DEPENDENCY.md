@@ -14,7 +14,9 @@ The adapter in `e2ee-argon2-provider.js` is intentionally narrow. It validates i
 
 ## Why not argon2-browser
 
-The `argon2-browser` package is MIT-licensed and browser-oriented, but its latest published version is 1.18.0 and the package version history indicates its release is several years old. `hash-wasm` 4.13.0 is a newer maintained package with an actively published release line and explicit Worker support.
+The package is older (1.18.0) and has a more involved Emscripten loading path. The repository's vendored loader embeds WASM bytes, but the Emscripten runtime separately defaults to resolving `argon2.wasm` unless those bytes are explicitly supplied through `Module.wasmBinary`. The helper and runtime are not automatically connected merely by loading both scripts. See `vendor/argon2-browser/README.md` for the source-level finding.
+
+This makes the existing vendor unsuitable as an assumed drop-in browser runtime. It remains an audit candidate, not an approved fallback. Do not switch providers based only on age or package activity; compare exact runtime behavior, vectors, memory handling, and worker support first.
 
 ## Current repository policy
 
