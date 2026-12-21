@@ -20,4 +20,4 @@
   root.loadArgon2WasmModule = function () {
     return import(new URL("dist/argon2.js", baseUrl).href);
   };
-})(window);
+})(typeof window !== "undefined" ? window : self);
