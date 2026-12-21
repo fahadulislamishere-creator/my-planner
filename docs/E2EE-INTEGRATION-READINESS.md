@@ -10,7 +10,7 @@ This document describes the current feature-branch state. It is not an activatio
 - Supabase key-envelope repository and isolated RLS migration.
 - Recovery setup state machine and controller, including confirmation before sync readiness.
 - Recovery-code access is exposed only while setup awaits the user's confirmation; it becomes unavailable after confirmation or lock.
-- Recovery setup and app-session controllers exist separately; a tested onboarding coordinator connecting them is not yet present.
+- Recovery setup, app-session, and onboarding coordinator modules now connect setup confirmation/recovery to device-key restore; coordinator unit tests cover lock, account switch, and stale completion. The coordinator is not wired into `index.html`.
 - Strict legacy-backup parsing and non-destructive migration preparation.
 - Explicit migration preview, confirmation, and encrypted-destination writer contract.
 - Unit tests plus Chromium tests for IndexedDB key persistence and encrypted local planner storage.
