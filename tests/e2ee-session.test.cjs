@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const sandbox = { Uint8Array, Object, Error, Promise };
+const sandbox = { Uint8Array, Object, Error, Promise, AbortController };
 sandbox.window = sandbox;
 vm.runInNewContext(fs.readFileSync("e2ee-session.js", "utf8"), sandbox, { filename: "e2ee-session.js" });
 const createSessionController = sandbox.MyPlannerE2EESession.createSessionController;
@@ -12,9 +12,11 @@ function makeCrypto() {
   const keys = new Map();
   let pendingLoad;
   let pendingOpen;
+  let lastKdfSignal = null;
   const key = () => ({ type: "secret", extractable: false, algorithm: { name: "AES-GCM", length: 256 } });
   return {
     keys, setPendingLoad(p) { pendingLoad = p; }, setPendingOpen(p) { pendingOpen = p; },
+    getLastKdfSignal() { return lastKdfSignal; },
     createDataKeyMaterial: () => new Uint8Array(32).fill(7),
     createPasswordKeyEnvelope: async (password, id, raw) => {
       assert.equal(password, "pw");
@@ -22,7 +24,8 @@ function makeCrypto() {
       return { wrappedFor: id };
     },
     importDataKey: async () => key(),
-    openPasswordKeyEnvelope: async (password, id, envelope) => {
+    openPasswordKeyEnvelope: async (password, id, envelope, argon2id, signal) => {
+      lastKdfSignal = signal || null;
       if (pendingOpen) return pendingOpen;
       if (password !== "pw" || envelope.wrappedFor !== id) throw new Error("Unlock failed.");
       return key();
@@ -100,7 +103,10 @@ test("sign-out during password derivation prevents late unlock", async () => {
   const session = createSessionController({ crypto, argon2id: async () => new Uint8Array(32) });
   const pending = session.unlock("account-a", "pw", { wrappedFor: "account-a" });
   await Promise.resolve();
+  const signal = crypto.getLastKdfSignal();
+  assert.equal(signal.aborted, false);
   session.signOut();
+  assert.equal(signal.aborted, true);
   resolveOpen({ type: "secret", extractable: false, algorithm: { name: "AES-GCM", length: 256 } });
   await pending;
   assert.equal(session.snapshot().status, "locked");
