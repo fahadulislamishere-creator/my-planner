@@ -1402,7 +1402,8 @@
     }
 
     function enableLongPressReorder(container, selector, onCommit) {
-      if(!container)return;
+      if(!container||container.dataset.reorderBound==="1")return;
+      container.dataset.reorderBound="1";
       let active=null,touchPending=null,longPressTimer=null,dragged=false,suppressClickUntil=0;
       const rows=()=>[...container.querySelectorAll(selector)].filter(row=>row.dataset.reorderId);
       const rowAt=(x,y)=>{const el=document.elementFromPoint(x,y);const row=el&&el.closest(selector);return row&&row.parentElement===container&&row.dataset.reorderId?row:null;};
