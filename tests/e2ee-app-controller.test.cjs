@@ -41,6 +41,7 @@ function fixture() {
     setup_status: "confirmed", envelope_version: 1, updated_at: "2026-01-01T00:00:00.000Z"
   };
   const db = {
+    auth: { getUser: async () => ({ data: { user: { id: "acct-a" } }, error: null }) },
     from(table) {
       assert.ok(["planner_e2ee_keys", "planner_data"].includes(table));
       let account = null, version = null, updated = null, inserted = null;
@@ -103,7 +104,7 @@ test("unlock gates data handoff and saves encrypted local and cloud records", as
 
 test("legacy accounts with no key envelope remain locked", async () => {
   const f = fixture();
-  const db = { from() { return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: null, error: null }) }; } };
+  const db = { auth: { getUser: async () => ({ data: { user: { id: "legacy" } }, error: null }) }, from() { return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: null, error: null }) }; } };
   const app = sandbox.MyPlannerE2EEApp.createAppController({
     db, crypto: f.crypto, argon2id: async () => new Uint8Array(32), storage: f.storage,
     onUnlocked: async () => { throw new Error("must not load"); }
