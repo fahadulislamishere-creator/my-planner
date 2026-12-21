@@ -14,6 +14,7 @@ function fixture(overrides={}) {
  };
  const deps={
   crypto,getKey:async()=>({type:"secret"}),
+  preserveBackup:async(_id,backupId,raw)=>({saved:typeof raw==="string",backupId}),
   readCloud:async()=>{calls.push("read");return structuredClone(row);},
   writeEncryptedCAS:async(id,expected,envelope)=>{calls.push("write");if(id!==row.user_id||expected!==row.updated_at)return{saved:false};row.data=structuredClone(envelope);row.updated_at="v2";return{saved:true,updatedAt:"v2"};},
   restoreLegacyCAS:async(id,expected,old)=>{calls.push("rollback");if(id!==row.user_id||expected!==row.updated_at)return{saved:false};Object.assign(row,structuredClone(old));return{saved:true};},
@@ -23,7 +24,7 @@ function fixture(overrides={}) {
 }
 test("prepare is read-only and binds account, cloud version and exact local backup",async()=>{
  const f=fixture(),r=await f.flow.prepare("user-a",f.state,f.backup,"exact-local-bytes","backup-a");
- assert.equal(r.ready,true);assert.equal(r.expectedCloudVersion,"v1");assert.equal(r.cloudWritesPerformed,false);assert.equal(f.row.updated_at,"v1");
+ assert.equal(r.ready,true);assert.equal(r.expectedCloudVersion,"v1");assert.equal(r.cloudWritesPerformed,false);assert.equal(r.durableBackupConfirmed,true);assert.equal(f.row.updated_at,"v1");
 });
 test("refuses cross-account and mismatched snapshots before writes",async()=>{
  const f=fixture();await assert.rejects(()=>f.flow.prepare("user-b",f.state,f.backup,"raw","b"),/missing or invalid/);
