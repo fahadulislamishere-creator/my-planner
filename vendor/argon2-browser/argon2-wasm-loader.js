@@ -1,7 +1,8 @@
 /* Vendored argon2-browser 1.18.0 WASM loader.
  * Source: https://github.com/antelle/argon2-browser
  * Upstream wasm blob: fdf06c88e439005d00e7b2df5ef240d235e44526; upstream loader blob: be40552ae3f93473e939df9e9ce2b3be97acf28b
- * The binary is embedded so runtime does not fetch a CDN or remote WASM file.
+ * This helper embeds WASM bytes for a caller to supply as Module.wasmBinary.
+ * It does not inject those bytes into Emscripten automatically.
  */
 (function (root) {
   "use strict";
