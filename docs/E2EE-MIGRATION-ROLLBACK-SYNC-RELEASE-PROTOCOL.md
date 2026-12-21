@@ -5,12 +5,12 @@ Status: engineering handoff; NOT production-ready and NOT approved for productio
 ## Verified facts
 - The app's current `planner_data` row uses `user_id` (UUID primary key), `data` (JSONB), and `updated_at` (timestamp).
 - Existing owner policies restrict SELECT, INSERT, UPDATE and DELETE on `planner_data` to `auth.uid() = user_id`.
-- `planner_e2ee_keys` is not currently provisioned in the connected project.
+- The separate E2EE test project `pjnrlcijgwcwmjwtvhnp` has the `planner_e2ee_keys` schema and owner-scoped RLS policies applied, but two-authenticated-user PostgREST/RLS integration testing is incomplete.
+- The production project `qapcnluskmyfewssbsfi` and its planner rows have not been changed by this feature branch.
 - The current app still reads/writes plaintext planner data in local storage and `planner_data`; E2EE modules are not loaded by `index.html`.
-- No production schema/data was changed.
 
 ## Key-table proposal
-`supabase/e2ee-schema-proposal.sql` is a reviewable DDL proposal matching the current repository field names. It is deliberately not a timestamped Supabase migration and has not been applied. Validate it in a disposable free/local Supabase environment first. The schema enforces owner-only RLS and pending/confirmed recovery-state consistency.
+`supabase/e2ee-schema-proposal.sql` is a reviewable DDL proposal matching the current repository field names. It is not a timestamped production migration. The separate test project's schema application does not establish live RLS correctness; validate it with two independent authenticated users before considering integration complete.
 
 ## Required migration state machine
 1. **Preflight:** authenticated user ID must match the planner row; verify E2EE support, browser crypto and quota; reject unsupported/corrupt records without writes.
@@ -34,7 +34,7 @@ Status: engineering handoff; NOT production-ready and NOT approved for productio
 - Reject plaintext records once the account has opted into E2EE; preserve the backup and surface a recoverable migration error.
 
 ## Mandatory qualification before wiring index.html
-- Disposable Supabase project: apply the reviewed schema, verify RLS with two real authenticated users, test insert/read/update/CAS and recovery confirmation, then remove the disposable project.
+- Disposable Supabase project: verify RLS with two real authenticated users, test insert/read/update/CAS and recovery confirmation.
 - Contract tests against real PostgREST responses: `maybeSingle()`, JSONB equality, zero-row CAS, 23505 insert race, update response shape and realtime payload shape.
 - Browser tests: setup, reload/resume, lock/unlock, account switch during KDF, quota failure, corrupt cache, corrupt envelope, stale realtime, concurrent tabs, offline/reconnect, backup/restore and rollback.
 - Legacy migration: local-only and cloud-only data, both copies divergent, stale cloud version, quota failure, interruption at every state transition, and rollback refusal after a newer writer.
@@ -51,4 +51,4 @@ The adapter functions are deliberately injected because the real PostgREST respo
 
 ## Supabase envelope repository identity guard
 
-The browser repository now calls `supabase.auth.getUser()` before every key-envelope read, insert, or recovery-confirmation update and requires the returned authenticated user ID to equal the requested account ID. It also validates pending/confirmed envelope shape before insert. This is defense in depth only: PostgreSQL RLS remains the authoritative access control, and a mocked client test is not a substitute for two-user PostgREST/RLS testing against a provisioned disposable project.
+The browser repository now calls `supabase.auth.getUser()` before every key-envelope read, insert, or recovery-confirmation update and requires the returned authenticated user ID to equal the requested account ID. It also validates pending/confirmed envelope shape before insert. This is defense in depth only: PostgreSQL RLS remains the authoritative access control, and a mocked client test is not a substitute for two-user PostgREST/RLS testing against the provisioned test project.
