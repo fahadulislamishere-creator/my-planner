@@ -35,6 +35,7 @@
     const repository = repositoryFactory.createSupabaseRepository(deps.db);
     const app = appFactory.createAppController({
       db: deps.db,
+      repository,
       crypto,
       argon2id,
       storage: deps.storage || root.localStorage,
