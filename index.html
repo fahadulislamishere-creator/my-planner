@@ -1403,20 +1403,60 @@
 
     function enableLongPressReorder(container, selector, onCommit) {
       if (!container) return;
-      const rows=[...container.querySelectorAll(selector)].filter(row=>row.dataset.reorderId);
-      let active=null,timer=null,startX=0,startY=0,dragged=false;
-      const finish=()=>{if(timer)clearTimeout(timer);timer=null;if(dragged){onCommit([...container.querySelectorAll(selector)].map(row=>row.dataset.reorderId).filter(Boolean));rows.forEach(row=>row.classList.remove("reorder-dragging"));}active=null;dragged=false;};
-      rows.forEach(row=>{
-        row.draggable=true;
-        row.addEventListener("dragstart",e=>{active=row;dragged=true;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",row.dataset.reorderId);row.classList.add("reorder-dragging");});
-        row.addEventListener("dragover",e=>{if(!active||active===row)return;e.preventDefault();const r=row.getBoundingClientRect();container.insertBefore(active,e.clientY<r.top+r.height/2?row:row.nextSibling);});
-        row.addEventListener("dragend",finish);
-        row.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;const t=e.touches[0];startX=t.clientX;startY=t.clientY;active=row;dragged=false;timer=setTimeout(()=>{dragged=true;row.classList.add("reorder-dragging");},360);},{passive:true});
-        row.addEventListener("touchmove",e=>{if(!active||e.touches.length!==1)return;const t=e.touches[0];if(!dragged&&Math.hypot(t.clientX-startX,t.clientY-startY)>10){clearTimeout(timer);timer=null;active=null;return;}if(!dragged)return;e.preventDefault();const target=document.elementFromPoint(t.clientX,t.clientY)?.closest(selector);if(!target||target.parentElement!==container||target===active)return;const r=target.getBoundingClientRect();container.insertBefore(active,t.clientY<r.top+r.height/2?target:target.nextSibling);},{passive:false});
-        row.addEventListener("touchend",finish,{passive:true});row.addEventListener("touchcancel",finish,{passive:true});
+      const rows = [...container.querySelectorAll(selector)].filter(row => row.dataset.reorderId);
+      let active = null, timer = null, startX = 0, startY = 0, dragged = false;
+      const clearTimer = () => { if (timer) clearTimeout(timer); timer = null; };
+      const finish = () => {
+        clearTimer();
+        if (dragged) {
+          onCommit([...container.querySelectorAll(selector)].map(row => row.dataset.reorderId).filter(Boolean));
+          if (active) active.classList.remove("reorder-dragging");
+        }
+        active = null;
+        dragged = false;
+      };
+      rows.forEach(row => {
+        row.draggable = true;
+        row.addEventListener("dragstart", e => {
+          active = row; dragged = true;
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", row.dataset.reorderId);
+          row.classList.add("reorder-dragging");
+        });
+        row.addEventListener("dragover", e => {
+          if (!active || active === row) return;
+          e.preventDefault();
+          const r = row.getBoundingClientRect();
+          container.insertBefore(active, e.clientY < r.top + r.height / 2 ? row : row.nextSibling);
+        });
+        row.addEventListener("dragend", finish);
+        row.addEventListener("touchstart", e => {
+          if (e.touches.length !== 1) return;
+          const t = e.touches[0];
+          startX = t.clientX; startY = t.clientY;
+          active = row; dragged = false;
+          timer = setTimeout(() => {
+            dragged = true;
+            row.classList.add("reorder-dragging");
+          }, 360);
+        }, { passive: true });
       });
+      document.addEventListener("touchmove", e => {
+        if (!active || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        if (!dragged && Math.hypot(t.clientX - startX, t.clientY - startY) > 10) {
+          clearTimer(); active = null; return;
+        }
+        if (!dragged) return;
+        e.preventDefault();
+        const target = document.elementFromPoint(t.clientX, t.clientY)?.closest(selector);
+        if (!target || target.parentElement !== container || target === active) return;
+        const r = target.getBoundingClientRect();
+        container.insertBefore(active, t.clientY < r.top + r.height / 2 ? target : target.nextSibling);
+      }, { passive: false });
+      document.addEventListener("touchend", finish, { passive: true });
+      document.addEventListener("touchcancel", finish, { passive: true });
     }
-
     function fill(sel, arr) {
       let el = $(sel);
       el.innerHTML = "";
