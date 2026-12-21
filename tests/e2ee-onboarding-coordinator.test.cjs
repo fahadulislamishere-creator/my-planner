@@ -98,3 +98,17 @@ test("stale recovery completion after account switch cannot unlock previous acco
   assert.notEqual(result.status, "ready");
   assert.equal(f.calls.includes("app.restore:acct-a"), false);
 });
+
+test("stale same-account inspection cannot overwrite a newer setup state", async () => {
+  const f = fixture();
+  let finish;
+  f.recovery.inspect = () => new Promise(resolve => { finish = resolve; });
+  const stale = f.coordinator.inspect("acct-a");
+  await Promise.resolve();
+  const newer = await f.coordinator.startSetup("acct-a", "password");
+  finish({ status: "new-account" });
+  const oldResult = await stale;
+  assert.equal(newer.status, "awaiting-recovery-confirmation");
+  assert.equal(oldResult.status, "awaiting-recovery-confirmation");
+  assert.equal(f.coordinator.snapshot().canSync, false);
+});
