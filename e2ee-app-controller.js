@@ -16,9 +16,10 @@
 
     const session = deps.session || root.MyPlannerE2EESession.createSessionController({
       crypto: deps.crypto,
-      argon2id: deps.argon2id
+      argon2id: deps.argon2id,
+      kdfParams: deps.kdfParams
     });
-    const repository = root.MyPlannerE2EESupabaseRepository.createSupabaseRepository(deps.db);
+    const repository = deps.repository || root.MyPlannerE2EESupabaseRepository.createSupabaseRepository(deps.db);
     const boundary = root.MyPlannerE2EEStorage.createStorageBoundary({
       crypto: deps.crypto,
       getKey: accountId => {
