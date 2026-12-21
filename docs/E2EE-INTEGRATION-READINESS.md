@@ -10,7 +10,7 @@ This document describes the current feature-branch state. It is not an activatio
 - Supabase key-envelope repository and isolated RLS migration.
 - Recovery setup state machine and controller, including confirmation before sync readiness.
 - Recovery-code access is exposed only while setup awaits the user's confirmation; it becomes unavailable after confirmation or lock.
-- Recovery setup, app-session, and onboarding coordinator modules now connect setup confirmation/recovery to device-key restore; coordinator unit tests cover lock, account switch, and stale completion. The coordinator is not wired into `index.html`.
+- Recovery setup, app-session, onboarding coordinator, and a centralized runtime factory now connect the Worker KDF, Supabase repository, planner controller, recovery controller, and account lock lifecycle. Runtime factory tests cover dependency wiring and lock/dispose. The runtime factory is not wired into `index.html`.
 - Strict legacy-backup parsing and non-destructive migration preparation.
 - Explicit migration preview, confirmation, and encrypted-destination writer contract.
 - Vendored `argon2-browser` 1.18.0 candidate, MIT license, embedded-WASM loader, and same-origin dedicated Worker; Chromium tests compare Argon2id output against pinned `hash-wasm@4.13.0`, verify no external `argon2.wasm` request, and test Worker cancellation. The Worker/browser smoke suite passed in CI on this feature branch; this vendor remains an integration candidate, not an independently audited production selection.
