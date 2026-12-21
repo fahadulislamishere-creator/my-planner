@@ -142,7 +142,22 @@
       return dataKey;
     }
 
-    return Object.freeze({ snapshot, restore, unlock, initialize, lock, signOut: lock, getKey });
+    // A full document/page exit must not leave an in-flight password KDF alive.
+    // SPA route changes should call lock() explicitly from their navigation guard.
+    function onPageHide() {
+      lock();
+    }
+    if (typeof root.addEventListener === "function") {
+      root.addEventListener("pagehide", onPageHide);
+    }
+    function dispose() {
+      lock();
+      if (typeof root.removeEventListener === "function") {
+        root.removeEventListener("pagehide", onPageHide);
+      }
+    }
+
+    return Object.freeze({ snapshot, restore, unlock, initialize, lock, signOut: lock, getKey, dispose });
   }
 
   root.MyPlannerE2EESession = Object.freeze({ createSessionController });
