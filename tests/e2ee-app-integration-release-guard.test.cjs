@@ -5,8 +5,8 @@ const path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 test('E2EE remains fail-closed until every planner data path is integrated', () => {
-  // Deliberate release guards: these describe the current known plaintext boundary.
-  assert.match(html, /localStorage\.setItem\(["']myplanner["'],\s*JSON\.stringify\(state\)\)/);
+  // Deliberate release guards: local planner persistence and cloud/realtime remain plaintext.
+  assert.match(html, /accountSet\(["']data["'],\s*JSON\.stringify\(state\)\)/);
   assert.match(html, /from\(["']planner_data["']\)/);
   assert.match(html, /state\s*=\s*p\.new\.data/);
   assert.doesNotMatch(html, /MyPlannerE2EEApp\.createAppController/);
