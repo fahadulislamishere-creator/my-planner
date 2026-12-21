@@ -24,6 +24,21 @@ test("pins the adapter contract to hash-wasm 4.13.0 and fails closed without run
   assert.throws(() => providerFactory.createProvider({}), /runtime is unavailable/);
 });
 
+test("matches the upstream hash-wasm Argon2id known-answer vector", async () => {
+  // Upstream hash-wasm test/argon2.test.ts vector: a / abcdefgh, m=16 KiB, t=2, p=1.
+  // This is a package-level known-answer check, not an RFC 9106 conformance claim.
+  const output = await hashwasm.argon2id({
+    password: "a",
+    salt: "abcdefgh",
+    parallelism: 1,
+    iterations: 2,
+    memorySize: 16,
+    hashLength: 16,
+    outputType: "hex"
+  });
+  assert.equal(output, "f94aa50873d67fdd589d6774b87c0634");
+});
+
 test("derives a 32-byte Argon2id key with the pinned hash-wasm runtime", async () => {
   const derive = providerFactory.createProvider(hashwasm);
   const salt = new Uint8Array(16).fill(7);
