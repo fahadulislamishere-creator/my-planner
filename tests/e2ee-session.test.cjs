@@ -3,7 +3,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const sandbox = { Uint8Array, Object, Error, Promise, AbortController };
+let lastPageHideHandler = null;
+const sandbox = { Uint8Array, Object, Error, Promise, AbortController,
+  addEventListener(type, handler) { if (type === "pagehide") lastPageHideHandler = handler; },
+  removeEventListener(type, handler) { if (type === "pagehide" && lastPageHideHandler === handler) lastPageHideHandler = null; }
+};
 sandbox.window = sandbox;
 vm.runInNewContext(fs.readFileSync("e2ee-session.js", "utf8"), sandbox, { filename: "e2ee-session.js" });
 const createSessionController = sandbox.MyPlannerE2EESession.createSessionController;
@@ -164,4 +168,32 @@ test("invalid account operation does not cancel a valid active KDF", async () =>
   assert.equal(signal.aborted, false);
   resolveOpen({ type: "secret", extractable: false, algorithm: { name: "AES-GCM", length: 256 } });
   assert.equal((await pending).status, "unlocked");
+});
+
+
+test("page exit cancels an active KDF and clears the session", async () => {
+  const crypto = makeCrypto();
+  let resolveOpen;
+  crypto.setPendingOpen(new Promise(resolve => { resolveOpen = resolve; }));
+  const session = createSessionController({ crypto, argon2id: async () => new Uint8Array(32) });
+  const pending = session.unlock("account-a", "pw", { wrappedFor: "account-a" });
+  await Promise.resolve();
+  const signal = crypto.getLastKdfSignal();
+  assert.equal(signal.aborted, false);
+  assert.equal(typeof lastPageHideHandler, "function");
+  lastPageHideHandler();
+  assert.equal(signal.aborted, true);
+  assert.equal(session.snapshot().status, "locked");
+  resolveOpen({ type: "secret", extractable: false, algorithm: { name: "AES-GCM", length: 256 } });
+  await pending;
+  assert.equal(session.snapshot().userId, null);
+  assert.throws(() => session.getKey(), /locked/);
+});
+
+test("disposing a session removes its page-exit listener and locks it", async () => {
+  const session = createSessionController({ crypto: makeCrypto() });
+  await session.restore("account-a");
+  session.dispose();
+  assert.equal(session.snapshot().status, "locked");
+  assert.equal(lastPageHideHandler, null);
 });
