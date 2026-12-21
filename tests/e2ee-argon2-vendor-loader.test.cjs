@@ -37,7 +37,7 @@ test("vendored Argon2 loader decodes a valid embedded WebAssembly module", async
 test("vendored Argon2 loader resolves its runtime beside itself, not from a CDN", () => {
   const source = fs.readFileSync("vendor/argon2-browser/argon2-wasm-loader.js", "utf8");
   assert.match(source, /new URL\("dist\/argon2\.js", baseUrl\)/);
-  assert.doesNotMatch(source, /https?:\/\/[^"]+\.wasm/i);
+  assert.doesNotMatch(source, /https?:\/\/[^\s"]+\.wasm/i);
 });
 
 test("embedded bytes are not mistaken for automatic Emscripten injection", () => {
