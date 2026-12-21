@@ -119,3 +119,49 @@ test("rejects invalid account identifiers before starting a session", async () =
   await assert.rejects(() => session.restore(" "));
   assert.equal(session.snapshot().status, "locked");
 });
+
+
+test("switching accounts aborts the previous KDF and ignores its late result", async () => {
+  const crypto = makeCrypto();
+  let resolveFirst;
+  let firstSignal;
+  let calls = 0;
+  crypto.openPasswordKeyEnvelope = async (_password, id, _envelope, _provider, signal) => {
+    calls += 1;
+    if (id === "account-a") {
+      firstSignal = signal;
+      return new Promise(resolve => { resolveFirst = resolve; });
+    }
+    return { type: "secret", extractable: false, algorithm: { name: "AES-GCM", length: 256 }, account: id };
+  };
+  const session = createSessionController({ crypto, argon2id: async () => new Uint8Array(32) });
+  const first = session.unlock("account-a", "pw", { wrappedFor: "account-a" });
+  await Promise.resolve();
+  const second = await session.unlock("account-b", "pw", { wrappedFor: "account-b" });
+  assert.equal(firstSignal.aborted, true);
+  assert.equal(second.userId, "account-b");
+  assert.equal(second.status, "unlocked");
+  resolveFirst({ type: "secret", extractable: false, algorithm: { name: "AES-GCM", length: 256 }, account: "account-a" });
+  await first;
+  assert.equal(session.snapshot().userId, "account-b");
+  assert.equal(session.snapshot().status, "unlocked");
+  assert.equal(session.getKey().account, "account-b");
+  assert.equal(calls, 2);
+});
+
+test("invalid account operation does not cancel a valid active KDF", async () => {
+  const crypto = makeCrypto();
+  let signal;
+  let resolveOpen;
+  crypto.openPasswordKeyEnvelope = async (_password, _id, _envelope, _provider, receivedSignal) => {
+    signal = receivedSignal;
+    return new Promise(resolve => { resolveOpen = resolve; });
+  };
+  const session = createSessionController({ crypto, argon2id: async () => new Uint8Array(32) });
+  const pending = session.unlock("account-a", "pw", { wrappedFor: "account-a" });
+  await Promise.resolve();
+  await assert.rejects(() => session.unlock(" ", "pw", {}), /valid account identity/);
+  assert.equal(signal.aborted, false);
+  resolveOpen({ type: "secret", extractable: false, algorithm: { name: "AES-GCM", length: 256 } });
+  assert.equal((await pending).status, "unlocked");
+});
