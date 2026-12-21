@@ -14,6 +14,7 @@ on:
       - security/e2ee-argon2-known-answer-batch-1
       - security/e2ee-browser-runtime-audit-batch-1
       - security/e2ee-vendor-loader-contract-batch-1
+      - security/e2ee-argon2-browser-runtime-harness-batch-1
   pull_request:
     branches:
       - main
