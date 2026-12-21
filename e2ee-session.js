@@ -14,6 +14,7 @@
     let dataKey = null;
     let error = null;
     let generation = 0;
+    let kdfAbortController = null;
 
     function snapshot() {
       return Object.freeze({ status, userId, error });
@@ -21,7 +22,22 @@
     function isCurrent(ticket, accountId) {
       return ticket === generation && userId === accountId;
     }
+    function cancelKdf() {
+      if (kdfAbortController) {
+        kdfAbortController.abort();
+        kdfAbortController = null;
+      }
+    }
+    function createKdfSignal() {
+      if (typeof root.AbortController !== "function") return undefined;
+      kdfAbortController = new root.AbortController();
+      return kdfAbortController.signal;
+    }
+    function clearKdf(ticket) {
+      if (ticket === generation) kdfAbortController = null;
+    }
     function begin(accountId, nextStatus) {
+      cancelKdf();
       if (typeof accountId !== "string" || !accountId.trim() || accountId.length > 256) {
         throw new Error("A valid account identity is required.");
       }
@@ -64,10 +80,12 @@
 
     async function unlock(accountId, password, passwordEnvelope) {
       const ticket = begin(accountId, "unlocking");
+      const signal = createKdfSignal();
       try {
         const key = await crypto.openPasswordKeyEnvelope(
-          password, accountId, passwordEnvelope, argon2id
+          password, accountId, passwordEnvelope, argon2id, signal
         );
+        clearKdf(ticket);
         if (!isCurrent(ticket, accountId)) return snapshot();
         if (!key || key.extractable !== false) {
           throw new Error("Password unlock did not produce a non-extractable key.");
@@ -84,12 +102,14 @@
 
     async function initialize(accountId, password) {
       const ticket = begin(accountId, "unlocking");
+      const signal = createKdfSignal();
       let rawKey = null;
       try {
         rawKey = crypto.createDataKeyMaterial();
         const passwordEnvelope = await crypto.createPasswordKeyEnvelope(
-          password, accountId, rawKey, argon2id, kdfParams
+          password, accountId, rawKey, argon2id, kdfParams, signal
         );
+        clearKdf(ticket);
         const key = await crypto.importDataKey(rawKey);
         if (!isCurrent(ticket, accountId)) return { session: snapshot(), passwordEnvelope: null };
         if (!key || key.extractable !== false) {
@@ -108,6 +128,7 @@
     }
 
     function lock() {
+      cancelKdf();
       generation += 1;
       dataKey = null;
       userId = null;
