@@ -38,6 +38,7 @@ function fixture() {
   const migration = {
     preview(id) { events.push(["preview", id]); return { writesPerformed: false }; },
     async prepare(id) { events.push(["prepare", id]); return { ready: true }; },
+    async commit(id, confirmed) { events.push(["commitMigration", id, confirmed]); return { saved: true, legacyDataPreserved: true }; },
     cancel(id) { events.push(["cancelMigration", id]); return { cancelled: true }; }
   };
   return { controller: sandbox.MyPlannerE2EEOnboarding.createOnboardingController({ app, recovery, migration }), events };
@@ -70,13 +71,15 @@ test("recovery code activation restores device key before planner use", async ()
   assert.deepEqual(f.events.slice(-2), [["recover", "account-a"], ["app.restore", "account-a"]]);
 });
 
-test("legacy backup preview and preparation are account-scoped and do not expose commit", async () => {
+test("legacy backup preview and preparation are account-scoped and commit requires explicit confirmation", async () => {
   const f = fixture();
   await f.controller.inspect("account-a");
   assert.equal(f.controller.previewBackup("account-a", "backup", { kind: "local", backupId: "b1" }).writesPerformed, false);
   assert.equal((await f.controller.prepareMigration("account-a", "backup", { tasks: [] }, { kind: "local", backupId: "b1" })).ready, true);
-  assert.equal(typeof f.controller.commitMigration, "undefined");
-  assert.deepEqual(f.events.slice(-2), [["preview", "account-a"], ["prepare", "account-a"]]);
+  await assert.rejects(() => f.controller.commitMigration("account-a", false), /Explicit confirmation/);
+  const committed = await f.controller.commitMigration("account-a", true);
+  assert.equal(committed.saved, true);
+  assert.deepEqual(f.events.slice(-3), [["preview", "account-a"], ["prepare", "account-a"], ["commitMigration", "account-a", true]]);
 });
 
 test("cannot use another account's migration state without selecting it", async () => {
