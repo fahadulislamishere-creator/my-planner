@@ -8,6 +8,10 @@
     if (typeof workerUrl !== "string" || !workerUrl) throw new Error("A local Argon2 worker URL is required.");
     const WorkerCtor = (options && options.Worker) || root.Worker;
     if (typeof WorkerCtor !== "function") throw new Error("Web Workers are unavailable.");
+    const resolvedWorkerUrl = new URL(workerUrl, root.location && root.location.href);
+    if (root.location && root.location.origin && resolvedWorkerUrl.origin !== root.location.origin) {
+      throw new Error("The Argon2 Worker must be served from the same origin.");
+    }
 
     return function deriveArgon2idInWorker(password, salt, params, signal) {
       if (typeof password !== "string" || !password.length) return Promise.reject(new Error("A non-empty password is required."));
@@ -25,7 +29,7 @@
       }
 
       return new Promise((resolve, reject) => {
-        const worker = new WorkerCtor(workerUrl);
+        const worker = new WorkerCtor(resolvedWorkerUrl.href);
         let settled = false;
         const cleanup = () => {
           worker.terminate();
