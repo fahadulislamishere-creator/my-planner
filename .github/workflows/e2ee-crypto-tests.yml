@@ -11,6 +11,9 @@ on:
       - security/e2ee-onboarding-batch-1
       - security/e2ee-onboarding-batch-2
       - security/e2ee-argon2-provider-batch-1
+      - security/e2ee-argon2-known-answer-batch-1
+      - security/e2ee-browser-runtime-audit-batch-1
+      - security/e2ee-vendor-loader-contract-batch-1
   pull_request:
     branches:
       - main
@@ -22,6 +25,9 @@ on:
       - security/e2ee-onboarding-batch-1
       - security/e2ee-onboarding-batch-2
       - security/e2ee-argon2-provider-batch-1
+      - security/e2ee-argon2-known-answer-batch-1
+      - security/e2ee-browser-runtime-audit-batch-1
+      - security/e2ee-vendor-loader-contract-batch-1
   workflow_dispatch:
 
 jobs:
@@ -34,6 +40,8 @@ jobs:
           node-version: 22
       - name: Install pinned Argon2id test dependency
         run: npm install --no-save --package-lock=false hash-wasm@4.13.0
+      - name: Verify vendored Argon2 WASM loader payload
+        run: node --test tests/e2ee-argon2-vendor-loader.test.cjs
       - name: Run crypto, session, storage, migration and SQL-policy tests
         run: node --test tests/e2ee-crypto.test.cjs tests/e2ee-session.test.cjs tests/e2ee-auth-gate.test.cjs tests/e2ee-auth-gate-failure.test.cjs tests/e2ee-envelope-store.test.cjs tests/e2ee-supabase-repository.test.cjs tests/e2ee-recovery-flow.test.cjs tests/e2ee-storage-boundary.test.cjs tests/e2ee-migration.test.cjs tests/e2ee-planner-adapter.test.cjs tests/e2ee-app-controller.test.cjs tests/e2ee-recovery-controller.test.cjs tests/e2ee-merge-compat.test.cjs tests/e2ee-backup.test.cjs tests/e2ee-legacy-migration-flow.test.cjs tests/e2ee-onboarding-controller.test.cjs tests/e2ee-supabase-migration.test.cjs tests/e2ee-sync-safety.test.cjs tests/e2ee-reading-log-identity.test.cjs tests/e2ee-account-isolation.test.cjs tests/e2ee-argon2-provider.test.cjs tests/backup-export-warning.test.cjs
       - name: Install pinned Chromium test runner
