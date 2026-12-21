@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Planner — E2EE Recovery UX Prototype</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:Canvas;color:CanvasText;display:grid;min-height:100vh;place-items:center;padding:20px}
+main{width:min(100%,520px);border:1px solid color-mix(in srgb,CanvasText 18%,transparent);border-radius:16px;padding:24px}
+h1{font-size:1.35rem;margin:0 0 8px}p{margin:.5rem 0 1rem;color:color-mix(in srgb,CanvasText 82%,transparent)}
+.notice{border-left:4px solid #b7791f;background:color-mix(in srgb,#b7791f 12%,Canvas);padding:12px;border-radius:6px;margin:18px 0}
+.code{font:600 1rem ui-monospace,monospace;overflow-wrap:anywhere;padding:14px;border:1px dashed currentColor;border-radius:8px;letter-spacing:.06em}
+button,input{font:inherit;padding:10px 12px;border:1px solid color-mix(in srgb,CanvasText 28%,transparent);border-radius:8px;background:Canvas;color:CanvasText}
+button{cursor:pointer;margin:6px 6px 6px 0}button:disabled{opacity:.5;cursor:not-allowed}
+input{width:100%;margin:8px 0 12px}
+[hidden]{display:none!important}.muted{font-size:.9rem}.status{min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+<h1>Protect your recovery code</h1>
+<p>This is a UI-only demonstration of the proposed recovery setup. It does not create or protect a real encryption key.</p>
+<div class="notice"><strong>Important:</strong> If you lose both your account password and this recovery code, your encrypted planner data may be permanently inaccessible. The service cannot reset your encryption key.</div>
+<section id="setup">
+<p>In the real app, this screen appears only after the recovery envelope has been safely saved and read back from the server.</p>
+<button id="reveal" type="button">Reveal demo code</button>
+<div id="codeArea" hidden>
+<p class="muted">FAKE SAMPLE — NEVER USE THIS AS A REAL RECOVERY CODE</p>
+<div class="code" id="code">DEMO-ONLY-0000-FAKE-CODE</div>
+<button id="copy" type="button">Copy demo</button>
+<button id="download" type="button">Download demo text</button>
+<p class="muted">A real implementation must show the actual code only on explicit request and must not save it automatically.</p>
+<label for="challenge">Type the final four characters shown above to confirm you saved it.</label>
+<input id="challenge" autocomplete="off" spellcheck="false" maxlength="4">
+<button id="confirm" type="button">Confirm saved</button>
+</div>
+<p class="status" id="setupStatus" role="status" aria-live="polite"></p>
+</section>
+<hr>
+<section>
+<h2>Recover on a new device</h2>
+<p>In the real app, users sign in first, then unlock the existing data with their recovery code. This demo validates only the shape of an example input.</p>
+<label for="recovery">Recovery code</label>
+<input id="recovery" autocomplete="off" spellcheck="false" placeholder="Enter recovery code">
+<button id="recover" type="button">Validate demo input</button>
+<p class="status" id="recoveryStatus" role="status" aria-live="polite"></p>
+</section>
+<p class="muted">Prototype only: no Supabase connection, no WebCrypto, no localStorage, and no real account data.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const demo="DEMO-ONLY-0000-FAKE-CODE";
+$("reveal").addEventListener("click",()=>{$("codeArea").hidden=false;$("setupStatus").textContent="Demo value revealed. This is not a real secret.";});
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(demo);$("setupStatus").textContent="Fake demo value copied.";}catch{$("setupStatus").textContent="Clipboard unavailable in this browser."; }});
+$("download").addEventListener("click",()=>{const blob=new Blob(["FAKE DEMO ONLY — NOT A REAL RECOVERY CODE\n"+demo+"\n"],{type:"text/plain"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="my-planner-demo-recovery-code.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),0);});
+$("confirm").addEventListener("click",()=>{$("setupStatus").textContent=$("challenge").value.toUpperCase()==="CODE"?"Demo confirmation complete. Real sync is not enabled by this prototype.":"That does not match the demo challenge. Try CODE.";});
+$("recover").addEventListener("click",()=>{$("recoveryStatus").textContent=$("recovery").value.trim().length>=12?"Demo input shape accepted only. No decryption was attempted.":"Enter a longer demo value.";});
+</script>
+</body>
+</html>
