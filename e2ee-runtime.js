@@ -38,6 +38,7 @@
       repository,
       crypto,
       argon2id,
+      kdfParams: deps.kdfParams,
       storage: deps.storage || root.localStorage,
       session: deps.session,
       onUnlocked: deps.onUnlocked
