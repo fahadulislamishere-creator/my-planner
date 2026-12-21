@@ -23,6 +23,8 @@ on:
     branches:
       - main
       - security/e2ee-argon2-wasm-browser-smoke-batch-1
+      - security/e2ee-app-integration-batch-1-v2
+      - security/e2ee-migration-and-sync-batch-1
       - security/e2ee-phase2
       - security/e2ee-app-integration
       - security/e2ee-sync-safety-batch-1
