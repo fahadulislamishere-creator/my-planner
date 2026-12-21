@@ -28,8 +28,8 @@ The Chromium CI test records the duration of one representative 19 MiB / 2-itera
 
 ## Remaining release gates
 
-- Repeat benchmark on real low-end Android and iOS devices.
+- Repeat benchmark on real low-end Android and iOS devices (cannot be replaced by desktop CI timing).
 - Review vendor provenance, source-to-binary reproducibility, license and supply-chain pinning.
-- Session-level tests now cover lock/sign-out cancellation, account-switch cancellation, stale completion rejection, and ensuring an invalid account request does not cancel a valid KDF. Page-navigation cancellation remains an app-integration concern because this isolated session module has no navigation lifecycle hook.
+- Session-level tests cover lock/sign-out cancellation, account-switch cancellation, stale completion rejection, invalid account requests not cancelling valid KDF work, and full-document `pagehide` cancellation/disposal. SPA route changes must call the session controller's `lock()` from the app's navigation guard; the E2EE controller is still not wired into `index.html`.
 - Perform independent cryptographic and application security review.
 - Do not enable E2EE or select this vendor as production provider based only on this batch.
