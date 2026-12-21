@@ -129,7 +129,7 @@
 
   // The caller must supply the audited, locally bundled Argon2id adapter.
   // No PBKDF2 downgrade or implicit work-factor defaults.
-  async function derivePasswordWrappingKey(password, salt, argon2id, params) {
+  async function derivePasswordWrappingKey(password, salt, argon2id, params, signal) {
     if (typeof password !== "string" || !password.length) throw new Error("Password is required.");
     if (typeof argon2id !== "function") throw new Error("A locally bundled Argon2id provider is required.");
     if (!(salt instanceof Uint8Array) || salt.byteLength < 16 || salt.byteLength > 64) {
@@ -141,7 +141,7 @@
       parallelism: params.parallelism,
       memorySize: params.memorySize,
       hashLength: params.hashLength
-    });
+    }, signal);
     if (!(raw instanceof Uint8Array)) throw new Error("Argon2id provider returned an invalid key.");
     try {
       if (raw.byteLength !== 32) throw new Error("Argon2id provider returned an invalid key.");
@@ -151,12 +151,12 @@
     }
   }
 
-  async function createPasswordKeyEnvelope(password, userId, rawDataKey, argon2id, params) {
+  async function createPasswordKeyEnvelope(password, userId, rawDataKey, argon2id, params, signal) {
     // Validate account binding before expensive password KDF work.
     aad("dek", userId);
     validateKdfParams(params);
     const salt = randomBytes(16);
-    const wrappingKey = await derivePasswordWrappingKey(password, salt, argon2id, params);
+    const wrappingKey = await derivePasswordWrappingKey(password, salt, argon2id, params, signal);
     const wrapped = await wrapDataKey(wrappingKey, userId, rawDataKey);
     return {
       ...wrapped,
@@ -172,7 +172,7 @@
     };
   }
 
-  async function openPasswordKeyEnvelope(password, userId, envelope, argon2id) {
+  async function openPasswordKeyEnvelope(password, userId, envelope, argon2id, signal) {
     // Reject invalid account context before running the expensive password KDF.
     aad("dek", userId);
     if (!envelope || envelope.format !== "my-planner-key-envelope" || envelope.version !== VERSION ||
