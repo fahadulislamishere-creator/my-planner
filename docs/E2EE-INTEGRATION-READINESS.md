@@ -29,7 +29,8 @@ This document describes the current feature-branch state. It is not an activatio
 ## Safety status
 
 - Feature branch only.
-- `index.html` is not wired to E2EE.
-- Production Supabase schema and planner rows are unchanged.
+- `index.html` is not wired to E2EE; the live app still uses plaintext local and cloud planner storage.
+- Production Supabase project `qapcnluskmyfewssbsfi` schema and planner rows are unchanged.
+- The separate Supabase project `pjnrlcijgwcwmjwtvhnp` has the `planner_e2ee_keys` schema and owner-scoped RLS policies applied. This is not yet a completed two-authenticated-user integration test, and the project has not been proven disposable or billing-free.
 - No merge to `main` and no deployment.
 - Keep the pull request Draft until every activation blocker is closed.
