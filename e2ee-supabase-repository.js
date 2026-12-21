@@ -26,8 +26,13 @@
       }
     }
 
-    function mapRow(row) {
+    function mapRow(row, expectedUserId) {
       if (!row) return null;
+      // Defense in depth: never hand a row to the caller unless its owner matches
+      // both the authenticated identity and the requested account.
+      if (row.user_id !== expectedUserId) {
+        throw new Error("Supabase returned key metadata for a different account; data was not exposed.");
+      }
       return {
         userId: row.user_id,
         passwordEnvelope: row.password_envelope,
@@ -45,13 +50,15 @@
         const { data, error } = await client.from(TABLE)
           .select(COLUMNS).eq("user_id", userId).maybeSingle();
         if (error) throw error;
-        return mapRow(data);
+        return mapRow(data, userId);
       },
       async insertIfAbsent(userId, row) {
         await assertAuthenticatedUser(userId);
         if (!row || !["pending", "confirmed"].includes(row.setupStatus) ||
-            !row.passwordEnvelope || !row.recoveryEnvelope ||
-            (row.setupStatus === "pending" && !row.pendingRecoveryKeyEnvelope) ||
+            !row.passwordEnvelope || typeof row.passwordEnvelope !== "object" || Array.isArray(row.passwordEnvelope) ||
+            !row.recoveryEnvelope || typeof row.recoveryEnvelope !== "object" || Array.isArray(row.recoveryEnvelope) ||
+            (row.setupStatus === "pending" && (!row.pendingRecoveryKeyEnvelope ||
+              typeof row.pendingRecoveryKeyEnvelope !== "object" || Array.isArray(row.pendingRecoveryKeyEnvelope))) ||
             (row.setupStatus === "confirmed" && row.pendingRecoveryKeyEnvelope != null)) {
           throw new Error("E2EE key-envelope setup state is invalid.");
         }
@@ -67,11 +74,11 @@
           .insert(payload).select(COLUMNS).maybeSingle();
         if (error && error.code === "23505") return null;
         if (error) throw error;
-        return mapRow(data);
+        return mapRow(data, userId);
       },
       async confirmPending(userId, expectedPendingEnvelope) {
         await assertAuthenticatedUser(userId);
-        if (!expectedPendingEnvelope || typeof expectedPendingEnvelope !== "object") {
+        if (!expectedPendingEnvelope || typeof expectedPendingEnvelope !== "object" || Array.isArray(expectedPendingEnvelope)) {
           throw new Error("A pending recovery envelope is required.");
         }
         // A single UPDATE with all compare-and-set predicates. JSONB equality is
@@ -87,7 +94,7 @@
           .eq("pending_recovery_key_envelope", JSON.stringify(expectedPendingEnvelope))
           .select(COLUMNS).maybeSingle();
         if (error) throw error;
-        return mapRow(data);
+        return mapRow(data, userId);
       }
     });
   }
