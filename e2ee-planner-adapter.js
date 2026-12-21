@@ -45,6 +45,11 @@
     function nextTimestamp(previous) {
       return new Date(Math.max(Date.now(), (Date.parse(previous) || 0) + 1)).toISOString();
     }
+    function canonical(value) {
+      if (value === null || typeof value !== "object") return JSON.stringify(value);
+      if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+      return "{" + Object.keys(value).sort().map(k => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";
+    }
 
     async function loadLocal(accountId) {
       const raw = storage.getItem(localKey(accountId));
@@ -111,7 +116,38 @@
         return Object.freeze({ saved: false, conflict: true, updatedAt: null });
       }
       assertEncrypted(result.data.data, accountId);
-      return Object.freeze({ saved: true, conflict: false, updatedAt: result.data.updated_at });
+      if (result.data.updated_at !== updatedAt) {
+        throw new Error("Cloud write returned an unexpected revision; local state was not advanced.");
+      }
+
+      // Verify through a fresh server read, not only the mutation response.
+      try {
+        const readBack = await readCloudRecord(accountId);
+        if (!readBack || readBack.updated_at !== updatedAt) {
+          throw new Error("Encrypted cloud read-back revision mismatch.");
+        }
+        assertEncrypted(readBack.data, accountId);
+        const verifiedState = await boundary.openFromCloud(accountId, readBack.data);
+        if (canonical(verifiedState) !== canonical(state)) {
+          throw new Error("Encrypted cloud read-back did not match the saved planner state.");
+        }
+      } catch (verificationError) {
+        // Restore an existing encrypted row only if nobody has changed our revision.
+        // For first-time inserts, never issue an unsafe delete; retain the encrypted row
+        // and report verification failure so the caller must reload before continuing.
+        if (current) {
+          const rollback = await db.from(TABLE)
+            .update({ data: current.data, updated_at: current.updated_at })
+            .eq("user_id", accountId).eq("updated_at", updatedAt)
+            .select("updated_at").maybeSingle();
+          if (rollback.error || !rollback.data) {
+            throw new Error("Cloud verification failed and guarded rollback was refused; reload before continuing.");
+          }
+          throw new Error("Cloud verification failed; the previous encrypted cloud version was restored.");
+        }
+        throw new Error("Cloud verification failed after first save; encrypted row was retained. Reload before continuing.");
+      }
+      return Object.freeze({ saved: true, verified: true, conflict: false, updatedAt });
     }
 
     async function decodeRealtime(accountId, row) {

@@ -17,7 +17,10 @@ function makeClient(response) {
     eq(key, value) { calls.push(["eq", key, value]); return this; },
     maybeSingle() { calls.push(["maybeSingle"]); return Promise.resolve(response); }
   };
-  return { client: { from(name) { calls.push(["from", name]); return builder; } }, calls };
+  return { client: {
+    auth: { getUser: async () => ({ data: { user: { id: "user-a" } }, error: null }) },
+    from(name) { calls.push(["from", name]); return builder; }
+  }, calls };
 }
 const dbRow = {
   user_id: "user-a",
@@ -29,8 +32,7 @@ const dbRow = {
 
 test("read maps database snake_case fields and scopes by account", async () => {
   const { client, calls } = makeClient({ data: dbRow, error: null });
-  const repo = factory.createSupabaseRepository(client);
-  const row = await repo.read("user-a");
+  const row = await factory.createSupabaseRepository(client).read("user-a");
   assert.equal(row.userId, "user-a");
   assert.equal(row.setupStatus, "pending");
   assert.deepEqual(calls.slice(0, 3), [
@@ -54,7 +56,6 @@ test("insert writes only envelope metadata and treats unique conflict as already
     "pending_recovery_key_envelope", "setup_status", "user_id"
   ].sort());
   assert.equal(insert.envelope_version, 1);
-
   const conflict = makeClient({ data: null, error: { code: "23505" } });
   assert.equal(await factory.createSupabaseRepository(conflict.client).insertIfAbsent("user-a", input), null);
 });
@@ -81,4 +82,38 @@ test("database errors propagate and missing client is rejected", async () => {
   assert.throws(() => factory.createSupabaseRepository(null), /authenticated Supabase client/);
   const { client } = makeClient({ data: null, error: { message: "denied" } });
   await assert.rejects(factory.createSupabaseRepository(client).read("user-a"), error => error.message === "denied");
+});
+
+test("refuses a requested account that differs from the authenticated Supabase user", async () => {
+  const { client } = makeClient({ data: dbRow, error: null });
+  client.auth.getUser = async () => ({ data: { user: { id: "user-b" } }, error: null });
+  await assert.rejects(factory.createSupabaseRepository(client).read("user-a"), /does not match/);
+});
+
+test("rejects rows whose returned owner differs from the requested authenticated account", async () => {
+  const wrongOwner = makeClient({ data: { ...dbRow, user_id: "user-b" }, error: null });
+  await assert.rejects(factory.createSupabaseRepository(wrongOwner.client).read("user-a"), /different account/);
+  const wrongInsertOwner = makeClient({ data: { ...dbRow, user_id: "user-b" }, error: null });
+  await assert.rejects(factory.createSupabaseRepository(wrongInsertOwner.client).insertIfAbsent("user-a", {
+    passwordEnvelope: { p: 1 }, recoveryEnvelope: { r: 1 },
+    pendingRecoveryKeyEnvelope: { k: 1 }, setupStatus: "pending"
+  }), /different account/);
+  const wrongConfirmOwner = makeClient({ data: { ...dbRow, user_id: "user-b" }, error: null });
+  await assert.rejects(factory.createSupabaseRepository(wrongConfirmOwner.client).confirmPending("user-a", { x: 1 }), /different account/);
+});
+
+test("requires authenticated-user verification and validates recovery setup state", async () => {
+  const { client } = makeClient({ data: dbRow, error: null });
+  delete client.auth;
+  await assert.rejects(factory.createSupabaseRepository(client).read("user-a"), /verification is required/);
+  const valid = makeClient({ data: dbRow, error: null });
+  await assert.rejects(factory.createSupabaseRepository(valid.client).insertIfAbsent("user-a", {
+    passwordEnvelope: { p: 1 }, recoveryEnvelope: { r: 1 },
+    pendingRecoveryKeyEnvelope: null, setupStatus: "pending"
+  }), /setup state is invalid/);
+  await assert.rejects(factory.createSupabaseRepository(valid.client).confirmPending("user-a", []), /pending recovery envelope/);
+  await assert.rejects(factory.createSupabaseRepository(valid.client).insertIfAbsent("user-a", {
+    passwordEnvelope: [], recoveryEnvelope: { r: 1 },
+    pendingRecoveryKeyEnvelope: { k: 1 }, setupStatus: "pending"
+  }), /setup state is invalid/);
 });
