@@ -26,6 +26,18 @@
   function randomBytes(length) {
     return crypto.getRandomValues(new Uint8Array(length));
   }
+  function bytesToHex(bytes) {
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
+  function sameMeta(a, b) {
+    return !!a && !!b && a.version === b.version && a.algorithm === b.algorithm &&
+      a.kdf === b.kdf && a.iterations === b.iterations &&
+      a.passwordSalt === b.passwordSalt && a.recoverySalt === b.recoverySalt &&
+      a.passwordWrappedKey?.iv === b.passwordWrappedKey?.iv &&
+      a.passwordWrappedKey?.value === b.passwordWrappedKey?.value &&
+      a.recoveryWrappedKey?.iv === b.recoveryWrappedKey?.iv &&
+      a.recoveryWrappedKey?.value === b.recoveryWrappedKey?.value;
+  }
   function assertAccount(accountId) {
     if (typeof accountId !== "string" || !accountId.trim()) throw new Error("A valid account is required.");
   }
@@ -75,7 +87,7 @@
     const rawDataKey = randomBytes(32);
     const passwordSalt = randomBytes(16);
     const recoverySalt = randomBytes(16);
-    const recoveryCode = bytesToBase64(randomBytes(24)).toUpperCase();
+    const recoveryCode = bytesToHex(randomBytes(24));
     const passwordKey = await deriveWrappingKey(password, passwordSalt);
     const recoveryKey = await deriveWrappingKey(recoveryCode, recoverySalt);
     const meta = {
@@ -132,7 +144,7 @@
   async function decrypt(envelope) {
     if (!isEnvelope(envelope)) return envelope;
     if (!activeKey || !activeAccount || !activeMeta) throw new Error("Unlock the planner before reading encrypted data.");
-    if (JSON.stringify(envelope.meta) !== JSON.stringify(activeMeta)) throw new Error("Encryption metadata changed; unlock again.");
+    if (!sameMeta(envelope.meta, activeMeta)) throw new Error("Encryption metadata changed; unlock again.");
     const plaintext = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv: base64ToBytes(envelope.payload.iv), additionalData: aad(activeAccount) },
       activeKey,
