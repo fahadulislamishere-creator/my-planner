@@ -23,7 +23,7 @@ function fixture() {
     lock: () => { calls.push("recovery.lock"); recoveryStatus = "locked"; }
   };
   const app = {
-    restore: async id => { calls.push("app.restore:" + id); return { status: appStatus }; },
+    restore: async id => { calls.push("app.restore:" + id); if (recoveryStatus === "ready") appStatus = "unlocked"; return { status: appStatus }; },
     unlock: async id => { calls.push("app.unlock:" + id); appStatus = "unlocked"; return { status: appStatus }; },
     lock: () => { calls.push("app.lock"); appStatus = "locked"; },
     snapshot: () => ({ status: appStatus })
