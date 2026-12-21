@@ -108,6 +108,13 @@
       }
       return runExclusive(() => migration.prepare(id, text, snapshot, source));
     }
+    async function commitMigration(id, explicitConfirmation) {
+      assertSelected(id);
+      if (!migration || typeof migration.commit !== "function") {
+        throw new Error("Legacy backup migration commit is unavailable.");
+      }
+      return runExclusive(() => migration.commit(id, explicitConfirmation === true));
+    }
     function cancelMigration(id) {
       assertSelected(id);
       if (!migration || typeof migration.cancel !== "function") {
@@ -133,7 +140,7 @@
     return Object.freeze({
       inspect, restore, unlock, startSetup, resumeSetup, resumeAfterReload,
       confirmRecoverySaved, recover, previewBackup, prepareMigration,
-      cancelMigration, lock, snapshot
+      commitMigration, cancelMigration, lock, snapshot
     });
   }
 
