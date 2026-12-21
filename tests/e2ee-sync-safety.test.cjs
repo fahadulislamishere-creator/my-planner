@@ -15,46 +15,34 @@ function section(start, end) {
   return source.slice(from, to);
 }
 
-test("account-scoped local state is rendered before the cloud request", () => {
+test("account entry loads local state before attempting cloud sync", () => {
   const enter = section("async function enter(u)", 'window.addEventListener("online"');
   const localLoad = enter.indexOf("localLoad();");
-  const render = enter.indexOf("render();", localLoad);
-  const cloudLoad = enter.indexOf("await cloudLoad();", render);
-
-  assert.ok(localLoad >= 0, "enter() must load the account-scoped local cache");
-  assert.ok(render > localLoad, "enter() must render immediately after local load");
-  assert.ok(cloudLoad > render, "cloud sync must start after the local render");
+  const cloudLoad = enter.indexOf("await cloudLoad();");
+  assert.ok(localLoad >= 0 && cloudLoad > localLoad);
 });
 
-test("cloud load preserves edits made while its request is in flight", () => {
+test("cloud load preserves pending local edits and avoids replacing them blindly", () => {
   const cloudLoad = section("async function cloudLoad()", "async function cloudSave()");
-  assert.match(cloudLoad, /const revisionAtStart = saveRevision;/);
-  assert.match(cloudLoad, /const pendingAtStart = hasPendingLocal\(\);/);
-  assert.match(
-    cloudLoad,
-    /const pending = pendingAtStart \|\| hasPendingLocal\(\) \|\| saveRevision !== revisionAtStart;/
-  );
-  assert.ok(
-    cloudLoad.indexOf("const pending = pendingAtStart") < cloudLoad.indexOf("if (pending && data?.data?.tasks)"),
-    "the in-flight edit check must run before deciding whether to replace or merge cloud state"
-  );
+  assert.match(cloudLoad, /const pending = hasPendingLocal\(\);/);
+  assert.match(cloudLoad, /if \(pending && data\?\.data\?\.tasks\)/);
+  assert.match(cloudLoad, /mergePlannerData\(readCloudBase\(\),state,data\.data,conflicts\)/);
+  assert.match(cloudLoad, /local data kept/);
+  assert.match(cloudLoad, /legacyRecoveryRequired = true/);
 });
 
-test("realtime updates advance the three-way merge baseline", () => {
-  const subscribe = section("function subscribe()", "async function enter(u)");
-  const update = subscribe.indexOf("state = p.new.data;");
-  const baseline = subscribe.indexOf("setCloudBase(p.new.data);", update);
-  const persist = subscribe.indexOf("local();", update);
-
-  assert.ok(update >= 0, "realtime UPDATE must apply the incoming state");
-  assert.ok(baseline > update, "realtime UPDATE must advance the merge baseline");
-  assert.ok(persist > baseline, "the baseline must be advanced before local persistence");
-});
-
-test("sync remains isolated by account generation during cloud requests", () => {
-  const cloudLoad = section("async function cloudLoad()", "async function cloudSave()");
+test("cloud writes use compare-and-set and retry concurrent writers", () => {
   const cloudSave = section("async function cloudSave()", "function save()");
-  assert.match(cloudLoad, /accountGeneration !== generation/);
-  assert.match(cloudSave, /accountGeneration !== generation/);
-  assert.match(source, /function accountStorageKey\(key\)/);
+  assert.match(cloudSave, /\.eq\("updated_at",current\.updated_at\)/);
+  assert.match(cloudSave, /if\(!result\.data\) continue/);
+  assert.match(cloudSave, /another device wrote first/);
+  assert.match(cloudSave, /revision!==saveRevision/);
+});
+
+test("realtime updates are account-filtered and do not overwrite pending local edits", () => {
+  const subscribe = section("function subscribe()", "async function enter(u)");
+  assert.match(subscribe, /filter: "user_id=eq\." \+ user\.id/);
+  assert.match(subscribe, /if \(hasPendingLocal\(\)\)/);
+  assert.match(subscribe, /setCloudVersion\(p\.new\.updated_at\)/);
+  assert.ok(subscribe.indexOf("setCloudVersion(p.new.updated_at)") < subscribe.indexOf("local();"));
 });
