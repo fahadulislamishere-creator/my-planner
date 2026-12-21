@@ -17,7 +17,10 @@ function makeClient(response) {
     eq(key, value) { calls.push(["eq", key, value]); return this; },
     maybeSingle() { calls.push(["maybeSingle"]); return Promise.resolve(response); }
   };
-  return { client: { from(name) { calls.push(["from", name]); return builder; } }, calls };
+  return { client: {
+    auth: { getUser: async () => ({ data: { user: { id: "user-a" } }, error: null }) },
+    from(name) { calls.push(["from", name]); return builder; }
+  }, calls };
 }
 const dbRow = {
   user_id: "user-a",
@@ -81,4 +84,21 @@ test("database errors propagate and missing client is rejected", async () => {
   assert.throws(() => factory.createSupabaseRepository(null), /authenticated Supabase client/);
   const { client } = makeClient({ data: null, error: { message: "denied" } });
   await assert.rejects(factory.createSupabaseRepository(client).read("user-a"), error => error.message === "denied");
+});
+
+test("refuses a requested account that differs from the authenticated Supabase user", async () => {
+  const { client } = makeClient({ data: dbRow, error: null });
+  client.auth.getUser = async () => ({ data: { user: { id: "user-b" } }, error: null });
+  await assert.rejects(factory.createSupabaseRepository(client).read("user-a"), /does not match/);
+});
+
+test("requires authenticated-user verification and validates recovery setup state", async () => {
+  const { client } = makeClient({ data: dbRow, error: null });
+  delete client.auth;
+  await assert.rejects(factory.createSupabaseRepository(client).read("user-a"), /verification is required/);
+  const valid = makeClient({ data: dbRow, error: null });
+  await assert.rejects(factory.createSupabaseRepository(valid.client).insertIfAbsent("user-a", {
+    passwordEnvelope: { p: 1 }, recoveryEnvelope: { r: 1 },
+    pendingRecoveryKeyEnvelope: null, setupStatus: "pending"
+  }), /setup state is invalid/);
 });
