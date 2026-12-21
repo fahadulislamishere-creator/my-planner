@@ -46,7 +46,7 @@ function makeHarness() {
           return q;
         },
         maybeSingle() {
-          const current = rows.get(userId) || null;
+          const current = rows.get(userId || (op === "insert" && payload && payload.user_id)) || null;
           if (op === "select") return Promise.resolve({ data: current, error: null });
           if (op === "insert") {
             if (current) return Promise.resolve({ data: null, error: { code: "23505" } });
