@@ -25,6 +25,9 @@ on:
       - security/e2ee-onboarding-batch-1
       - security/e2ee-onboarding-batch-2
       - security/e2ee-argon2-provider-batch-1
+      - security/e2ee-argon2-known-answer-batch-1
+      - security/e2ee-browser-runtime-audit-batch-1
+      - security/e2ee-vendor-loader-contract-batch-1
   workflow_dispatch:
 
 jobs:
