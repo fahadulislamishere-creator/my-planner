@@ -42,3 +42,9 @@ Status: engineering handoff; NOT production-ready and NOT approved for productio
 
 ## Release decision
 Do not load E2EE scripts from `index.html` or redirect existing plaintext reads/writes until every gate above passes. No production DB migration, production data mutation, merge to main or deployment is authorized by this engineering branch work. Physical iOS/Android performance qualification and an independent security audit remain external release gates.
+
+## Implemented isolated cloud migration coordinator
+
+`e2ee-cloud-migration.js` provides a dependency-injected coordinator for the cloud portion of the legacy migration. It is not loaded by `index.html` and does not directly call Supabase. Before preparing a candidate it checks that the authenticated account owns the exact cloud row and that its data matches the legacy snapshot, then requires `preserveBackup(accountId, backupId, exactLocalBytes)` to confirm durable preservation of the exact local backup. Commit requires explicit confirmation, verifies the prepared candidate, writes only through an injected compare-and-swap operation, reads the encrypted row back, and decrypts/compares it before reporting success. If verification fails after a write, rollback is attempted only through `restoreLegacyCAS(accountId, exactEncryptedVersion, originalRow)`; a newer cloud version must cause rollback refusal.
+
+The adapter functions are deliberately injected because the real PostgREST response shape and transaction behavior still need verification against a disposable Supabase project. Unit tests use an in-memory mock only; they do not establish live database compatibility. The module keeps the backup reference and candidate in memory during the current page lifetime; the injected backup provider must persist the exact bytes durably before preparation returns.
