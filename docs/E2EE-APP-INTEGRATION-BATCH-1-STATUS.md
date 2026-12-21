@@ -23,3 +23,14 @@ The isolated controller deliberately refuses password-only initialization and fa
 
 ## Safety
 No production Supabase schema or data changed. No merge to main, no deployment, and no provider activation.
+
+## Additional adapter test coverage (2026-12-21)
+- Added `tests/e2ee-planner-adapter-isolation.test.cjs` with mock-only coverage for two-account local/cloud separation, wrong-account local and cloud records, malformed local cache, plaintext cloud rejection, stale-version conflict handling, and realtime account binding.
+- Updated the GitHub Actions unit-test step to discover every `tests/*.test.cjs` file automatically while excluding `*browser.test.cjs`; browser tests remain a separate Chromium step.
+- No live Supabase requests are made by the new adapter tests.
+
+## Verification status
+- The previously observed successful workflow run (50713634783) completed its then-configured unit and Chromium test steps, with all six Chromium browser tests passing.
+- That run predates the new adapter isolation test: its logged unit-test command did not include `e2ee-planner-adapter-isolation.test.cjs`.
+- A fresh workflow run for the latest workflow commit has not appeared in GitHub Actions yet. Therefore the new six-test file and the auto-discovery command are committed but not yet CI-verified.
+- No paid Supabase branch/project was created. No production database, main branch, or live deployment was changed.
