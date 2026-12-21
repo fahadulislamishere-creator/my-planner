@@ -1003,6 +1003,8 @@
     let db, user;
     let state = { tasks: [], tracking: { days: {}, reading: [] } };
     let channel = null;
+    let syncPollTimer = null;
+    let syncRefreshInFlight = false;
     let range = "d";
     let saving = false;
     let saveRequestedWhileSaving = false;
@@ -1931,9 +1933,35 @@
           if (subscriptionStatus === "SUBSCRIBED") {
             if (!hasPendingLocal()) status("✓ Connected");
           } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT" || subscriptionStatus === "CLOSED") {
-            status("Live sync unavailable");
+            status("Live sync interrupted · retrying");
+            // Do not leave a dead channel object blocking the polling fallback
+            // from creating a fresh Realtime subscription.
+            const failedChannel = channel;
+            channel = null;
+            if (failedChannel) db.removeChannel(failedChannel);
           }
         });
+    }
+
+    // Realtime is the fast path; periodic refresh is the reliability fallback.
+    // This also recovers updates missed while a mobile browser was suspended.
+    function startCrossDeviceSync() {
+      if (syncPollTimer) return;
+      syncPollTimer = setInterval(async () => {
+        if (!user || !db || !navigator.onLine || document.visibilityState !== "visible" || saving || syncRefreshInFlight) return;
+        syncRefreshInFlight = true;
+        const previousStatus = $("#sync").textContent;
+        try {
+          await cloudLoad();
+          if (!channel) subscribe();
+        } catch (e) {
+          if (hasPendingLocal()) status("Sync pending · local data kept");
+        } finally {
+          syncRefreshInFlight = false;
+          // Avoid making the status pill flicker every polling cycle.
+          if ($("#sync").textContent === "✓ Synced" && previousStatus === "✓ Connected") status(previousStatus);
+        }
+      }, 15000);
     }
 
     async function enter(u) {
@@ -1949,6 +1977,7 @@
       try {
         await cloudLoad();
         subscribe();
+        startCrossDeviceSync();
       } catch (e) {
         status(hasPendingLocal() ? "Offline · changes pending" : "Offline · local data");
         localLoad();
@@ -1963,6 +1992,7 @@
         await cloudLoad();
         if (hasPendingLocal() && !syncConflict) await cloudSave();
         if (!channel) subscribe();
+        startCrossDeviceSync();
       } catch (e) {
         status("Sync unavailable · local data kept");
       }
