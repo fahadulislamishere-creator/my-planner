@@ -38,7 +38,7 @@ function fixture() {
   const migration = {
     preview(id) { events.push(["preview", id]); return { writesPerformed: false }; },
     async prepare(id) { events.push(["prepare", id]); return { ready: true }; },
-    async commit(id, confirmed) { events.push(["commitMigration", id, confirmed]); return { saved: true, legacyDataPreserved: true }; },
+    async commit(id, confirmed) { events.push(["commitMigration", id, confirmed]); if (confirmed !== true) throw new Error("Explicit confirmation is required."); return { saved: true, legacyDataPreserved: true }; },
     cancel(id) { events.push(["cancelMigration", id]); return { cancelled: true }; }
   };
   return { controller: sandbox.MyPlannerE2EEOnboarding.createOnboardingController({ app, recovery, migration }), events };
