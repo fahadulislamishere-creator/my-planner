@@ -39,7 +39,7 @@ function fixture() {
       }
     },
     MyPlannerE2EEOnboarding: {
-      createOnboardingCoordinator({ app, recovery }) {
+      createOnboardingController({ app, recovery, migration }) {
         calls.push(["onboarding", app, recovery]);
         return { lock() { recovery.lock(); app.lock(); return {}; } };
       }
