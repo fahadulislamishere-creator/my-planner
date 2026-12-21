@@ -1,0 +1,62 @@
+name: E2EE crypto tests
+
+on:
+  push:
+    branches:
+      - security/e2ee-phase2
+      - security/e2ee-app-integration
+      - security/e2ee-sync-safety-batch-1
+      - security/e2ee-sync-safety-batch-2
+      - security/e2ee-sync-safety-batch-3
+      - security/e2ee-onboarding-batch-1
+      - security/e2ee-onboarding-batch-2
+      - security/e2ee-argon2-provider-batch-1
+      - security/e2ee-argon2-known-answer-batch-1
+      - security/e2ee-browser-runtime-audit-batch-1
+      - security/e2ee-vendor-loader-contract-batch-1
+      - security/e2ee-argon2-browser-runtime-harness-batch-1
+      - security/e2ee-argon2-wasm-browser-smoke-batch-1
+      - security/e2ee-argon2-worker-kdf-security-batch-1
+      - security/e2ee-app-integration-batch-1-v2
+      - security/e2ee-migration-and-sync-batch-1
+  pull_request:
+    branches:
+      - main
+      - security/e2ee-argon2-wasm-browser-smoke-batch-1
+      - security/e2ee-app-integration-batch-1-v2
+      - security/e2ee-migration-and-sync-batch-1
+      - security/e2ee-phase2
+      - security/e2ee-app-integration
+      - security/e2ee-sync-safety-batch-1
+      - security/e2ee-sync-safety-batch-2
+      - security/e2ee-sync-safety-batch-3
+      - security/e2ee-onboarding-batch-1
+      - security/e2ee-onboarding-batch-2
+      - security/e2ee-argon2-provider-batch-1
+      - security/e2ee-argon2-known-answer-batch-1
+      - security/e2ee-browser-runtime-audit-batch-1
+      - security/e2ee-vendor-loader-contract-batch-1
+      - security/e2ee-argon2-browser-runtime-harness-batch-1
+      - security/e2ee-argon2-worker-kdf-security-batch-1
+  workflow_dispatch: # manual full-suite run
+
+jobs:
+  crypto-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Argon2id test dependency
+        run: npm install --no-save --package-lock=false hash-wasm@4.13.0
+      - name: Verify vendored Argon2 WASM loader payload
+        run: node --test tests/e2ee-argon2-vendor-loader.test.cjs
+      - name: Run crypto, session, storage, migration and SQL-policy tests
+        run: find tests -maxdepth 1 -type f -name '*.test.cjs' ! -name '*browser.test.cjs' -print0 | sort -z | xargs -0 node --test
+      - name: Install pinned Chromium test runner
+        run: |
+          npm install --no-save --package-lock=false hash-wasm@4.13.0 playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Run real-browser IndexedDB tests
+        run: node --test tests/*browser.test.cjs
