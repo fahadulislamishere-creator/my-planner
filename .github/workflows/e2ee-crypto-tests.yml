@@ -19,6 +19,7 @@ on:
       - security/e2ee-argon2-worker-kdf-security-batch-1
       - security/e2ee-app-integration-batch-1-v2
       - security/e2ee-migration-and-sync-batch-1
+      - security/e2ee-integration-on-current-main
   pull_request:
     branches:
       - main
