@@ -32,8 +32,10 @@
     }
     function begin(id) {
       validId(id);
+      // Every operation supersedes earlier async work, even on the same account.
+      // Otherwise a slow inspect/restore could overwrite a newer setup or unlock.
+      generation += 1;
       if (accountId !== id) {
-        generation += 1;
         app.lock();
         recovery.lock();
         accountId = id;
