@@ -9,7 +9,7 @@
   function createCloudMigration(options) {
     const deps = options || {}, migration = deps.migration || root.MyPlannerE2EEMigration;
     if (!migration || typeof migration.createMigrationPlanner !== "function") throw new Error("The verified E2EE migration planner is required.");
-    ["readCloud", "writeEncryptedCAS", "restoreLegacyCAS"].forEach(k => {
+    ["readCloud", "writeEncryptedCAS", "restoreLegacyCAS", "preserveBackup"].forEach(k => {
       if (typeof deps[k] !== "function") throw new Error("A " + k + " adapter is required.");
     });
     const planner = migration.createMigrationPlanner({ crypto: deps.crypto, getKey: deps.getKey });
@@ -24,9 +24,13 @@
       const row = await deps.readCloud(id);
       if (!row || row.user_id !== id || !row.updated_at || !row.data) throw new Error("The expected account cloud row is missing or invalid; no write was made.");
       if (canonical(row.data) !== canonical(snapshot)) throw new Error("Cloud data changed or does not match the migration snapshot; no write was made.");
+      const preserved = await deps.preserveBackup(id, backupId, localBackupRaw);
+      if (!preserved || preserved.saved !== true || preserved.backupId !== backupId) {
+        throw new Error("A durable exact local backup was not confirmed; migration was not prepared.");
+      }
       const candidate = await planner.prepare(id, snapshot, { kind: "cloud", backupId, backupPayload });
       pending = { accountId:id, backupId, candidate, legacyRow:JSON.parse(JSON.stringify(row)), localBackupRaw, digest:canonical(snapshot) };
-      return Object.freeze({ ready:true, accountId:id, backupId, expectedCloudVersion:row.updated_at, localBackupPreserved:true, cloudWritesPerformed:false });
+      return Object.freeze({ ready:true, accountId:id, backupId, expectedCloudVersion:row.updated_at, localBackupPreserved:true, durableBackupConfirmed:true, cloudWritesPerformed:false });
     }
     async function commit(id, confirmed) {
       account(id);
