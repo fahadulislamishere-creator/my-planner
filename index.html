@@ -1933,7 +1933,12 @@
           if (subscriptionStatus === "SUBSCRIBED") {
             if (!hasPendingLocal()) status("✓ Connected");
           } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT" || subscriptionStatus === "CLOSED") {
-            status("Live sync unavailable");
+            status("Live sync interrupted · retrying");
+            // Do not leave a dead channel object blocking the polling fallback
+            // from creating a fresh Realtime subscription.
+            const failedChannel = channel;
+            channel = null;
+            if (failedChannel) db.removeChannel(failedChannel);
           }
         });
     }
