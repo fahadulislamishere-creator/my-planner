@@ -30,6 +30,6 @@ The Chromium CI test records the duration of one representative 19 MiB / 2-itera
 
 - Repeat benchmark on real low-end Android and iOS devices.
 - Review vendor provenance, source-to-binary reproducibility, license and supply-chain pinning.
-- Add app-level lifecycle tests for account switch, lock, sign-out, page navigation, and stale Worker results before wiring the provider into session flows.
+- Session-level tests now cover lock/sign-out cancellation, account-switch cancellation, stale completion rejection, and ensuring an invalid account request does not cancel a valid KDF. Page-navigation cancellation remains an app-integration concern because this isolated session module has no navigation lifecycle hook.
 - Perform independent cryptographic and application security review.
 - Do not enable E2EE or select this vendor as production provider based only on this batch.
