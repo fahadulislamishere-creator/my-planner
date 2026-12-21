@@ -147,3 +147,30 @@ test("realtime decode accepts the owning account and rejects other accounts", as
   assert.deepEqual(await h.adapter.decodeRealtime("user-a", row), state);
   await assert.rejects(() => h.adapter.decodeRealtime("user-b", row), /Explicit migration is required/);
 });
+
+test("concurrent first cloud writes cannot overwrite each other", async () => {
+  const h = makeHarness();
+  const [left, right] = await Promise.all([
+    h.adapter.saveCloud("user-race", { tasks: [{ title: "left writer" }] }, null),
+    h.adapter.saveCloud("user-race", { tasks: [{ title: "right writer" }] }, null)
+  ]);
+  assert.equal([left, right].filter(result => result.saved).length, 1);
+  assert.equal([left, right].filter(result => result.conflict).length, 1);
+  const stored = await h.adapter.loadCloud("user-race");
+  assert.ok(["left writer", "right writer"].includes(stored.state.tasks[0].title));
+});
+
+test("malformed and wrong-account realtime payloads fail closed", async () => {
+  const h = makeHarness();
+  await h.adapter.saveCloud("user-rt", { tasks: [{ title: "valid" }] }, null);
+  const row = h.rows.get("user-rt");
+  await assert.rejects(
+    () => h.adapter.decodeRealtime("user-rt", { ...row, data: { tasks: [] } }),
+    /Explicit migration is required/
+  );
+  await assert.rejects(
+    () => h.adapter.decodeRealtime("other-user", row),
+    /Explicit migration is required/
+  );
+  assert.deepEqual((await h.adapter.loadCloud("user-rt")).state, { tasks: [{ title: "valid" }] });
+});
