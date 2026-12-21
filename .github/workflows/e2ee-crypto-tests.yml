@@ -51,8 +51,8 @@ jobs:
           node-version: 22
       - name: Install pinned Argon2id test dependency
         run: npm install --no-save --package-lock=false hash-wasm@4.13.0
-      - name: Verify vendored Argon2 WASM loader payload
-        run: node --test tests/e2ee-argon2-vendor-loader.test.cjs
+      - name: Verify pinned Argon2id runtime API
+        run: node -e "const h=require('hash-wasm'); if(typeof h.argon2id!=='function') process.exit(1); console.log('hash-wasm Argon2id API available')"
       - name: Run crypto, session, storage, migration and SQL-policy tests
         run: find tests -maxdepth 1 -type f -name '*.test.cjs' ! -name '*browser.test.cjs' -print0 | sort -z | xargs -0 node --test
       - name: Install pinned Chromium test runner
