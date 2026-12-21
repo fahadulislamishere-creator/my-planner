@@ -37,10 +37,10 @@
       if (ticket === generation) kdfAbortController = null;
     }
     function begin(accountId, nextStatus) {
-      cancelKdf();
       if (typeof accountId !== "string" || !accountId.trim() || accountId.length > 256) {
         throw new Error("A valid account identity is required.");
       }
+      cancelKdf();
       generation += 1;
       userId = accountId;
       dataKey = null;
