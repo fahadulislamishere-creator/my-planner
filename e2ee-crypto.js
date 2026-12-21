@@ -190,7 +190,7 @@
     validateKdfParams(params);
     const salt = b64ToBytes(envelope.kdf.salt);
     if (salt.byteLength !== 16) throw new Error("Invalid password key salt length.");
-    const wrappingKey = await derivePasswordWrappingKey(password, salt, argon2id, params);
+    const wrappingKey = await derivePasswordWrappingKey(password, salt, argon2id, params, signal);
     return unwrapDataKey(wrappingKey, userId, envelope);
   }
 
