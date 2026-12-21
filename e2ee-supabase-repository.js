@@ -91,7 +91,7 @@
           })
           .eq("user_id", userId)
           .eq("setup_status", "pending")
-          .eq("pending_recovery_key_envelope", JSON.stringify(expectedPendingEnvelope))
+          .eq("pending_recovery_key_envelope", expectedPendingEnvelope)
           .select(COLUMNS).maybeSingle();
         if (error) throw error;
         return mapRow(data, userId);
