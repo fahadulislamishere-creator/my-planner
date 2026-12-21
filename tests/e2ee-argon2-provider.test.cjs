@@ -120,3 +120,26 @@ test("connects the real Argon2id provider to the planner's AES-GCM key derivatio
   ));
   raw.fill(0);
 });
+
+
+test("forwards an AbortSignal to the Argon2id provider", async () => {
+  const cryptoSandbox = {
+    crypto: webcrypto, TextEncoder, TextDecoder, Uint8Array, ArrayBuffer,
+    btoa: value => Buffer.from(value, "binary").toString("base64"),
+    atob: value => Buffer.from(value, "base64").toString("binary")
+  };
+  cryptoSandbox.window = cryptoSandbox;
+  vm.runInNewContext(fs.readFileSync("e2ee-crypto.js", "utf8"), cryptoSandbox);
+  const signal = { aborted: false };
+  let receivedSignal;
+  const derive = async (_password, _salt, _params, forwardedSignal) => {
+    receivedSignal = forwardedSignal;
+    return new Uint8Array(32).fill(3);
+  };
+  const key = await cryptoSandbox.MyPlannerE2EE.derivePasswordWrappingKey(
+    "password", new Uint8Array(16).fill(1), derive,
+    { name: "argon2id", version: 19, ...params }, signal
+  );
+  assert.equal(key.algorithm.name, "AES-GCM");
+  assert.equal(receivedSignal, signal);
+});
