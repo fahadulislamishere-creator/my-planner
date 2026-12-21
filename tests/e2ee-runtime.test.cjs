@@ -61,6 +61,7 @@ test("runtime wires the same-origin Worker, repository, app, recovery and onboar
   assert.deepEqual(calls.map(x => x[0]), ["worker", "repository", "app", "recovery", "onboarding"]);
   assert.equal(calls[0][1], "/planner/vendor/argon2-browser/argon2-worker.js");
   assert.equal(calls[2][1].argon2id, runtime.argon2id);
+  assert.equal(calls[2][1].kdfParams.iterations, 2);
   assert.equal(calls[3][1].argon2id, runtime.argon2id);
   assert.equal(calls[3][1].kdfParams.iterations, 2);
   assert.equal(typeof runtime.onboarding, "object");
