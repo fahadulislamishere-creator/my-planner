@@ -47,7 +47,7 @@
       argon2id,
       kdfParams: deps.kdfParams
     });
-    const onboarding = onboardingFactory.createOnboardingController({ app, recovery });
+    const onboarding = onboardingFactory.createOnboardingCoordinator({ app, recovery });
 
     let disposed = false;
     function lock() {
