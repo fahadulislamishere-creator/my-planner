@@ -39,7 +39,7 @@ test("read-back corruption triggers compare-and-swap rollback",async()=>{
  let f,reads=0;
  f=fixture({readCloud:async()=>{reads++;if(reads===1)return structuredClone(f.row);const bad=structuredClone(f.row);bad.data={format:"tampered"};return bad;}});
  await f.flow.prepare("user-a",f.state,f.backup,"raw","backup-r");
- await assert.rejects(()=>f.flow.commit("user-a",true),/read-back/);
+ await assert.rejects(()=>f.flow.commit("user-a",true),/invalid envelope.*rollback restored/);
  assert.equal(f.calls.includes("rollback"),true);assert.equal(f.row.updated_at,"v1");
 });
 test("rollback refuses to overwrite a newer cloud writer",async()=>{
@@ -47,5 +47,5 @@ test("rollback refuses to overwrite a newer cloud writer",async()=>{
  f=fixture({readCloud:async()=>{reads++;if(reads===1)return structuredClone(f.row);f.row.updated_at="v3";const newer=structuredClone(f.row);return newer;}});
  await f.flow.prepare("user-a",f.state,f.backup,"raw","backup-new");
  await assert.rejects(()=>f.flow.commit("user-a",true),/Rollback refused/);
- assert.equal(f.row.updated_at,"v2");
+ assert.equal(f.row.updated_at,"v3");
 });
