@@ -65,6 +65,22 @@ test("rejects unsafe work factors before invoking the Argon2id runtime", async (
   assert.equal(called, false);
 });
 
+test("rejects an empty password and returns an output copy", async () => {
+  const sharedOutput = new Uint8Array(32).fill(9);
+  const derive = providerFactory.createProvider({
+    argon2id: async () => sharedOutput
+  });
+  await assert.rejects(
+    () => derive("", new Uint8Array(16), params),
+    /password/
+  );
+  const result = await derive("password", new Uint8Array(16), params);
+  assert.notEqual(result, sharedOutput);
+  assert.deepEqual([...result], [...sharedOutput]);
+  result.fill(0);
+  assert.equal(sharedOutput[0], 9);
+});
+
 test("rejects malformed salt and malformed provider output", async () => {
   const derive = providerFactory.createProvider({
     argon2id: async () => new Uint8Array(16)
