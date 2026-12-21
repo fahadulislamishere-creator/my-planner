@@ -1,0 +1,17 @@
+argon2-browser 1.18.0
+Upstream: https://github.com/antelle/argon2-browser
+Publisher source commit: 63cda65cd2182e39a139aa074e2306332ddd4417
+License: MIT (see LICENSE.txt)
+
+Verified artifacts:
+argon2-bundled.min.js
+  bytes: 45921
+  sha256: 77c64b946baf1a5116dc591f4b9965d636b1b455f75edd2d4a587cb75e01687b
+argon2.wasm
+  bytes: 25725
+  sha256: 0c2149886c13e4eae4a6ca25ee71d47423c5c8740a874cf04ff816d1b2c901d7
+
+Both artifacts match a documented clean rebuild of the pinned publisher source.
+Original publisher compiler environment is not independently established.
+The bundled JavaScript embeds the WASM payload; the standalone WASM is retained
+for explicit loader configurations and integrity checking.
