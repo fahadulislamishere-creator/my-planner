@@ -14,7 +14,7 @@ const params = { iterations: 2, memorySize: 19456, parallelism: 1, hashLength: 3
 const password = "my-planner-browser-known-answer";
 const salt = new Uint8Array(16).map((_, index) => index + 1);
 
-test("Argon2id Worker matches hash-wasm known output and keeps KDF off the UI thread", { timeout: 30000 }, async () => {
+test("Argon2id Worker matches hash-wasm known output and keeps KDF off the UI thread", { timeout: 30000 }, async (t) => {
   const expected = await hashwasm.argon2id({
     password, salt, iterations: params.iterations, memorySize: params.memorySize,
     parallelism: params.parallelism, hashLength: params.hashLength, outputType: "hex"
@@ -57,6 +57,7 @@ test("Argon2id Worker matches hash-wasm known output and keeps KDF off the UI th
     }, { password, saltValues: [...salt], params, workerUrl: `${origin}/vendor/argon2-browser/argon2-worker.js` });
     assert.equal(result.hex, expected);
     assert.ok(result.elapsedMs > 0);
+    t.diagnostic(`Chromium desktop KDF smoke: ${result.elapsedMs.toFixed(1)} ms at 19 MiB / 2 iterations / 1 lane (not a mobile qualification).`);
     assert.equal(unexpectedWasmRequests, 0);
   } finally {
     await browser.close();
