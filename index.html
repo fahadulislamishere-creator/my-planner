@@ -1867,7 +1867,7 @@
       }
 
       $("#stathead").textContent = g.label + " · " + label;
-      $("#groupSummary").innerHTML = progressGroup === "books" ? summary : `<p class="muted">${g.hint}</p>${summary}`;
+      $("#groupSummary").innerHTML = summary;
       $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health" || progressGroup === "books") ? "" : (rows.length
         ? rows.map(([n, a, b]) => `<div class="stat"><span>${n}</span><div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span>${a}/${b}</span></div>`).join("")
         : '<p class="muted">No records in this period yet.</p>');
