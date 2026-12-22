@@ -1399,7 +1399,12 @@
         const detail=done?" · finished":current?" · now, until "+esc(formatClassTime(c.end)):"";
         return '<div class="today-class-row '+(current&&!done?"current":"")+'"><span class="today-class-time">'+esc(formatClassTime(c.start))+'</span><div class="today-class-info"><strong>'+esc(c.course||"Class")+'</strong><small>'+esc(c.code||c.room||"")+detail+'</small></div><button type="button" class="today-class-done" data-today-class="'+esc(c.id)+'">'+(done?"Undo":"Done")+'</button></div>';
       }).join(""):'<p class="muted" style="margin:7px 0">'+(state.v8&&state.v8.routineEnabled===true?"No classes scheduled today.":"Classes are turned off.")+'</p>';
-      $("#todayClasses").querySelectorAll("[data-today-class]").forEach(b=>b.onclick=()=>{state.v8=state.v8||{};state.v8.classDone=state.v8.classDone||{};const key=td+"_"+b.dataset.todayClass;state.v8.classDone[key]=!state.v8.classDone[key];save();renderTodayDashboard();});
+      const todayClassBox=$("#todayClasses");
+      todayClassBox.onclick=e=>{
+        const b=e.target.closest("[data-today-class]");
+        if(!b||!todayClassBox.contains(b))return;
+        setClassDone(b.dataset.todayClass,td);
+      };
     }
 
     function esc(s) {
@@ -2417,6 +2422,14 @@
         state.tracking.reading.forEach(s=>{let n=String(s.book||"").trim();if(!n)return;let b=state.v8.books.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!b){b={id:uid(),name:n,category:({rel:"Religion",history:"History",ir:"Other",book:"Other"})[s.category]||"Other",legacy:true};state.v8.books.push(b);}if(!s.bookId)s.bookId=b.id;});
       }
       const persist=()=>{ensure();save();};
+      function setClassDone(classId,date){
+        ensure();
+        const key=String(date||today())+"_"+String(classId);
+        state.v8.classDone[key]=!state.v8.classDone[key];
+        persist();
+        renderClasses();
+        renderTodayDashboard();
+      }
 const routineStyle=document.createElement("style");routineStyle.textContent=`
 .v8-grid-wrap{width:100%;overflow-x:auto;margin-top:14px;border:1px solid var(--line,#334155);border-radius:12px}
 .v8-grid-inner{min-width:900px}
@@ -2508,7 +2521,11 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         const now=new Date(),t=pad(now.getHours())+":"+pad(now.getMinutes()),current=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&c.day===now.getDay()&&c.start<=t&&c.end>t):[];
         const todayClasses=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&c.day===now.getDay()):[];
          $("#v8Today").innerHTML=todayClasses.map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+formatTime(c.start)+'–'+formatTime(c.end)+'</span><button type="button" data-v8done="'+c.id+'">'+(state.v8.classDone[today()+"_"+c.id]?"Undo":"Mark Done")+'</button></div>').join("")||'<p class="muted">'+(state.v8.routineEnabled?"No classes today.":"Turn Classes on to show today’s classes.")+'</p>';
-         $("#v8Today").querySelectorAll("[data-v8done]").forEach(b=>b.onclick=()=>{const k=today()+"_"+b.dataset.v8done;state.v8.classDone[k]=!state.v8.classDone[k];persist();renderClasses();renderTodayDashboard();});
+         $("#v8Today").onclick=e=>{
+           const b=e.target.closest("[data-v8done]");
+           if(!b||!$("#v8Today").contains(b))return;
+           setClassDone(b.dataset.v8done,today());
+         };
         const prior=$("#v8CurrentClass");if(prior)prior.remove();if(current.length){let el=document.createElement("div");el.id="v8CurrentClass";el.className="info";el.style.marginTop="6px";el.innerHTML="<small>Class in progress</small><b>"+safe(current[0].course)+"</b><small class=sub>"+safe(current[0].teacher)+" · "+formatTime(current[0].start)+"–"+formatTime(current[0].end)+"</small>";$("#next").appendChild(el);}
       }
       $("#v8Enabled").onchange=()=>{state.v8.routineEnabled=$("#v8Enabled").checked;persist();renderClasses();renderTodayDashboard();};
