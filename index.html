@@ -1440,8 +1440,9 @@
       Object.entries(fitness).filter(x=>Number(x[1])>0).forEach(x=>summary.push(x[0]+" "+x[1]+"m"));
       $("#todayTrackSummary").textContent=summary.join(" · ");
       const now=new Date(), mins=now.getHours()*60+now.getMinutes();
-      const classes=((state.v8&&state.v8.classes)||[]).filter(c=>Number(c.day)===now.getDay()).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
-      $("#todayClasses").innerHTML=classes.length?classes.map(c=>{
+      const routineEnabled=!!(state.v8&&state.v8.routineEnabled);
+      const classes=routineEnabled?((state.v8&&state.v8.classes)||[]).filter(c=>Number(c.day)===now.getDay()).sort((a,b)=>String(a.start).localeCompare(String(b.start))):[];
+      $("#todayClasses").innerHTML=!routineEnabled?"":classes.length?classes.map(c=>{
         const a=String(c.start||"").split(":").map(Number),z=String(c.end||"").split(":").map(Number);
         const current=a.length===2&&z.length===2&&mins>=a[0]*60+a[1]&&mins<z[0]*60+z[1];
         const done=!!(state.v8.classDone&&state.v8.classDone[td+"_"+c.id]);
@@ -2545,9 +2546,10 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         document.querySelectorAll("[data-v8edit]").forEach(b=>b.onclick=()=>{let c=state.v8.classes.find(x=>x.id===b.dataset.v8edit);if(!c)return;editClass=c.id;$("#v8Course").value=c.course;$("#v8Code").value=c.code||"";$("#v8Teacher").value=c.teacher||"";$("#v8Day").value=c.day;$("#v8Start").value=c.start;$("#v8End").value=c.end;$("#v8ClassForm").querySelector("button.primary").textContent="Update class";$("#v8Course").focus();});
         document.querySelectorAll("[data-v8del]").forEach(b=>b.onclick=async()=>{if(await plannerConfirm("Delete this class?")){state.v8.classes=state.v8.classes.filter(x=>x.id!==b.dataset.v8del);persist();renderClasses();}});
         const now=new Date(),t=pad(now.getHours())+":"+pad(now.getMinutes()),current=state.v8.routineEnabled?cs.filter(c=>c.day===now.getDay()&&c.start<=t&&c.end>t):[];
-        $("#v8Today").innerHTML=cs.filter(c=>c.day===now.getDay()).map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+c.start+'–'+c.end+'</span><button data-v8done="'+c.id+'">'+(state.v8.classDone[today()+"_"+c.id]?"✓ Done":"Mark Done")+'</button></div>').join("")||'<p class="muted">No classes today.</p>';
+        $("#v8Today").innerHTML=state.v8.routineEnabled?cs.filter(c=>c.day===now.getDay()).map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+c.start+'–'+c.end+'</span><button data-v8done="'+c.id+'">'+(state.v8.classDone[today()+"_"+c.id]?"✓ Done":"Mark Done")+'</button></div>').join("")||'<p class="muted">No classes today.</p>':"";
         document.querySelectorAll("[data-v8done]").forEach(b=>b.onclick=()=>{let k=today()+"_"+b.dataset.v8done;state.v8.classDone[k]=!state.v8.classDone[k];persist();renderClasses();});
         const prior=$("#v8CurrentClass");if(prior)prior.remove();if(current.length){let el=document.createElement("div");el.id="v8CurrentClass";el.className="info";el.style.marginTop="6px";el.innerHTML="<small>Class in progress</small><b>"+safe(current[0].course)+"</b><small class=sub>"+safe(current[0].teacher)+" · "+current[0].start+"–"+current[0].end+"</small>";$("#next").appendChild(el);}
+        renderTodayDashboard();
       }
       $("#v8Enabled").onchange=()=>{state.v8.routineEnabled=$("#v8Enabled").checked;persist();renderClasses();};
       $("#v8ClassForm").onsubmit=e=>{e.preventDefault();let c={id:editClass||uid(),course:$("#v8Course").value.trim(),code:$("#v8Code").value.trim(),teacher:$("#v8Teacher").value.trim(),day:Number($("#v8Day").value),start:$("#v8Start").value,end:$("#v8End").value};if(c.end<=c.start){plannerAlert("End time must be later than start time.");return;}if(editClass){let i=state.v8.classes.findIndex(x=>x.id===editClass);if(i>=0)state.v8.classes[i]=c;}else state.v8.classes.push(c);editClass=null;$("#v8ClassForm").reset();$("#v8ClassForm").querySelector("button.primary").textContent="Add class";persist();renderClasses();};
