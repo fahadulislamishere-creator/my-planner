@@ -434,6 +434,41 @@
       font-size: 10px;
     }
 
+    .reading-book-metric {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 88px;
+      gap: 4px;
+    }
+
+    .reading-book-metric span {
+      color: var(--tx);
+      font-size: 12px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .reading-book-metric strong {
+      font-size: 23px;
+      line-height: 1.15;
+    }
+
+    .reading-book-metric small {
+      color: var(--mu);
+      font-size: 10px;
+    }
+
+    .reading-average {
+      font-size: 15px;
+      font-weight: 600;
+      padding: 8px 2px;
+    }
+
+    .reading-average strong {
+      font-size: 18px;
+    }
+
     .cols {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -1766,18 +1801,38 @@
         }
         rows = [];
       } else if (progressGroup === "books") {
-        const libraryNames = new Set((state.v8?.books || []).map(b=>String(b.name).toLowerCase()));
-        const logs = (state.v8?.readingLog || []).filter(x => libraryNames.has(String(x.book||"").toLowerCase()) && x.date >= from && x.date <= today());
-        const pages = logs.reduce((n,x)=>n+Number(x.pages||0),0);
-        const daysRead = new Set(logs.filter(x=>Number(x.pages)>0).map(x=>x.date)).size;
-        const avgPages = daysRead ? pages/daysRead : 0;
-        summary = `<div class="cols">
-          <div><strong>${pages}</strong><div class="muted">Pages read</div></div>
-          <div><strong>${avgPages ? avgPages.toFixed(1) : "—"}</strong><div class="muted">Avg pages / reading day</div></div>
-        </div>`;
-        const byBook = {};
-        logs.forEach(x=>{byBook[x.book]=(byBook[x.book]||0)+Number(x.pages||0);});
-        rows = Object.entries(byBook).map(([name,n])=>[name,n,n]);
+        const books = Array.isArray(state.v8?.books) ? state.v8.books : [];
+        const bookNames = new Map(books.map(b => [String(b.name || "").trim().toLowerCase(), String(b.name || "").trim()]));
+        const readingEntries = [
+          ...(Array.isArray(state.tracking?.reading) ? state.tracking.reading : []),
+          ...(Array.isArray(state.v8?.readingLog) ? state.v8.readingLog : [])
+        ];
+        const logs = readingEntries.filter(x => {
+          const key = String(x.book || "").trim().toLowerCase();
+          return bookNames.has(key) && x.date >= from && x.date <= today() && Number(x.pages) > 0;
+        });
+        const pages = logs.reduce((n, x) => n + (Number(x.pages) || 0), 0);
+        rows = [];
+
+        if (range === "d") {
+          const byBook = new Map();
+          logs.forEach(x => {
+            const key = String(x.book || "").trim().toLowerCase();
+            const name = bookNames.get(key) || String(x.book || "").trim();
+            byBook.set(name, (byBook.get(name) || 0) + Number(x.pages || 0));
+          });
+          const bookCards = [...byBook.entries()].map(([name, count]) =>
+            `<div class="health-metric reading-book-metric"><span>${esc(name)}</span><strong>${count}</strong><small>pages</small></div>`
+          );
+          summary = bookCards.length
+            ? `<div class="health-summary">${bookCards.join("")}</div>`
+            : '<p class="muted" style="margin:6px 0 0">No reading recorded today.</p>';
+        } else {
+          const divisor = range === "w" ? 7 : 30;
+          const averagePages = pages / divisor;
+          const averageText = Number(averagePages.toFixed(1)).toString();
+          summary = `<div class="reading-average">Average: <strong>${averageText} pages</strong></div>`;
+        }
 
       } else {
         summary = `<div><strong>${done.length}</strong><div class="muted">Completed activities</div></div>`;
@@ -1789,7 +1844,7 @@
 
       $("#stathead").textContent = g.label + " · " + label;
       $("#groupSummary").innerHTML = `<p class="muted">${g.hint}</p>${summary}`;
-      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health") ? "" : (rows.length
+      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health" || progressGroup === "books") ? "" : (rows.length
         ? rows.map(([n, a, b]) => `<div class="stat"><span>${n}</span><div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span>${a}/${b}</span></div>`).join("")
         : '<p class="muted">No records in this period yet.</p>');
     }
