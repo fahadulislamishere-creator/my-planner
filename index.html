@@ -846,7 +846,6 @@
             <details class="optional-fields" id="quickRepeatFields"><summary>Repeat options</summary><label>Repeat<select id="repeat"><option value="">Does not repeat</option><option value="d">Daily</option><option value="w">Weekly</option><option value="wd">Selected weekdays</option><option value="m">Monthly</option></select></label><div id="weekdayBox" class="hide"><div id="weekdayChoices"></div></div></details>
             <button class="primary full" id="submitTask">Add</button>
             <div class="hide">
-              <select id="cat"><option value="other" selected>Other</option></select>
               <label id="bookNameWrap"><input id="bookName" list="savedBookOptions" maxlength="120"></label>
               <label id="prayerWrap"><select id="prayer"><option value="">Choose prayer</option><option>Fajr</option><option>Dhuhr</option><option>Asr</option><option>Maghrib</option><option>Isha</option></select></label>
               <input id="remind" type="number" value="10">
@@ -1505,11 +1504,13 @@
 
         let meta = document.createElement("div");
         meta.className = "meta";
-        meta.textContent = (t.prayer ? t.prayer : "") +
-          (t.bookName ? " · " + t.bookName : "") +
-          (t.time ? " · " + t.time : "") +
-          (t.date !== today() ? " · " + t.date : "") +
-          (t.rep ? " · Repeat" : "");
+        meta.textContent = [
+          t.prayer || "",
+          t.bookName || "",
+          t.time || "",
+          t.date !== today() ? t.date : "",
+          t.rep ? "Repeat" : ""
+        ].filter(Boolean).join(" · ");
 
         body.append(name, meta);
         row.append(hit, body);
