@@ -1012,20 +1012,6 @@
     const SUPABASE_URL = "https://qapcnluskmyfewssbsfi.supabase.co";
     const KEY = "sb_publishable_eWl1rL4m_F6VUtFFTubUfw_ZRWo1pgk";
 
-    const C = {
-      class: "🎓 Academics",
-      health: "💪 Health & fitness",
-      shop: "🛍️ Shopping & errands",
-      food: "🥗 Meals & nutrition",
-      book: "📖 General reading",
-      ir: "🌍 International relations",
-      history: "🏛️ History",
-      rel: "🕌 Religious reading",
-      namaz: "🤲 Salat",
-      fam: "💬 Family & relationships",
-      other: "Uncategorised"
-    };
-
     const $ = s => document.querySelector(s);
     const plannerDialogEl=$("#plannerDialog"), plannerDialogTitle=$("#plannerDialogTitle"), plannerDialogMessage=$("#plannerDialogMessage"), plannerDialogInput=$("#plannerDialogInput");
     let plannerDialogResolve=null, plannerToastTimer=null;
@@ -1076,41 +1062,13 @@
     let notifiedKeys = new Set(JSON.parse(localStorage.getItem("myplanner_notified") || "[]"));
 
     const GROUPS = {
-      salat: { label: "🤲 Salat", cats: ["namaz"], hint: "Track each of the five daily prayers separately" },
-      health: { label: "💪 Health", cats: ["health"], hint: "Water, sleep, naps, exercise and movement" },
-      academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance, assignments and focused study" },
-      books: { label: "📖 Reading", cats: ["book", "ir", "history", "rel"], hint: "Books, International Relations, History and religious reading" },
-      other: { label: "🌱 Other", cats: ["shop", "food", "fam", "other"], hint: "Personal development, daily living and relationships" }
+      salat: { label: "🤲 Salat", hint: "Track each of the five daily prayers separately" },
+      health: { label: "💪 Health", hint: "Water, sleep, naps, exercise and movement" },
+      tasks: { label: "✓ Tasks", hint: "All everyday tasks and activities" },
+      books: { label: "📖 Reading", hint: "Books and reading progress" }
     };
-
-    // Initialize category dropdown & date
-    $("#cat").innerHTML = Object.entries(C).map(([k, v]) => '<option value="'+k+'">'+v+'</option>').join("");
-    $("#cat").value = "other";
     $("#date").value = today();
     $("#quickAddCard").classList.add("hide");
-
-    function inferCategory(title, bookName = "", prayer = "") {
-      let x = (title + " " + bookName + " " + prayer).toLowerCase();
-      if (/fajr|dhuhr|zuhr|asr|maghrib|isha|salat|salah|namaz|prayer/.test(x)) return "namaz";
-      if (/quran|qur'an|hadith|islamic|tafsir|fiqh|dua|religious|islam/.test(x)) return "rel";
-      if (/international relations|geopolitic|diplomacy|foreign policy|un|nato|security studies/.test(x)) return "ir";
-      if (/history|historical|roman|ottoman|wwi|wwii|world war|empire|revolution/.test(x)) return "history";
-      if (/read|reading|book|chapter|novel|literature/.test(x)) return "book";
-      if (/class|lecture|assignment|exam|quiz|study|revision|lab|buet|course/.test(x)) return "class";
-      if (/gym|exercise|run|running|walk|workout|fitness|health|doctor|medicine/.test(x)) return "health";
-      if (/family|call|visit|relative|friend/.test(x)) return "fam";
-      if (/buy|shopping|market|grocery|purchase|errand/.test(x)) return "shop";
-      if (/lunch|breakfast|dinner|meal|cook|food/.test(x)) return "food";
-      return "other";
-    }
-
-    function taskCategoryForBook(book) {
-      const c=String(book&&book.category||"").toLowerCase();
-      if(c==="religion") return "rel";
-      if(c==="history") return "history";
-      if(c==="international relations") return "ir";
-      return "book";
-    }
 
     function findKnownBook(title, bookName="") {
       const books=state.v8&&Array.isArray(state.v8.books)?state.v8.books:[];
@@ -1119,22 +1077,16 @@
       return books.find(x=>{const n=norm(x.name);return n&&(a===n||b===n||b==="read "+n||b.startsWith("read "+n+" "));})||null;
     }
 
-    function resolvedCategory() {
-      return $("#title").value.trim().toLowerCase().startsWith("read") ? "book" : ($("#cat").value || "other");
-    }
-
     function updateExtraFields() {
-      const known=findKnownBook($("#title").value,$("#bookName").value);
-      let c = $("#cat").value === "auto"
-        ? (known?taskCategoryForBook(known):inferCategory($("#title").value, $("#bookName").value, $("#prayer").value))
-        : $("#cat").value;
-      if(known && $("#cat").value==="auto") $("#bookName").value=known.name;
-      $("#bookNameWrap").classList.toggle("hide", !["book", "ir", "history", "rel"].includes(c));
-      $("#prayerWrap").classList.toggle("hide", c !== "namaz");
+      const title = $("#title").value.trim();
+      const known = findKnownBook(title, $("#bookName").value);
+      const isReading = /^read(?:\s|$)/i.test(title) || !!known;
+      if (known && !$("#bookName").value) $("#bookName").value = known.name;
+      $("#bookNameWrap").classList.toggle("hide", !isReading);
+      const isPrayer = /fajr|dhuhr|zuhr|asr|maghrib|isha|salat|salah|namaz|prayer/i.test(title) || !!$("#prayer").value;
+      $("#prayerWrap").classList.toggle("hide", !isPrayer);
     }
-
-    $("#cat").onchange = updateExtraFields;
-    $("#title").oninput = () => { const isRead=/^read(?:\s|$)/i.test($("#title").value.trim()); $("#activeBookWrap").classList.toggle("hide",!isRead); if(isRead){const active=(state.v8&&state.v8.books||[]).filter(b=>!b.done);$("#activeBookSelect").innerHTML=active.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("")||'<option value="">No books currently being read</option>';} };
+    $("#title").oninput = () => { const isRead=/^read(?:\s|$)/i.test($("#title").value.trim()); $("#activeBookWrap").classList.toggle("hide",!isRead); if(isRead){const active=(state.v8&&state.v8.books||[]).filter(b=>!b.done);$("#activeBookSelect").innerHTML=active.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("")||'<option value="">No books currently being read</option>';} updateExtraFields(); };
     $("#bookName").oninput = () => {};
     updateExtraFields();
 
@@ -1553,8 +1505,7 @@
 
         let meta = document.createElement("div");
         meta.className = "meta";
-        meta.textContent = (C[t.cat] || "Other") +
-          (t.prayer ? " · " + t.prayer : "") +
+        meta.textContent = (t.prayer ? t.prayer : "") +
           (t.bookName ? " · " + t.bookName : "") +
           (t.time ? " · " + t.time : "") +
           (t.date !== today() ? " · " + t.date : "") +
@@ -1617,7 +1568,7 @@
 
     async function recordBookReading(t) {
       if(!t || t.readingSessionId) return true;
-      const eligible=["book","ir","history","rel"].includes(t.cat);
+      const eligible=!!(t.bookId || t.bookName || findKnownBook(t.title,t.bookName) || /^read(?:ing)?\b/i.test(String(t.title||"").trim()));
       if(!eligible) return true;
       state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];
       state.tracking=state.tracking||{};state.tracking.reading=Array.isArray(state.tracking.reading)?state.tracking.reading:[];
@@ -1630,12 +1581,12 @@
       if(!Number.isInteger(pages)||pages<0){plannerAlert("Enter a valid whole number of pages.");return false;}
       if(pages===0) return true;
       if(!book){
-        const category=({rel:"Religion",history:"History",ir:"International Relations",book:"General Reading"})[t.cat]||"General Reading";
+        const category="General Reading";
         book={id:crypto.randomUUID(),name,category,totalPages:0,done:false};state.v8.books.push(book);
       }
       t.bookId=book.id;
       const sessionId=crypto.randomUUID();
-      state.tracking.reading.push({id:sessionId,bookId:book.id,book:book.name,category:t.cat,pages,date:today(),sourceTaskId:t.id});
+      state.tracking.reading.push({id:sessionId,bookId:book.id,book:book.name,category:book.category||"General Reading",pages,date:today(),sourceTaskId:t.id});
       t.readingSessionId=sessionId;
       book.currentPage=Math.min(Number(book.totalPages)||Infinity,Number(book.currentPage||0)+pages);
       const total=Number(book.totalPages)||0;
@@ -1749,7 +1700,7 @@
         .filter(([date]) => date >= from && date <= today())
         .map(([date, value]) => ({ date, ...value }));
 
-      let list = state.tasks.filter(t => g.cats.includes(t.cat) && t.date >= from && t.date <= today());
+      let list = state.tasks.filter(t => t.date >= from && t.date <= today());
       let done = list.filter(t => t.done);
       let summary = "";
       let rows = [];
@@ -1866,10 +1817,7 @@
 
       } else {
         summary = `<div><strong>${done.length}</strong><div class="muted">Completed activities</div></div>`;
-        rows = [
-          ["Completed", done.length, list.length],
-          ...g.cats.map(k => [C[k] || k, list.filter(t => t.cat === k && t.done).length, list.filter(t => t.cat === k).length]).filter(x => x[2])
-        ];
+        rows = [["Completed", done.length, list.length]];
       }
 
       $("#stathead").textContent = g.label + " · " + label;
@@ -2244,7 +2192,6 @@
       $("#submitTask").textContent = "Add";
       $("#cancelEdit").classList.add("hide");
       $("#taskform").reset();
-      $("#cat").value = "other";
       $("#bookName").value = "";
       $("#activeBookWrap").classList.add("hide");
       $("#prayer").value = "";
@@ -2264,7 +2211,6 @@
       editingId = id;
       $("#title").value = t.title;
       $("#title").oninput();
-      $("#cat").value = t.cat;
       $("#bookName").value = t.bookName || "";
       $("#prayer").value = t.prayer || "";
       updateExtraFields();
@@ -2295,7 +2241,6 @@
       e.preventDefault();
       let fields = {
         title: $("#title").value.trim(),
-        cat: resolvedCategory(),
         bookName: $("#title").value.trim().toLowerCase().startsWith("read") ? ((state.v8.books.find(b=>b.id===$("#activeBookSelect").value)||{}).name||"") : $("#bookName").value.trim(),
         bookId: $("#title").value.trim().toLowerCase().startsWith("read") ? ($("#activeBookSelect").value||"") : ((findKnownBook($("#title").value,$("#bookName").value)||{}).id || ""),
         prayer: $("#prayer").value,
