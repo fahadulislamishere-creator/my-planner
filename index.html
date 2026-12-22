@@ -2384,7 +2384,7 @@
       function ensure(){
         state.tasks=Array.isArray(state.tasks)?state.tasks:[];
         state.tracking=state.tracking||{};state.tracking.days=state.tracking.days||{};
-        state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];
+        state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];state.v8.classes=Array.isArray(state.v8.classes)?state.v8.classes:[];state.v8.classDone=state.v8.classDone&&typeof state.v8.classDone==="object"?state.v8.classDone:{};
         state.tracking.reading=Array.isArray(state.tracking.reading)?state.tracking.reading:[];
         state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps:[];
         state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep:[];
@@ -2506,8 +2506,8 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         document.querySelectorAll("[data-v8del]").forEach(b=>b.onclick=async()=>{if(await plannerConfirm("Delete this class?")){state.v8.classes=state.v8.classes.filter(x=>x.id!==b.dataset.v8del);persist();renderClasses();}});
         const now=new Date(),t=pad(now.getHours())+":"+pad(now.getMinutes()),current=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&c.day===now.getDay()&&c.start<=t&&c.end>t):[];
         const todayClasses=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&c.day===now.getDay()):[];
-        $("#v8Today").innerHTML=todayClasses.map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+formatTime(c.start)+'–'+formatTime(c.end)+'</span><button data-v8done="'+c.id+'">'+(state.v8.classDone[today()+"_"+c.id]?"✓ Done":"Mark Done")+'</button></div>').join("")||'<p class="muted">No classes today.</p>';
-        document.querySelectorAll("[data-v8done]").forEach(b=>b.onclick=()=>{let k=today()+"_"+b.dataset.v8done;state.v8.classDone[k]=!state.v8.classDone[k];persist();renderClasses();});
+         $("#v8Today").innerHTML=todayClasses.map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+formatTime(c.start)+'–'+formatTime(c.end)+'</span><button type="button" data-v8done="'+c.id+'">'+(state.v8.classDone[today()+"_"+c.id]?"Undo":"Mark Done")+'</button></div>').join("")||'<p class="muted">'+(state.v8.routineEnabled?"No classes today.":"Turn Classes on to show today’s classes.")+'</p>';
+         $("#v8Today").querySelectorAll("[data-v8done]").forEach(b=>b.onclick=()=>{const k=today()+"_"+b.dataset.v8done;state.v8.classDone[k]=!state.v8.classDone[k];persist();renderClasses();renderTodayDashboard();});
         const prior=$("#v8CurrentClass");if(prior)prior.remove();if(current.length){let el=document.createElement("div");el.id="v8CurrentClass";el.className="info";el.style.marginTop="6px";el.innerHTML="<small>Class in progress</small><b>"+safe(current[0].course)+"</b><small class=sub>"+safe(current[0].teacher)+" · "+formatTime(current[0].start)+"–"+formatTime(current[0].end)+"</small>";$("#next").appendChild(el);}
       }
       $("#v8Enabled").onchange=()=>{state.v8.routineEnabled=$("#v8Enabled").checked;persist();renderClasses();};
