@@ -2562,7 +2562,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       const quranStartLine=surah=>quranVerseCounts.slice(0,surah-1).reduce((a,b)=>a+b,0);
       function loadQuranText(){
         if(quranLines)return Promise.resolve(quranLines);
-        if(!quranLoadPromise)quranLoadPromise=fetch("https://cdn.jsdelivr.net/gh/iptvchecker/content-tanzil@main/tanzil-uthmani-1.1.txt").then(r=>{if(!r.ok)throw new Error("Quran text could not be loaded");return r.text();}).then(t=>{quranLines=t.replace(/^\\uFEFF/,"").split(/\\r?\\n/).filter(x=>x&&!x.startsWith("#"));if(quranLines.length<6236)throw new Error("Quran text source is incomplete");return quranLines;}).catch(e=>{quranLoadPromise=null;throw e;});
+        if(!quranLoadPromise)quranLoadPromise=fetch("https://cdn.jsdelivr.net/gh/iptvchecker/content-tanzil@main/tanzil-uthmani-1.1.txt").then(r=>{if(!r.ok)throw new Error("Quran text could not be loaded");return r.text();}).then(t=>{quranLines=t.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x&&!x.startsWith("#"));if(quranLines.length<6236)throw new Error("Quran text source is incomplete");return quranLines;}).catch(e=>{quranLoadPromise=null;throw e;});
         return quranLoadPromise;
       }
       function religionTodayKey(){return today();}
