@@ -869,12 +869,13 @@
         <div class="card">
           <h2>Daily tracking</h2>
           <p class="muted">Log what you actually did today.</p>
+          <label class="v8-switch-row" for="religiousActivitiesEnabled"><span class="v8-switch-copy"><strong>Religious Activities</strong><small>Show or hide Salat, Quran and religious routines</small></span><input id="religiousActivitiesEnabled" type="checkbox" role="switch" aria-label="Enable Religious Activities" checked><span class="v8-switch-ui" aria-hidden="true"></span></label>
           <label>Date
             <input id="trackDate" type="date">
           </label>
         </div>
 
-        <div class="card">
+        <div class="card" id="salatTrackCard">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <h2>🤲 Salat</h2>
             <span id="salatCount" class="muted" style="font-weight: 600; color: var(--ac);">0/5</span>
@@ -882,7 +883,7 @@
           <div id="prayerChecks"></div>
         </div>
 
-        <div class="card">
+        <div class="card" id="quranTrackCard">
           <h2>📖 Quran</h2>
           <div id="dailyQuranChecks"></div>
         </div>
@@ -2480,6 +2481,7 @@
       const persist=()=>{ensure();save();};
 const routineStyle=document.createElement("style");routineStyle.textContent=`
 .v8-switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:8px 10px;margin:10px 0 14px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);cursor:pointer;position:relative}.v8-switch-copy{display:flex;flex-direction:column;gap:1px}.v8-switch-copy strong{font-size:14px;color:var(--tx)}.v8-switch-copy small{font-size:11px;font-weight:400;color:var(--mu)}.v8-switch-row input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none}.v8-switch-ui{width:42px;height:24px;flex:none;border-radius:99px;background:#a8a8a1;position:relative;transition:background .16s}.v8-switch-ui:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .16s}.v8-switch-row input:checked+.v8-switch-ui{background:var(--ac)}.v8-switch-row input:checked+.v8-switch-ui:after{transform:translateX(18px)}.v8-switch-row input:focus-visible+.v8-switch-ui{outline:3px solid #99c9c2;outline-offset:3px}.v8-switch-row:has(input:checked){border-color:var(--ac)}
+.religion-disabled{display:none!important}
 .v8-grid-wrap{width:100%;overflow-x:auto;margin-top:14px;border:1px solid var(--line,#334155);border-radius:12px}
 .v8-routine-grid{border-collapse:separate;border-spacing:0;min-width:900px;width:100%;table-layout:fixed}
 .v8-routine-grid th,.v8-routine-grid td{border-right:1px solid var(--line,#334155);border-bottom:1px solid var(--line,#334155);padding:7px 5px;text-align:center;vertical-align:top}
@@ -2536,7 +2538,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
 .v8-book-actions .danger{color:var(--danger);border-color:var(--danger);}
 `;document.head.appendChild(routineStyle);
       const sec=document.createElement("section");sec.id="v8modules";sec.className="hide";
-      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="classes">🎓 Classes</button><button data-v8="books">📚 Library</button><button data-v8="religion">🤲 Religious</button></div></div>'+
+      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="classes">🎓 Classes</button><button data-v8="books">📚 Library</button><button data-v8="religion" id="v8ReligionTab">🤲 Religious</button></div></div>'+
       '<div class="card v8page" id="v8classes"><h2>Class Routine</h2><label class="v8-switch-row" for="v8Enabled"><span class="v8-switch-copy"><strong>Classes</strong><small>Show classes in Today</small></span><input id="v8Enabled" type="checkbox" role="switch" aria-label="Show classes in Today"><span class="v8-switch-ui" aria-hidden="true"></span></label><form id="v8ClassForm" class="grid"><label>Subject / Course<input id="v8Course" required maxlength="100" placeholder="e.g. Physics"></label><label>Course code / Room<input id="v8Code" maxlength="60" placeholder="e.g. 113 or A2"></label><label>Teacher<input id="v8Teacher" maxlength="100"></label><div class="row-2"><label>Day<select id="v8Day">'+days.map(d=>'<option value="'+d[1]+'">'+d[0]+'</option>').join("")+'</select></label><label>Start<select id="v8Start" required><option value="08:00">8 AM</option><option value="09:00">9 AM</option><option value="10:00">10 AM</option><option value="11:00">11 AM</option><option value="12:00">12 PM</option><option value="13:00">1 PM</option><option value="14:00">2 PM</option><option value="15:00">3 PM</option><option value="16:00">4 PM</option></select></label></div><div class="row-2"><label>End<select id="v8End" required><option value="09:00">9 AM</option><option value="10:00">10 AM</option><option value="11:00">11 AM</option><option value="12:00">12 PM</option><option value="13:00">1 PM</option><option value="14:00">2 PM</option><option value="15:00">3 PM</option><option value="16:00">4 PM</option><option value="17:00">5 PM</option></select></label><button class="primary">Add class</button></div></form><div id="v8Routine"></div><h3>Today</h3><div id="v8Today"></div></div>'+
       '<div class="card v8page hide" id="v8religion"><h2>Religious Activities</h2><div class="quick" id="religionModes"><button type="button" data-rmode="morning" class="on">Morning</button><button type="button" data-rmode="before_sleep">Before Sleep</button></div><div id="religionSummary" class="info" style="margin-top:8px"></div><div id="religionSurahList"></div><div id="religionAdhkarList"></div><details class="religion-add-details"><summary>＋ Add Adhkar</summary><form id="religionAdhkarForm" class="grid"><label>Arabic<textarea id="religionAdhkarArabic" class="quran-arabic" dir="rtl" lang="ar" rows="3" required maxlength="5000"></textarea></label><label>বাংলা অর্থ<textarea id="religionAdhkarMeaning" rows="3" maxlength="5000"></textarea></label><label>Routine<select id="religionAdhkarSlot"><option value="morning">Morning</option><option value="before_sleep">Before Sleep</option></select></label><button class="primary">Save Adhkar</button></form></details><p class="muted" style="font-size:11px;margin-top:10px">Quran text: Tanzil Uthmani · Hafs ‘an Asim. <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil Project</a></p></div>'+
       '<div class="card v8page hide" id="v8books"><h2>Library</h2><form id="v8BookForm" class="grid" autocomplete="off"><label>Book name<input id="v8BookName" required autocomplete="off"></label><label>Category<select id="v8BookCat"><option>Academic</option><option>General Reading</option><option>International Relations</option><option>History</option><option>Religion</option><option>Fiction</option><option>Biography</option><option>Other</option></select></label><label>Total pages<input id="v8BookTotal" type="number" min="1" step="1" required placeholder="Total pages" autocomplete="off"></label><label>Current page (where you are now)<input id="v8BookStart" type="number" min="0" step="1" value="0" required placeholder="Starting page" autocomplete="off"></label><button class="primary">Add Book</button></form><h3>Currently Reading</h3><div id="v8BookList"></div><h3 style="margin-top:18px">Completed Books</h3><div id="v8CompletedBooks"></div></div>'+
@@ -2609,7 +2611,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
           .religion-reader-page{max-width:780px;margin:0 auto;background:#fffdf8;border:1px solid #e4ddce;border-radius:5px;padding:22px 18px 28px;box-shadow:0 3px 18px #332a1a0c}
           .religion-reader-title{text-align:center;font-size:15px;font-weight:700;margin:0 0 18px;color:#554c3d}
           .religion-reader-text{font-size:27px;line-height:2.25;text-align:justify;word-spacing:1px}
-          .religion-ayah{white-space:normal}
+          .religion-basmala{display:block;text-align:center;margin:0 0 12px;white-space:nowrap;font-size:1em;line-height:2.1}.religion-verses{display:block}.religion-ayah{white-space:normal}
           .religion-ayah-marker{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;border:1px solid #b9a77e;border-radius:50%;font:12px/1.4 serif;width:25px;height:25px;margin:0 4px;color:#75613d}
           .religion-reader-actions{max-width:780px;margin:14px auto;display:flex;justify-content:center;gap:10px}
           .religion-reader-actions button{min-height:42px;padding:9px 18px}
@@ -2633,7 +2635,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         try{
           const lines=await loadQuranText(),start=quranStartLine(item.surah),verses=lines.slice(start,start+item.count);
           if(verses.length!==item.count)throw new Error("Verse count mismatch");
-          $("#religionReaderText").innerHTML=verses.map((v,i)=>'<span class="religion-ayah">'+safe(v)+'</span><span class="religion-ayah-marker" aria-label="Ayah '+(i+1)+'">'+(i+1)+'</span> ').join("");
+          $("#religionReaderText").innerHTML='<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div><div class="religion-verses">'+verses.map((v,i)=>'<span class="religion-ayah">'+safe(v)+'</span><span class="religion-ayah-marker" aria-label="Ayah '+(i+1)+'">'+(i+1)+'</span> ').join("")+'</div>';
           $("#religionReaderDone").disabled=false;
         }catch(err){$("#religionReaderText").textContent="Quran text could not be loaded. Please check your internet connection and try again.";plannerAlert("Quran text source unavailable.");}
       }
@@ -2667,6 +2669,21 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       const renderTrackBeforeQuran=renderTracking;
       let diaryActiveDate=$("#trackDate").value||today();
       let diaryDraftDirty=false;
+      function syncReligiousActivityVisibility(){
+        ensure();
+        const enabled=state.v8.religious.enabled!==false;
+        const toggle=$("#religiousActivitiesEnabled");if(toggle)toggle.checked=enabled;
+        $("#salatTrackCard").classList.toggle("religion-disabled",!enabled);
+        $("#quranTrackCard").classList.toggle("religion-disabled",!enabled);
+        const tab=$("#v8ReligionTab"),page=$("#v8religion");
+        if(tab)tab.classList.toggle("religion-disabled",!enabled);
+        if(page)page.classList.toggle("religion-disabled",!enabled);
+        if(!enabled&&page&&!page.classList.contains("hide")){$('[data-v8="classes"]').click();}
+      }
+      $("#religiousActivitiesEnabled").onchange=()=>{
+        ensure();state.v8.religious.enabled=$("#religiousActivitiesEnabled").checked;
+        persist();syncReligiousActivityVisibility();
+      };
       function renderDiary(){
         const date=$("#trackDate").value||today();
         const dateChanged=date!==diaryActiveDate;
@@ -2684,7 +2701,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         $("#diaryEntry").classList.toggle("font-serif",font==="serif");
         $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
       }
-      renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
+      renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();syncReligiousActivityVisibility();};
       $("#diaryEntry").addEventListener("input",()=>{
         diaryDraftDirty=true;
       });
