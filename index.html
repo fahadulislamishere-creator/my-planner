@@ -883,11 +883,6 @@
           <div id="prayerChecks"></div>
         </div>
 
-        <div class="card" id="quranTrackCard">
-          <h2>📖 Quran</h2>
-          <div id="dailyQuranChecks"></div>
-        </div>
-
         <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <h2>💧 Water intake</h2>
@@ -2382,17 +2377,6 @@
       });
       $("#exerciseValue").textContent = Object.entries(r.fitness).filter(x=>Number(x[1])>0).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ") || "Nothing recorded yet";
 
-      const qDate = $("#trackDate").value || today();
-      state.tracking.quran = state.tracking.quran || {};
-      state.tracking.quran[qDate] = state.tracking.quran[qDate] || {};
-      const quranItems = [["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];
-      if (new Date(qDate + "T12:00:00").getDay() === 5) quranItems.push(["kahf10","Surah Al-Kahf · First 10 verses"]);
-      $("#dailyQuranChecks").innerHTML = quranItems.map(x => '<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");
-      document.querySelectorAll("[data-daily-quran]").forEach(b => b.onchange = () => {
-        state.tracking.quran[qDate][b.dataset.dailyQuran] = b.checked;
-        save();
-      });
-
       let sessions = (state.tracking.reading || []).filter(x => x.date === $("#trackDate").value);
       const readingTodayEl = $("#readingToday");
       if (readingTodayEl) {
@@ -2516,8 +2500,6 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
   .prayerline button{min-height:36px;padding:5px 8px;font-size:12px;}
   #prayerChecks .quick{gap:4px;}
   #prayerChecks .quick button{min-height:34px;padding:4px 6px!important;font-size:11px;}
-  #dailyQuranChecks .prayerline{padding:5px 0;}
-  #dailyQuranChecks input{min-height:24px;width:24px!important;}
   #sleepForm,#napForm{gap:7px!important;}
   #sleepForm .row-2,#napForm .row-2{grid-template-columns:1fr 1fr;gap:7px;}
   #sleepForm label,#napForm label{font-size:11px;gap:3px;}
@@ -2574,7 +2556,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         ensure();
         document.querySelectorAll("[data-rmode]").forEach(b=>b.classList.toggle("on",b.dataset.rmode===religionMode));
         const dayIsFriday=new Date().getDay()===5;
-        const surahs=religionSurahs.filter(x=>x.slot===religionMode);
+        const surahs=religionSurahs.filter(x=>x.slot===religionMode&&(!x.friday||dayIsFriday));
         const adhkar=state.v8.religious.adhkar.filter(x=>x.slot===religionMode);
         const completed=surahs.filter(x=>!x.friday||dayIsFriday).filter(x=>religionDone(x.key)).length+adhkar.filter(x=>religionDone("adhkar_"+x.id)).length;
         const total=surahs.filter(x=>!x.friday||dayIsFriday).length+adhkar.length;
@@ -2663,9 +2645,8 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       $("#v8ShopForm").onsubmit=e=>{e.preventDefault();let name=$("#v8Item").value.trim();if(!name)return;state.v8.shopping.push({id:uid(),name,purchased:false});$("#v8Item").value="";persist();renderShop();};
 function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       const oldTrack2=renderTracking;
-      renderTracking=function(){oldTrack2();ensure();const qDate=$("#trackDate").value||today();state.tracking.quran=state.tracking.quran||{};state.tracking.quran[qDate]=state.tracking.quran[qDate]||{};const friday=new Date(qDate+"T12:00:00").getDay()===5;const qItems=[["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];if(friday)qItems.push(["kahf10","Surah Al-Kahf · First 10 verses"]);$("#dailyQuranChecks").innerHTML=qItems.map(x=>'<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");document.querySelectorAll("[data-daily-quran]").forEach(b=>b.onchange=()=>{state.tracking.quran[qDate][b.dataset.dailyQuran]=b.checked;persist();});let r=dayRecord();r.fitness=r.fitness||{};let groups=[["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];$("#exerciseChoices").innerHTML=groups.map(g=>'<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(r.fitness[g[0]]===v?"selected":"")+'">'+(v>=60?v/60+" hour"+(v>60?"s":""):v+" min")+'</button>').join("")+'</div></div>').join("");document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{let x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();});$("#exerciseValue").textContent=Object.entries(r.fitness).filter(x=>x[1]).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ")||"Nothing recorded yet";};
+      renderTracking=function(){oldTrack2();ensure();let r=dayRecord();r.fitness=r.fitness||{};let groups=[["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];$("#exerciseChoices").innerHTML=groups.map(g=>'<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(r.fitness[g[0]]===v?"selected":"")+'">'+(v>=60?v/60+" hour"+(v>60?"s":""):v+" min")+'</button>').join("")+'</div></div>').join("");document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{let x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();});$("#exerciseValue").textContent=Object.entries(r.fitness).filter(x=>x[1]).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ")||"Nothing recorded yet";};
       const oldRender=render;render=function(){ensure();oldRender();const dl=$("#savedBookOptions");if(dl)dl.innerHTML=state.v8.books.filter(b=>!b.done).map(b=>'<option value="'+safe(b.name)+'"></option>').join("");if(!sec.classList.contains("hide"))renderAll();else renderClasses();};
-      function renderDailyQuran(){const qDate=$("#trackDate").value||today();state.tracking.quran=state.tracking.quran||{};state.tracking.quran[qDate]=state.tracking.quran[qDate]||{};const items=[["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];if(new Date(qDate+"T12:00:00").getDay()===5)items.push(["kahf10","Surah Al-Kahf · First 10 verses"]);const box=$("#dailyQuranChecks");if(!box)return;box.innerHTML=items.map(x=>'<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");box.querySelectorAll("[data-daily-quran]").forEach(b=>b.onchange=()=>{state.tracking.quran[qDate][b.dataset.dailyQuran]=b.checked;persist();});}
       const renderTrackBeforeQuran=renderTracking;
       let diaryActiveDate=$("#trackDate").value||today();
       let diaryDraftDirty=false;
@@ -2674,7 +2655,6 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         const enabled=state.v8.religious.enabled!==false;
         const toggle=$("#religiousActivitiesEnabled");if(toggle)toggle.checked=enabled;
         $("#salatTrackCard").classList.toggle("religion-disabled",!enabled);
-        $("#quranTrackCard").classList.toggle("religion-disabled",!enabled);
         const tab=$("#v8ReligionTab"),page=$("#v8religion");
         if(tab)tab.classList.toggle("religion-disabled",!enabled);
         if(page)page.classList.toggle("religion-disabled",!enabled);
@@ -2701,7 +2681,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         $("#diaryEntry").classList.toggle("font-serif",font==="serif");
         $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
       }
-      renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();syncReligiousActivityVisibility();};
+      renderTracking=function(){renderTrackBeforeQuran();renderDiary();syncReligiousActivityVisibility();};
       $("#diaryEntry").addEventListener("input",()=>{
         diaryDraftDirty=true;
       });
@@ -2726,7 +2706,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         diaryActiveDate=$("#trackDate").value||today();
         renderTracking();
       };
-      const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
+      const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);};
       ensure();renderDiary();setInterval(()=>{if(user&&state.v8&&state.v8.routineEnabled){let n=new Date(),t=pad(n.getHours())+":"+pad(n.getMinutes()),c=state.v8.classes.filter(x=>x.day===n.getDay()&&x.start<=t&&x.end>t);let el=$("#v8CurrentClass");if(!c.length&&el)el.remove();else if(c.length&&!el)renderClasses();}},30000);
     })();
 
