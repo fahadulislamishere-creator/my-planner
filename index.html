@@ -794,6 +794,42 @@
     .diary-save-row{display:flex;justify-content:flex-end;margin-top:12px}
     #diarySave{min-width:112px;min-height:44px;padding:10px 22px;font-size:15px;font-weight:600}
     @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}.diary-save-row{margin-top:14px}#diarySave{width:100%;min-height:48px}}
+  
+    /* Theme-only dark mode: preserve all existing layout and component geometry. */
+    :root[data-theme="dark"] {
+      --bg: #121413;
+      --card: #1b1e1c;
+      --tx: #ecebe6;
+      --mu: #a6a69d;
+      --ac: #5ec9b0;
+      --ac-soft: #1f3a35;
+      --bd: #303531;
+      --danger: #f2877d;
+      color-scheme: dark;
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]):not([data-theme="dark"]) {
+        --bg: #121413;
+        --card: #1b1e1c;
+        --tx: #ecebe6;
+        --mu: #a6a69d;
+        --ac: #5ec9b0;
+        --ac-soft: #1f3a35;
+        --bd: #303531;
+        --danger: #f2877d;
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] input:focus,
+    :root[data-theme="dark"] select:focus,
+    :root[data-theme="dark"] #quickAddCard .activity-label input,
+    :root[data-theme="dark"] .health-metric,
+    :root[data-theme="dark"] .chip { background: var(--card); }
+    :root[data-theme="dark"] nav.bottom-nav { background: rgba(27, 30, 28, .96); }
+    :root[data-theme="dark"] .danger-btn { color: var(--danger); border-color: #58302d; background: #2a1d1c; }
+    :root[data-theme="dark"] .notif-banner { border-color: var(--ac); }
+    :root[data-theme="dark"] .planner-toast { background: #ecebe6; color: #1d1d1b; }
   </style>
 </head>
 <body>
@@ -977,6 +1013,13 @@
 
         <div class="card">
           <h2>Account & Device</h2>
+          <label for="themeSelect" style="margin: 4px 0 12px;">Appearance
+            <select id="themeSelect" aria-label="Choose app theme">
+              <option value="system">System default</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
           <p class="muted" style="margin-bottom: 10px;">Tip: Use your browser's "Add to Home Screen" option to install My Planner as a full-screen phone app.</p>
           <button id="logout" class="danger-btn">Sign out</button>
         </div>
@@ -1027,6 +1070,23 @@
     };
 
     const $ = s => document.querySelector(s);
+    const THEME_KEY = "myplanner_theme";
+    function applyTheme(theme) {
+      const selected = ["light", "dark", "system"].includes(theme) ? theme : "system";
+      if (selected === "system") document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", selected);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", selected === "dark" ? "#121413" : selected === "light" ? "#0f766e" : "#0f766e");
+      const picker = document.getElementById("themeSelect");
+      if (picker) picker.value = selected;
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || "system");
+    document.getElementById("themeSelect").addEventListener("change", event => {
+      const selected = event.target.value;
+      localStorage.setItem(THEME_KEY, selected);
+      applyTheme(selected);
+    });
+
     const plannerDialogEl=$("#plannerDialog"), plannerDialogTitle=$("#plannerDialogTitle"), plannerDialogMessage=$("#plannerDialogMessage"), plannerDialogInput=$("#plannerDialogInput");
     let plannerDialogResolve=null, plannerToastTimer=null;
     function showPlannerDialog({title="My Planner",message="",input=false,value="",okText="OK",cancelText="Cancel",confirm=false}={}){
