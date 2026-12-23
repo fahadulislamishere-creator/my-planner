@@ -2563,7 +2563,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
           if(!target.startsWith(matched))return text;
         }
         if(matched!==target)return text;
-        return text.slice(end).replace(/^[\s۞۝۩]+/,"").trim();
+        return text.slice(end).replace(/^[\u064B-\u065F\u0670\u06D6-\u06EDـ\s۞۝۩]+/,"").trim();
       }
       function religionTodayKey(){return today();}
       function religionDone(key){return !!state.v8.religious.done[religionTodayKey()+"_"+key];}
