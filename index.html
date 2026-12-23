@@ -882,7 +882,6 @@
             <details class="optional-fields" id="quickRepeatFields"><summary>Repeat options</summary><label>Repeat<select id="repeat"><option value="">Does not repeat</option><option value="d">Daily</option><option value="w">Weekly</option><option value="wd">Selected weekdays</option><option value="m">Monthly</option></select></label><div id="weekdayBox" class="hide"><div id="weekdayChoices"></div></div></details>
             <button class="primary full" id="submitTask">Add</button>
             <div class="hide">
-              <select id="cat"><option value="other" selected>Other</option></select>
               <label id="bookNameWrap"><input id="bookName" list="savedBookOptions" maxlength="120"></label>
               <label id="prayerWrap"><select id="prayer"><option value="">Choose prayer</option><option>Fajr</option><option>Dhuhr</option><option>Asr</option><option>Maghrib</option><option>Isha</option></select></label>
               <input id="remind" type="number" value="10">
@@ -1055,20 +1054,6 @@
     const SUPABASE_URL = "https://qapcnluskmyfewssbsfi.supabase.co";
     const KEY = "sb_publishable_eWl1rL4m_F6VUtFFTubUfw_ZRWo1pgk";
 
-    const C = {
-      class: "🎓 Academics",
-      health: "💪 Health & fitness",
-      shop: "🛍️ Shopping & errands",
-      food: "🥗 Meals & nutrition",
-      book: "📖 General reading",
-      ir: "🌍 International relations",
-      history: "🏛️ History",
-      rel: "🕌 Religious reading",
-      namaz: "🤲 Salat",
-      fam: "💬 Family & relationships",
-      other: "Uncategorised"
-    };
-
     const $ = s => document.querySelector(s);
     const THEME_KEY = "myplanner_theme";
     function applyTheme(theme) {
@@ -1136,41 +1121,13 @@
     let notifiedKeys = new Set(JSON.parse(localStorage.getItem("myplanner_notified") || "[]"));
 
     const GROUPS = {
-      salat: { label: "🤲 Salat", cats: ["namaz"], hint: "Track each of the five daily prayers separately" },
-      health: { label: "💪 Health", cats: ["health"], hint: "Water, sleep, naps, exercise and movement" },
-      academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance, assignments and focused study" },
-      books: { label: "📖 Reading", cats: ["book", "ir", "history", "rel"], hint: "Books, International Relations, History and religious reading" },
-      other: { label: "🌱 Other", cats: ["shop", "food", "fam", "other"], hint: "Personal development, daily living and relationships" }
+      salat: { label: "🤲 Salat", hint: "Track each of the five daily prayers separately" },
+      health: { label: "💪 Health", hint: "Water, sleep, naps, exercise and movement" },
+      tasks: { label: "✓ Tasks", hint: "All everyday tasks and activities" },
+      books: { label: "📖 Reading", hint: "Books and reading progress" }
     };
-
-    // Initialize category dropdown & date
-    $("#cat").innerHTML = Object.entries(C).map(([k, v]) => '<option value="'+k+'">'+v+'</option>').join("");
-    $("#cat").value = "other";
     $("#date").value = today();
     $("#quickAddCard").classList.add("hide");
-
-    function inferCategory(title, bookName = "", prayer = "") {
-      let x = (title + " " + bookName + " " + prayer).toLowerCase();
-      if (/fajr|dhuhr|zuhr|asr|maghrib|isha|salat|salah|namaz|prayer/.test(x)) return "namaz";
-      if (/quran|qur'an|hadith|islamic|tafsir|fiqh|dua|religious|islam/.test(x)) return "rel";
-      if (/international relations|geopolitic|diplomacy|foreign policy|un|nato|security studies/.test(x)) return "ir";
-      if (/history|historical|roman|ottoman|wwi|wwii|world war|empire|revolution/.test(x)) return "history";
-      if (/read|reading|book|chapter|novel|literature/.test(x)) return "book";
-      if (/class|lecture|assignment|exam|quiz|study|revision|lab|buet|course/.test(x)) return "class";
-      if (/gym|exercise|run|running|walk|workout|fitness|health|doctor|medicine/.test(x)) return "health";
-      if (/family|call|visit|relative|friend/.test(x)) return "fam";
-      if (/buy|shopping|market|grocery|purchase|errand/.test(x)) return "shop";
-      if (/lunch|breakfast|dinner|meal|cook|food/.test(x)) return "food";
-      return "other";
-    }
-
-    function taskCategoryForBook(book) {
-      const c=String(book&&book.category||"").toLowerCase();
-      if(c==="religion") return "rel";
-      if(c==="history") return "history";
-      if(c==="international relations") return "ir";
-      return "book";
-    }
 
     function findKnownBook(title, bookName="") {
       const books=state.v8&&Array.isArray(state.v8.books)?state.v8.books:[];
@@ -1179,22 +1136,16 @@
       return books.find(x=>{const n=norm(x.name);return n&&(a===n||b===n||b==="read "+n||b.startsWith("read "+n+" "));})||null;
     }
 
-    function resolvedCategory() {
-      return $("#title").value.trim().toLowerCase().startsWith("read") ? "book" : ($("#cat").value || "other");
-    }
-
     function updateExtraFields() {
-      const known=findKnownBook($("#title").value,$("#bookName").value);
-      let c = $("#cat").value === "auto"
-        ? (known?taskCategoryForBook(known):inferCategory($("#title").value, $("#bookName").value, $("#prayer").value))
-        : $("#cat").value;
-      if(known && $("#cat").value==="auto") $("#bookName").value=known.name;
-      $("#bookNameWrap").classList.toggle("hide", !["book", "ir", "history", "rel"].includes(c));
-      $("#prayerWrap").classList.toggle("hide", c !== "namaz");
+      const title = $("#title").value.trim();
+      const known = findKnownBook(title, $("#bookName").value);
+      const isReading = /^read(?:\s|$)/i.test(title) || !!known;
+      if (known && !$("#bookName").value) $("#bookName").value = known.name;
+      $("#bookNameWrap").classList.toggle("hide", !isReading);
+      const isPrayer = /fajr|dhuhr|zuhr|asr|maghrib|isha|salat|salah|namaz|prayer/i.test(title) || !!$("#prayer").value;
+      $("#prayerWrap").classList.toggle("hide", !isPrayer);
     }
-
-    $("#cat").onchange = updateExtraFields;
-    $("#title").oninput = () => { const isRead=/^read(?:\s|$)/i.test($("#title").value.trim()); $("#activeBookWrap").classList.toggle("hide",!isRead); if(isRead){const active=(state.v8&&state.v8.books||[]).filter(b=>!b.done);$("#activeBookSelect").innerHTML=active.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("")||'<option value="">No books currently being read</option>';} };
+    $("#title").oninput = () => { const isRead=/^read(?:\s|$)/i.test($("#title").value.trim()); $("#activeBookWrap").classList.toggle("hide",!isRead); if(isRead){const active=(state.v8&&state.v8.books||[]).filter(b=>!b.done);$("#activeBookSelect").innerHTML=active.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("")||'<option value="">No books currently being read</option>';} updateExtraFields(); };
     $("#bookName").oninput = () => {};
     updateExtraFields();
 
@@ -1500,14 +1451,20 @@
       Object.entries(fitness).filter(x=>Number(x[1])>0).forEach(x=>summary.push(x[0]+" "+x[1]+"m"));
       $("#todayTrackSummary").textContent=summary.join(" · ");
       const now=new Date(), mins=now.getHours()*60+now.getMinutes();
-      const classes=state.v8&&state.v8.routineEnabled!==false?((state.v8.classes)||[]).filter(c=>Number(c.day)===now.getDay()).sort((a,b)=>String(a.start).localeCompare(String(b.start))):[];
+      const classes=state.v8&&state.v8.routineEnabled===true?((state.v8.classes)||[]).filter(c=>Number(c.day)===now.getDay()).sort((a,b)=>String(a.start).localeCompare(String(b.start))):[];
       $("#todayClasses").innerHTML=classes.length?classes.map(c=>{
         const a=String(c.start||"").split(":").map(Number),z=String(c.end||"").split(":").map(Number);
         const current=a.length===2&&z.length===2&&mins>=a[0]*60+a[1]&&mins<z[0]*60+z[1];
         const done=!!(state.v8.classDone&&state.v8.classDone[td+"_"+c.id]);
-        return '<div class="today-class-row '+(current?"current":"")+'"><span class="today-class-time">'+esc(formatClassTime(c.start))+'</span><div class="today-class-info"><strong>'+esc(c.course||"Class")+'</strong><small>'+esc(c.code||c.room||"")+(done?" · finished":current?" · now, until "+esc(formatClassTime(c.end)):"")+'</small></div>'+(done?'<span class="muted">✓</span>':current?'<button type="button" class="today-class-done" data-today-class="'+esc(c.id)+'">Done</button>':"")+'</div>';
-      }).join(""):'<p class="muted" style="margin:7px 0">No classes scheduled today.</p>';
-      $("#todayClasses").querySelectorAll("[data-today-class]").forEach(b=>b.onclick=()=>{state.v8=state.v8||{};state.v8.classDone=state.v8.classDone||{};state.v8.classDone[td+"_"+b.dataset.todayClass]=true;save();});
+        const detail=done?" · finished":current?" · now, until "+esc(formatClassTime(c.end)):"";
+        return '<div class="today-class-row '+(current&&!done?"current":"")+'"><span class="today-class-time">'+esc(formatClassTime(c.start))+'</span><div class="today-class-info"><strong>'+esc(c.course||"Class")+'</strong><small>'+esc(c.code||c.room||"")+detail+'</small></div><button type="button" class="today-class-done" data-today-class="'+esc(c.id)+'">'+(done?"Undo":"Done")+'</button></div>';
+      }).join(""):'<p class="muted" style="margin:7px 0">'+(state.v8&&state.v8.routineEnabled===true?"No classes scheduled today.":"Classes are turned off.")+'</p>';
+      const todayClassBox=$("#todayClasses");
+      todayClassBox.onclick=e=>{
+        const b=e.target.closest("[data-today-class]");
+        if(!b||!todayClassBox.contains(b))return;
+        setClassDone(b.dataset.todayClass,td);
+      };
     }
 
     function esc(s) {
@@ -1613,12 +1570,13 @@
 
         let meta = document.createElement("div");
         meta.className = "meta";
-        meta.textContent = (C[t.cat] || "Other") +
-          (t.prayer ? " · " + t.prayer : "") +
-          (t.bookName ? " · " + t.bookName : "") +
-          (t.time ? " · " + t.time : "") +
-          (t.date !== today() ? " · " + t.date : "") +
-          (t.rep ? " · Repeat" : "");
+        meta.textContent = [
+          t.prayer || "",
+          t.bookName || "",
+          t.time || "",
+          t.date !== today() ? t.date : "",
+          t.rep ? "Repeat" : ""
+        ].filter(Boolean).join(" · ");
 
         body.append(name, meta);
         row.append(hit, body);
@@ -1677,7 +1635,7 @@
 
     async function recordBookReading(t) {
       if(!t || t.readingSessionId) return true;
-      const eligible=["book","ir","history","rel"].includes(t.cat);
+      const eligible=!!(t.bookId || t.bookName || findKnownBook(t.title,t.bookName) || /^read(?:ing)?\b/i.test(String(t.title||"").trim()));
       if(!eligible) return true;
       state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];
       state.tracking=state.tracking||{};state.tracking.reading=Array.isArray(state.tracking.reading)?state.tracking.reading:[];
@@ -1690,12 +1648,12 @@
       if(!Number.isInteger(pages)||pages<0){plannerAlert("Enter a valid whole number of pages.");return false;}
       if(pages===0) return true;
       if(!book){
-        const category=({rel:"Religion",history:"History",ir:"International Relations",book:"General Reading"})[t.cat]||"General Reading";
+        const category="General Reading";
         book={id:crypto.randomUUID(),name,category,totalPages:0,done:false};state.v8.books.push(book);
       }
       t.bookId=book.id;
       const sessionId=crypto.randomUUID();
-      state.tracking.reading.push({id:sessionId,bookId:book.id,book:book.name,category:t.cat,pages,date:today(),sourceTaskId:t.id});
+      state.tracking.reading.push({id:sessionId,bookId:book.id,book:book.name,category:book.category||"General Reading",pages,date:today(),sourceTaskId:t.id});
       t.readingSessionId=sessionId;
       book.currentPage=Math.min(Number(book.totalPages)||Infinity,Number(book.currentPage||0)+pages);
       const total=Number(book.totalPages)||0;
@@ -1809,7 +1767,7 @@
         .filter(([date]) => date >= from && date <= today())
         .map(([date, value]) => ({ date, ...value }));
 
-      let list = state.tasks.filter(t => g.cats.includes(t.cat) && t.date >= from && t.date <= today());
+      let list = state.tasks.filter(t => t.date >= from && t.date <= today());
       let done = list.filter(t => t.done);
       let summary = "";
       let rows = [];
@@ -1926,10 +1884,7 @@
 
       } else {
         summary = `<div><strong>${done.length}</strong><div class="muted">Completed activities</div></div>`;
-        rows = [
-          ["Completed", done.length, list.length],
-          ...g.cats.map(k => [C[k] || k, list.filter(t => t.cat === k && t.done).length, list.filter(t => t.cat === k).length]).filter(x => x[2])
-        ];
+        rows = [["Completed", done.length, list.length]];
       }
 
       $("#stathead").textContent = g.label + " · " + label;
@@ -2304,7 +2259,6 @@
       $("#submitTask").textContent = "Add";
       $("#cancelEdit").classList.add("hide");
       $("#taskform").reset();
-      $("#cat").value = "other";
       $("#bookName").value = "";
       $("#activeBookWrap").classList.add("hide");
       $("#prayer").value = "";
@@ -2324,7 +2278,6 @@
       editingId = id;
       $("#title").value = t.title;
       $("#title").oninput();
-      $("#cat").value = t.cat;
       $("#bookName").value = t.bookName || "";
       $("#prayer").value = t.prayer || "";
       updateExtraFields();
@@ -2355,7 +2308,6 @@
       e.preventDefault();
       let fields = {
         title: $("#title").value.trim(),
-        cat: resolvedCategory(),
         bookName: $("#title").value.trim().toLowerCase().startsWith("read") ? ((state.v8.books.find(b=>b.id===$("#activeBookSelect").value)||{}).name||"") : $("#bookName").value.trim(),
         bookId: $("#title").value.trim().toLowerCase().startsWith("read") ? ($("#activeBookSelect").value||"") : ((findKnownBook($("#title").value,$("#bookName").value)||{}).id || ""),
         prayer: $("#prayer").value,
@@ -2498,7 +2450,7 @@
       function ensure(){
         state.tasks=Array.isArray(state.tasks)?state.tasks:[];
         state.tracking=state.tracking||{};state.tracking.days=state.tracking.days||{};
-        state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];
+        state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];state.v8.classes=Array.isArray(state.v8.classes)?state.v8.classes:[];state.v8.classDone=state.v8.classDone&&typeof state.v8.classDone==="object"?state.v8.classDone:{};
         state.tracking.reading=Array.isArray(state.tracking.reading)?state.tracking.reading:[];
         state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps:[];
         state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep:[];
@@ -2530,6 +2482,14 @@
         state.tracking.reading.forEach(s=>{let n=String(s.book||"").trim();if(!n)return;let b=state.v8.books.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!b){b={id:uid(),name:n,category:({rel:"Religion",history:"History",ir:"Other",book:"Other"})[s.category]||"Other",legacy:true};state.v8.books.push(b);}if(!s.bookId)s.bookId=b.id;});
       }
       const persist=()=>{ensure();save();};
+      function setClassDone(classId,date){
+        ensure();
+        const key=String(date||today())+"_"+String(classId);
+        state.v8.classDone[key]=!state.v8.classDone[key];
+        persist();
+        renderClasses();
+        renderTodayDashboard();
+      }
 const routineStyle=document.createElement("style");routineStyle.textContent=`
 .v8-grid-wrap{width:100%;overflow-x:auto;margin-top:14px;border:1px solid var(--line,#334155);border-radius:12px}
 .v8-grid-inner{min-width:900px}
@@ -2620,12 +2580,16 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         document.querySelectorAll("[data-v8del]").forEach(b=>b.onclick=async()=>{if(await plannerConfirm("Delete this class?")){state.v8.classes=state.v8.classes.filter(x=>x.id!==b.dataset.v8del);persist();renderClasses();}});
         const now=new Date(),t=pad(now.getHours())+":"+pad(now.getMinutes()),current=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&c.day===now.getDay()&&c.start<=t&&c.end>t):[];
         const todayClasses=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&c.day===now.getDay()):[];
-        $("#v8Today").innerHTML=todayClasses.map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+formatTime(c.start)+'–'+formatTime(c.end)+'</span><button data-v8done="'+c.id+'">'+(state.v8.classDone[today()+"_"+c.id]?"✓ Done":"Mark Done")+'</button></div>').join("")||'<p class="muted">No classes today.</p>';
-        document.querySelectorAll("[data-v8done]").forEach(b=>b.onclick=()=>{let k=today()+"_"+b.dataset.v8done;state.v8.classDone[k]=!state.v8.classDone[k];persist();renderClasses();});
+         $("#v8Today").innerHTML=todayClasses.map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+formatTime(c.start)+'–'+formatTime(c.end)+'</span><button type="button" data-v8done="'+c.id+'">'+(state.v8.classDone[today()+"_"+c.id]?"Undo":"Mark Done")+'</button></div>').join("")||'<p class="muted">'+(state.v8.routineEnabled?"No classes today.":"Turn Classes on to show today’s classes.")+'</p>';
+         $("#v8Today").onclick=e=>{
+           const b=e.target.closest("[data-v8done]");
+           if(!b||!$("#v8Today").contains(b))return;
+           setClassDone(b.dataset.v8done,today());
+         };
         const prior=$("#v8CurrentClass");if(prior)prior.remove();if(current.length){let el=document.createElement("div");el.id="v8CurrentClass";el.className="info";el.style.marginTop="6px";el.innerHTML="<small>Class in progress</small><b>"+safe(current[0].course)+"</b><small class=sub>"+safe(current[0].teacher)+" · "+formatTime(current[0].start)+"–"+formatTime(current[0].end)+"</small>";$("#next").appendChild(el);}
       }
-      $("#v8Enabled").onchange=()=>{state.v8.routineEnabled=$("#v8Enabled").checked;persist();renderClasses();};
-      $("#v8ClassForm").onsubmit=e=>{e.preventDefault();let c={id:editClass||uid(),course:$("#v8Course").value.trim(),code:$("#v8Code").value.trim(),teacher:$("#v8Teacher").value.trim(),day:Number($("#v8Day").value),start:$("#v8Start").value,end:$("#v8End").value};if(c.end<=c.start){plannerAlert("End time must be later than start time.");return;}if(editClass){let i=state.v8.classes.findIndex(x=>x.id===editClass);if(i>=0)state.v8.classes[i]=c;}else state.v8.classes.push(c);editClass=null;$("#v8ClassForm").reset();$("#v8ClassForm").querySelector("button.primary").textContent="Add class";persist();renderClasses();};
+      $("#v8Enabled").onchange=()=>{state.v8.routineEnabled=$("#v8Enabled").checked;persist();renderClasses();renderTodayDashboard();};
+      $("#v8ClassForm").onsubmit=e=>{e.preventDefault();let c={id:editClass||uid(),course:$("#v8Course").value.trim(),code:$("#v8Code").value.trim(),teacher:$("#v8Teacher").value.trim(),day:Number($("#v8Day").value),start:$("#v8Start").value,end:$("#v8End").value};if(c.end<=c.start){plannerAlert("End time must be later than start time.");return;}if(editClass){let i=state.v8.classes.findIndex(x=>x.id===editClass);if(i>=0)state.v8.classes[i]=c;}else state.v8.classes.push(c);editClass=null;$("#v8ClassForm").reset();$("#v8ClassForm").querySelector("button.primary").textContent="Add class";persist();renderClasses();renderTodayDashboard();};
       function renderBooks(){ensure();const books=state.v8.books;books.forEach(b=>{if(!Number.isFinite(Number(b.currentPage)))b.currentPage=state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0);if(Number(b.totalPages)>0&&Number(b.currentPage)>=Number(b.totalPages))b.done=true;});const active=books.filter(b=>!b.done);const completed=books.filter(b=>b.done);const dl=$("#savedBookOptions");if(dl)dl.innerHTML=active.map(b=>'<option value="'+safe(b.name)+'"></option>').join("");$("#activeBookSelect").innerHTML=active.map(b=>'<option value="'+b.id+'">'+safe(b.name)+'</option>').join("")||'<option value="">No books currently being read</option>';$("#v8BookList").innerHTML=active.map(b=>{const total=Number(b.totalPages)||0;const current=Math.max(0,Math.min(total||Infinity,Number.isFinite(Number(b.currentPage))?Number(b.currentPage):state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0)));b.currentPage=current;if(total&&current>=total)b.done=true;const pct=total?Math.min(100,Math.round(current/total*100)):0;return '<div class="prayerline v8-book-row"><div class="v8-book-info"><strong>'+safe(b.name)+'</strong><div class="row" style="gap:6px;margin-top:7px;align-items:center"><input type="number" min="0" max="'+total+'" value="'+current+'" data-v8current="'+b.id+'" aria-label="Current page" placeholder="Page" autocomplete="off" style="width:78px;min-height:38px"><span class="muted">/ '+total+' pages</span></div><span style="display:block;height:5px;background:var(--line);border-radius:8px;margin-top:7px;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:var(--ac)"></i></span></div><div class="v8-book-actions"><button type="button" data-v8plus="5" data-book="'+b.id+'">+5</button><button type="button" data-v8plus="10" data-book="'+b.id+'">+10</button><button type="button" data-v8total="'+b.id+'">Total</button><button type="button" data-v8bookdone="'+b.id+'">Done</button><button type="button" class="danger" data-v8bookdelete="'+b.id+'">Delete</button></div></div>';}).join("")||'<p class="muted">No books currently being read.</p>';$("#v8CompletedBooks").innerHTML=completed.map(b=>'<div class="prayerline"><span>'+safe(b.name)+'</span><details class="book-more"><summary aria-label="Book options">⋮</summary><button type="button" data-v8bookundo="'+b.id+'">Undo completion</button></details></div>').join("")||'<p class="muted">No completed books yet.</p>';document.querySelectorAll("[data-v8current]").forEach(input=>input.onchange=()=>{const b=books.find(x=>x.id===input.dataset.v8current);const n=Number(input.value);if(!b||!Number.isInteger(n)||n<0||n>Number(b.totalPages)){plannerAlert("Enter a page between 0 and the total pages.");renderBooks();return;}const delta=n-Number(b.currentPage||0);b.currentPage=n;if(delta>0){state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.readingLog.push({date:today(),book:b.name,pages:delta});}if(n>=Number(b.totalPages))b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8plus]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.book);if(!b)return;const old=Number(b.currentPage||0);b.currentPage=Math.min(Number(b.totalPages),old+Number(btn.dataset.v8plus));const delta=b.currentPage-old;if(delta>0){state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.readingLog.push({date:today(),book:b.name,pages:delta});}if(b.currentPage>=Number(b.totalPages))b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8total]").forEach(btn=>btn.onclick=async()=>{const b=books.find(x=>x.id===btn.dataset.v8total);if(!b)return;const raw=await plannerPrompt("Total pages in "+b.name+":",String(b.totalPages||""));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n<Number(b.currentPage||0)){plannerAlert("Total pages must be at least the current page.");return;}b.totalPages=n;persist();renderBooks();});document.querySelectorAll("[data-v8bookdone]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.v8bookdone);if(b){b.done=true;persist();renderBooks();}});document.querySelectorAll("[data-v8bookundo]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.v8bookundo);if(!b)return;b.done=false;if(Number(b.totalPages)>0&&Number(b.currentPage)>=Number(b.totalPages))b.currentPage=Math.max(0,Number(b.totalPages)-1);persist();renderBooks();});document.querySelectorAll("[data-v8bookdelete]").forEach(btn=>btn.onclick=async()=>{const b=books.find(x=>x.id===btn.dataset.v8bookdelete);if(!b)return;if(!(await plannerConfirm('Permanently delete "'+b.name+'" and all its reading history?')))return;state.v8.books=state.v8.books.filter(x=>x.id!==b.id);state.v8.readingLog=state.v8.readingLog.filter(x=>String(x.book||"").toLowerCase()!==b.name.toLowerCase());state.tracking.reading=state.tracking.reading.filter(x=>x.bookId!==b.id&&String(x.book||"").toLowerCase()!==b.name.toLowerCase());state.tasks=state.tasks.filter(t=>t.bookId!==b.id&&String(t.bookName||"").toLowerCase()!==b.name.toLowerCase());persist();renderBooks();stats();});}
       $("#v8BookForm").onsubmit=e=>{e.preventDefault();let n=$("#v8BookName").value.trim(),total=Number($("#v8BookTotal").value),start=Number($("#v8BookStart").value);if(state.v8.books.some(b=>b.name.toLowerCase()===n.toLowerCase())){plannerAlert("Book already exists.");return;}if(!Number.isInteger(total)||total<1){plannerAlert("Enter the book's total page count.");return;}if(!Number.isInteger(start)||start<0||start>total){plannerAlert("Current page must be between 0 and total pages.");return;}state.v8.books.push({id:uid(),name:n,category:$("#v8BookCat").value,totalPages:total,currentPage:start,done:start>=total});$("#v8BookForm").reset();$("#v8BookStart").value="0";persist();renderBooks();};
       function renderShop(){let a=state.v8.shopping.filter(x=>!x.purchased),d=state.v8.shopping.filter(x=>x.purchased);const row=(x,isDone)=>'<div class="prayerline" '+(!isDone?'data-reorder-id="'+x.id+'"':'')+'><span>'+safe(x.name)+(isDone&&x.price?'<small class="muted" style="display:block">Price: '+safe(String(x.price))+'</small>':'')+'</span><span class="shop-actions"><button type="button" data-v8buy="'+x.id+'" aria-label="'+(isDone?"Undo purchase":"Mark purchased")+'" title="'+(isDone?"Undo":"Purchased")+'">'+(isDone?"↶":"✓")+'</button>'+(isDone?' <button type="button" data-v8price="'+x.id+'" aria-label="Edit price" title="Price">Price</button>':'')+' <button type="button" data-v8remove="'+x.id+'" aria-label="Delete item" title="Delete">×</button></span></div>';$("#v8Pending").innerHTML=a.map(x=>row(x,false)).join("")||'<p class="muted">Nothing to buy.</p>';$("#v8PurchasedCount").textContent=d.length?"("+d.length+")":"";$("#v8Purchased").innerHTML=d.map(x=>row(x,true)).join("")||'<p class="muted">Nothing purchased yet.</p>';document.querySelectorAll("[data-v8buy]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8buy);if(!x)return;if(!x.purchased){const p=await plannerPrompt("Price (optional). Leave blank to skip:","");if(p!==null&&p.trim())x.price=p.trim();x.purchased=true;}else{x.purchased=false;}persist();renderShop();});document.querySelectorAll("[data-v8price]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8price);if(!x)return;const p=await plannerPrompt("Enter price (leave blank to remove):",String(x.price||""));if(p===null)return;x.price=p.trim();persist();renderShop();});enableLongPressReorder($("#v8Pending"), ".prayerline", ids => { const byId=new Map(state.v8.shopping.map(x=>[x.id,x])); const pending=ids.map(id=>byId.get(id)).filter(Boolean); const purchased=state.v8.shopping.filter(x=>x.purchased); state.v8.shopping=[...pending,...purchased]; persist(); });document.querySelectorAll("[data-v8remove]").forEach(b=>b.onclick=()=>{state.v8.shopping=state.v8.shopping.filter(z=>z.id!==b.dataset.v8remove);persist();renderShop();});}
