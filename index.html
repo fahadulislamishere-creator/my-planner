@@ -1388,7 +1388,8 @@
       if (!confirm("This older device copy may not match Cloud. Continue only if it belongs to the account currently signed in. A backup has been downloaded. Merge it with this account's Cloud data?")) return;
       const previousState = state;
       const conflicts = { count: 0 };
-      state = mergePlannerData(readCloudBase(), legacyDataCandidate, state, conflicts);
+      // No common baseline exists for unassigned legacy data; merge additively instead of treating the current cloud copy as its baseline.
+      state = mergePlannerData(null, legacyDataCandidate, state, conflicts);
       if (!local()) {
         state = previousState;
         status("Merge paused · local data could not be saved");
