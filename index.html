@@ -1381,7 +1381,7 @@
     $("#backupDataBtn").onclick = exportPlannerBackup;
     $("#mergeLegacyBtn").onclick = async () => {
       if (!legacyRecoveryRequired || !legacyBackupDone || !legacyDataCandidate || !user) return;
-      if (!confirm("Older local data has no account ID. Continue only if this data belongs to the account currently signed in. A backup has been downloaded. Merge it with this account's Cloud data?")) return;
+      if (!confirm("This older device copy may not match Cloud. Continue only if it belongs to the account currently signed in. A backup has been downloaded. Merge it with this account's Cloud data?")) return;
       const previousState = state;
       const conflicts = { count: 0 };
       state = mergePlannerData(readCloudBase(), legacyDataCandidate, state, conflicts);
@@ -2035,6 +2035,7 @@
         setCloudVersion(data.updated_at);
         saveRevision++;
         await cloudSave();
+        if (user?.id !== syncUserId) return;
         if(!syncConflict && conflicts.count) status("✓ Synced · local edits kept in "+conflicts.count+" overlapping field(s)");
       } else if (pending && !data?.data?.tasks) {
         if (cloudVersion()) {
@@ -2045,6 +2046,7 @@
         }
         saveRevision++;
         await cloudSave();
+        if (user?.id !== syncUserId) return;
       } else if (data?.data?.tasks) {
         if (legacyDataCandidate && !localDataLoaded) {
           if (sameData(legacyDataCandidate, data.data)) {
@@ -2074,7 +2076,8 @@
           }
         }
         // Do not silently assign an older device copy to a newly signed-in account.
-        if (localDataLoaded && !readCloudBase() && !sameData(state, data.data) && !legacyDataCandidate) {
+        if (localDataLoaded && !readCloudBase() && !sameData(state, data.data)) {
+          if (!legacyDataCandidate) legacyDataCandidate = JSON.parse(JSON.stringify(state));
           legacyRecoveryRequired = true;
           $("#mergeLegacyBtn").classList.add("hide");
           status("Older local data differs · export Backup before merging");
