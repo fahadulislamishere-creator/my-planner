@@ -2554,7 +2554,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       // verse lines. It is displayed separately above, so remove only that
       // prefix from ayah 1 while preserving the actual verse text and numbering.
       function stripOpeningBasmala(text){
-        const clean=x=>x.replace(/[\u064B-\u065F\u0670\u06D6-\u06EDـ\s]/g,"");
+        const clean=x=>x.replace(/\u0671/g,"\u0627").replace(/[\u064B-\u065F\u0670\u06D6-\u06EDـ\s]/g,"");
         const target=clean("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ");
         let matched="",end=0;
         for(const ch of text){
