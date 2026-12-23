@@ -1627,7 +1627,7 @@
       if(!t || t.readingSessionId) return true;
       const eligible=["book","ir","history","rel"].includes(t.cat);
       if(!eligible) return true;
-      state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];
+      state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];state.v8.religious=state.v8.religious||{};state.v8.religious.done=state.v8.religious.done||{};state.v8.religious.adhkar=Array.isArray(state.v8.religious.adhkar)?state.v8.religious.adhkar:[];
       state.tracking=state.tracking||{};state.tracking.reading=Array.isArray(state.tracking.reading)?state.tracking.reading:[];
       let book=state.v8.books.find(b=>b.id===t.bookId)||findKnownBook(t.title,t.bookName);
       let name=(t.bookName||(book&&book.name)||String(t.title||"").replace(/^read(?:ing)?\s*[:\-]?\s*/i,"").trim()).trim();
@@ -2536,16 +2536,110 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
 .v8-book-actions .danger{color:var(--danger);border-color:var(--danger);}
 `;document.head.appendChild(routineStyle);
       const sec=document.createElement("section");sec.id="v8modules";sec.className="hide";
-      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="classes">🎓 Classes</button><button data-v8="books">📚 Library</button></div></div>'+
+      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="classes">🎓 Classes</button><button data-v8="books">📚 Library</button><button data-v8="religion">🤲 Religious</button></div></div>'+
       '<div class="card v8page" id="v8classes"><h2>Class Routine</h2><label class="v8-switch-row" for="v8Enabled"><span class="v8-switch-copy"><strong>Classes</strong><small>Show classes in Today</small></span><input id="v8Enabled" type="checkbox" role="switch" aria-label="Show classes in Today"><span class="v8-switch-ui" aria-hidden="true"></span></label><form id="v8ClassForm" class="grid"><label>Subject / Course<input id="v8Course" required maxlength="100" placeholder="e.g. Physics"></label><label>Course code / Room<input id="v8Code" maxlength="60" placeholder="e.g. 113 or A2"></label><label>Teacher<input id="v8Teacher" maxlength="100"></label><div class="row-2"><label>Day<select id="v8Day">'+days.map(d=>'<option value="'+d[1]+'">'+d[0]+'</option>').join("")+'</select></label><label>Start<select id="v8Start" required><option value="08:00">8 AM</option><option value="09:00">9 AM</option><option value="10:00">10 AM</option><option value="11:00">11 AM</option><option value="12:00">12 PM</option><option value="13:00">1 PM</option><option value="14:00">2 PM</option><option value="15:00">3 PM</option><option value="16:00">4 PM</option></select></label></div><div class="row-2"><label>End<select id="v8End" required><option value="09:00">9 AM</option><option value="10:00">10 AM</option><option value="11:00">11 AM</option><option value="12:00">12 PM</option><option value="13:00">1 PM</option><option value="14:00">2 PM</option><option value="15:00">3 PM</option><option value="16:00">4 PM</option><option value="17:00">5 PM</option></select></label><button class="primary">Add class</button></div></form><div id="v8Routine"></div><h3>Today</h3><div id="v8Today"></div></div>'+
+      '<div class="card v8page hide" id="v8religion"><h2>Religious Activities</h2><div class="quick" id="religionModes"><button type="button" data-rmode="morning" class="on">Morning</button><button type="button" data-rmode="before_sleep">Before Sleep</button></div><div id="religionSummary" class="info" style="margin-top:8px"></div><div id="religionSurahList"></div><div id="religionAdhkarList"></div><details class="religion-add-details"><summary>＋ Add Adhkar</summary><form id="religionAdhkarForm" class="grid"><label>Arabic<textarea id="religionAdhkarArabic" class="quran-arabic" dir="rtl" lang="ar" rows="3" required maxlength="5000"></textarea></label><label>বাংলা অর্থ<textarea id="religionAdhkarMeaning" rows="3" maxlength="5000"></textarea></label><label>Routine<select id="religionAdhkarSlot"><option value="morning">Morning</option><option value="before_sleep">Before Sleep</option></select></label><button class="primary">Save Adhkar</button></form></details><p class="muted" style="font-size:11px;margin-top:10px">Quran text: Tanzil Uthmani · Hafs ‘an Asim. <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil Project</a></p></div>'+
       '<div class="card v8page hide" id="v8books"><h2>Library</h2><form id="v8BookForm" class="grid" autocomplete="off"><label>Book name<input id="v8BookName" required autocomplete="off"></label><label>Category<select id="v8BookCat"><option>Academic</option><option>General Reading</option><option>International Relations</option><option>History</option><option>Religion</option><option>Fiction</option><option>Biography</option><option>Other</option></select></label><label>Total pages<input id="v8BookTotal" type="number" min="1" step="1" required placeholder="Total pages" autocomplete="off"></label><label>Current page (where you are now)<input id="v8BookStart" type="number" min="0" step="1" value="0" required placeholder="Starting page" autocomplete="off"></label><button class="primary">Add Book</button></form><h3>Currently Reading</h3><div id="v8BookList"></div><h3 style="margin-top:18px">Completed Books</h3><div id="v8CompletedBooks"></div></div>'+
       '';
       $("#app").insertBefore(sec,document.querySelector("nav.bottom-nav"));
       const account=document.querySelector("#progress .card:last-child");
       const openBtn=document.createElement("button");openBtn.type="button";openBtn.className="primary full";openBtn.textContent="Open Life Modules";openBtn.style.marginBottom="10px";openBtn.onclick=openModules;account.insertBefore(openBtn,account.firstChild);
-      function openModules(){["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));renderAll();}
+      function openModules(){["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8classes").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="classes"));renderAll();}
       $("#v8Back").onclick=()=>switchTab("progress");
-      document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");});
+      document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.v8==="religion")renderReligion();});
+      /* Religious Activities — user-scoped completion + custom adhkar. Quran text is loaded verbatim from Tanzil Uthmani. */
+      let religionMode="morning", quranLines=null, quranLoadPromise=null, religionReaderKey=null;
+      const religionSurahs=[
+        {key:"rahman",name:"Surah Ar-Rahman",surah:55,count:78,slot:"morning"},
+        {key:"yasin",name:"Surah Yasin",surah:36,count:83,slot:"morning"},
+        {key:"kahf10",name:"Surah Al-Kahf · First 10 Ayat",surah:18,count:10,slot:"morning",friday:true},
+        {key:"ikhlas",name:"Surah Al-Ikhlas",surah:112,count:4,slot:"before_sleep"},
+        {key:"falaq",name:"Surah Al-Falaq",surah:113,count:5,slot:"before_sleep"},
+        {key:"nas",name:"Surah An-Nas",surah:114,count:6,slot:"before_sleep"},
+        {key:"mulk",name:"Surah Al-Mulk",surah:67,count:30,slot:"before_sleep"},
+        {key:"waqiah",name:"Surah Al-Waqi‘ah",surah:56,count:96,slot:"before_sleep"}
+      ];
+      const quranVerseCounts=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+      const quranStartLine=surah=>quranVerseCounts.slice(0,surah-1).reduce((a,b)=>a+b,0);
+      function loadQuranText(){
+        if(quranLines)return Promise.resolve(quranLines);
+        if(!quranLoadPromise)quranLoadPromise=fetch("https://cdn.jsdelivr.net/gh/iptvchecker/content-tanzil@main/tanzil-uthmani-1.1.txt").then(r=>{if(!r.ok)throw new Error("Quran text could not be loaded");return r.text();}).then(t=>{quranLines=t.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x&&!x.startsWith("#"));if(quranLines.length<6236)throw new Error("Quran text source is incomplete");return quranLines;}).catch(e=>{quranLoadPromise=null;throw e;});
+        return quranLoadPromise;
+      }
+      function religionTodayKey(){return today();}
+      function religionDone(key){return !!state.v8.religious.done[religionTodayKey()+"_"+key];}
+      function renderReligion(){
+        ensure();
+        document.querySelectorAll("[data-rmode]").forEach(b=>b.classList.toggle("on",b.dataset.rmode===religionMode));
+        const dayIsFriday=new Date().getDay()===5;
+        const surahs=religionSurahs.filter(x=>x.slot===religionMode);
+        const adhkar=state.v8.religious.adhkar.filter(x=>x.slot===religionMode);
+        const completed=surahs.filter(x=>!x.friday||dayIsFriday).filter(x=>religionDone(x.key)).length+adhkar.filter(x=>religionDone("adhkar_"+x.id)).length;
+        const total=surahs.filter(x=>!x.friday||dayIsFriday).length+adhkar.length;
+        $("#religionSummary").textContent=completed+" of "+total+" completed today";
+        $("#religionSurahList").innerHTML=surahs.map(x=>'<div class="religion-surah-row"><button type="button" class="religion-surah-open" data-surah="'+x.key+'"><span>'+safe(x.name)+(x.friday&&!dayIsFriday?' · Friday only':'')+'</span><span class="religion-status">'+(religionDone(x.key)?'✓ Done':'›')+'</span></button></div>').join("");
+        $("#religionAdhkarList").innerHTML=adhkar.map((x,i)=>'<article class="religion-adhkar"><div class="religion-adhkar-ar" dir="rtl" lang="ar">'+safe(x.arabic)+'</div>'+(x.meaning?'<p class="religion-adhkar-meaning">'+safe(x.meaning)+'</p>':'')+'<div class="religion-adhkar-actions"><button type="button" data-adhkar-done="'+x.id+'">'+(religionDone("adhkar_"+x.id)?"✓ Done":"Mark done")+'</button><button type="button" aria-label="Edit adhkar" data-adhkar-edit="'+x.id+'">✎</button><button type="button" aria-label="Delete adhkar" data-adhkar-delete="'+x.id+'">×</button></div></article>').join("");
+        document.querySelectorAll("[data-rmode]").forEach(b=>b.onclick=()=>{religionMode=b.dataset.rmode;renderReligion();});
+        document.querySelectorAll("[data-surah]").forEach(b=>b.onclick=()=>openReligionReader(b.dataset.surah));
+        document.querySelectorAll("[data-adhkar-done]").forEach(b=>b.onclick=()=>{const k="adhkar_"+b.dataset.adhkarDone;state.v8.religious.done[religionTodayKey()+"_"+k]=!religionDone(k);persist();renderReligion();});
+        document.querySelectorAll("[data-adhkar-edit]").forEach(b=>b.onclick=async()=>{const x=state.v8.religious.adhkar.find(a=>a.id===b.dataset.adhkarEdit);if(!x)return;const a=await plannerPrompt("Arabic text:",x.arabic);if(a===null)return;const m=await plannerPrompt("বাংলা অর্থ:",x.meaning||"");if(m===null)return;x.arabic=a.trim();x.meaning=m.trim();persist();renderReligion();});
+        document.querySelectorAll("[data-adhkar-delete]").forEach(b=>b.onclick=async()=>{if(!(await plannerConfirm("Delete this adhkar?")))return;state.v8.religious.adhkar=state.v8.religious.adhkar.filter(x=>x.id!==b.dataset.adhkarDelete);persist();renderReligion();});
+      }
+      document.querySelectorAll("[data-rmode]").forEach(b=>b.onclick=()=>{religionMode=b.dataset.rmode;renderReligion();});
+      $("#religionAdhkarForm").onsubmit=e=>{e.preventDefault();const arabic=$("#religionAdhkarArabic").value.trim();if(!arabic)return;state.v8.religious.adhkar.push({id:uid(),arabic,meaning:$("#religionAdhkarMeaning").value.trim(),slot:$("#religionAdhkarSlot").value});$("#religionAdhkarForm").reset();persist();renderReligion();};
+      function ensureReligionReader(){
+        if($("#religionReaderOverlay"))return;
+        const style=document.createElement("style");
+        style.textContent=`
+          @font-face{font-family:"KFGQPC HAFS Uthmanic Script";src:url("https://db.onlinewebfonts.com/c/468122624d514e5acbeeb79e4e9f3d88?family=KFGQPC+HAFS+Uthmanic+Script") format("woff2");font-display:swap}
+          #v8religion .religion-surah-row{border-bottom:1px solid var(--bd)}
+          #v8religion .religion-surah-open{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;background:transparent;border:0;padding:13px 4px;min-height:48px;font-weight:600}
+          #v8religion .religion-status{color:var(--ac);font-size:13px}
+          #v8religion .religion-adhkar{border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:9px}
+          #v8religion .religion-adhkar-ar,.religion-reader-text{font-family:"KFGQPC HAFS Uthmanic Script","Noto Naskh Arabic","Amiri",serif;direction:rtl;text-align:justify;font-size:25px;line-height:2.15}
+          #v8religion .religion-adhkar-meaning{white-space:pre-wrap;color:var(--mu);margin:8px 0}
+          #v8religion .religion-adhkar-actions{display:flex;justify-content:flex-end;gap:5px}
+          #v8religion .religion-adhkar-actions button{min-height:32px;padding:4px 9px;font-size:12px}
+          #v8religion .religion-add-details{margin-top:12px;border:1px solid var(--bd);border-radius:10px;padding:0 10px}
+          #v8religion .religion-add-details summary{padding:10px 0;cursor:pointer;font-weight:600}
+          #religionReaderOverlay{position:fixed;inset:0;z-index:10000;background:#f8f5ed;color:#24211c;display:none;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));}
+          #religionReaderOverlay.open{display:block}
+          .religion-reader-top{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:780px;margin:0 auto 18px}
+          .religion-reader-top button{min-height:38px;padding:7px 12px}
+          .religion-reader-page{max-width:780px;margin:0 auto;background:#fffdf8;border:1px solid #e4ddce;border-radius:5px;padding:22px 18px 28px;box-shadow:0 3px 18px #332a1a0c}
+          .religion-reader-title{text-align:center;font-size:15px;font-weight:700;margin:0 0 18px;color:#554c3d}
+          .religion-reader-text{font-size:27px;line-height:2.25;text-align:justify;word-spacing:1px}
+          .religion-ayah{white-space:normal}
+          .religion-ayah-marker{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;border:1px solid #b9a77e;border-radius:50%;font:12px/1.4 serif;width:25px;height:25px;margin:0 4px;color:#75613d}
+          .religion-reader-actions{max-width:780px;margin:14px auto;display:flex;justify-content:center;gap:10px}
+          .religion-reader-actions button{min-height:42px;padding:9px 18px}
+          @media(max-width:600px){#religionReaderOverlay{padding-left:10px;padding-right:10px}.religion-reader-page{padding:17px 12px 22px}.religion-reader-text{font-size:25px;line-height:2.2}}
+        `;
+        document.head.appendChild(style);
+        const overlay=document.createElement("div");overlay.id="religionReaderOverlay";overlay.innerHTML='<div class="religion-reader-top"><button type="button" id="religionReaderBack">← Back</button><span id="religionReaderCounter" class="muted"></span></div><div class="religion-reader-page"><h2 id="religionReaderTitle" class="religion-reader-title"></h2><div id="religionReaderText" class="religion-reader-text" dir="rtl" lang="ar"></div></div><div class="religion-reader-actions"><button type="button" id="religionReaderDone" class="primary">✓ Done reading</button></div>';
+        document.body.appendChild(overlay);
+        $("#religionReaderBack").onclick=()=>overlay.classList.remove("open");
+        $("#religionReaderDone").onclick=()=>{if(!religionReaderKey)return;state.v8.religious.done[religionTodayKey()+"_"+religionReaderKey]=true;persist();overlay.classList.remove("open");renderReligion();};
+      }
+      async function openReligionReader(key){
+        const item=religionSurahs.find(x=>x.key===key);if(!item)return;
+        if(item.friday&&new Date().getDay()!==5){plannerAlert("This reading is scheduled for Friday.");return;}
+        ensureReligionReader();religionReaderKey=key;
+        $("#religionReaderOverlay").classList.add("open");
+        $("#religionReaderTitle").textContent=item.name;
+        $("#religionReaderCounter").textContent=item.count+" ayat";
+        $("#religionReaderText").textContent="Loading Quran text…";
+        $("#religionReaderDone").disabled=true;
+        try{
+          const lines=await loadQuranText(),start=quranStartLine(item.surah),verses=lines.slice(start,start+item.count);
+          if(verses.length!==item.count)throw new Error("Verse count mismatch");
+          $("#religionReaderText").innerHTML=verses.map((v,i)=>'<span class="religion-ayah">'+safe(v)+'</span><span class="religion-ayah-marker" aria-label="Ayah '+(i+1)+'">'+(i+1)+'</span> ').join("");
+          $("#religionReaderDone").disabled=false;
+        }catch(err){$("#religionReaderText").textContent="Quran text could not be loaded. Please check your internet connection and try again.";plannerAlert("Quran text source unavailable.");}
+      }
+      ensureReligionReader();
+      const quranFontLink=document.createElement("link");quranFontLink.rel="stylesheet";quranFontLink.href="https://db.onlinewebfonts.com/c/468122624d514e5acbeeb79e4e9f3d88?family=KFGQPC+HAFS+Uthmanic+Script";document.head.appendChild(quranFontLink);
+      let editClass=null;
       let editClass=null;
       function renderClasses(){
         ensure();$("#v8Enabled").checked=state.v8.routineEnabled;
