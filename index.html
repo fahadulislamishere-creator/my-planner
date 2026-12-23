@@ -2550,6 +2550,21 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         if(!quranLoadPromise)quranLoadPromise=fetch("https://cdn.jsdelivr.net/gh/iptvchecker/content-tanzil@main/tanzil-uthmani-1.1.txt").then(r=>{if(!r.ok)throw new Error("Quran text could not be loaded");return r.text();}).then(t=>{quranLines=t.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x&&!x.startsWith("#"));if(quranLines.length<6236)throw new Error("Quran text source is incomplete");return quranLines;}).catch(e=>{quranLoadPromise=null;throw e;});
         return quranLoadPromise;
       }
+      // Tanzil includes the opening Basmala at the start of many surah-first
+      // verse lines. It is displayed separately above, so remove only that
+      // prefix from ayah 1 while preserving the actual verse text and numbering.
+      function stripOpeningBasmala(text){
+        const clean=x=>x.replace(/[\\u064B-\\u065F\\u0670\\u06D6-\\u06EDـ\\s]/g,"");
+        const target=clean("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ");
+        let matched="",end=0;
+        for(const ch of text){
+          matched+=clean(ch);end+=ch.length;
+          if(matched===target)break;
+          if(!target.startsWith(matched))return text;
+        }
+        if(matched!==target)return text;
+        return text.slice(end).replace(/^[\\s۞۝۩]+/,"").trim();
+      }
       function religionTodayKey(){return today();}
       function religionDone(key){return !!state.v8.religious.done[religionTodayKey()+"_"+key];}
       function renderReligion(){
@@ -2617,6 +2632,8 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         try{
           const lines=await loadQuranText(),start=quranStartLine(item.surah),verses=lines.slice(start,start+item.count);
           if(verses.length!==item.count)throw new Error("Verse count mismatch");
+          verses[0]=stripOpeningBasmala(verses[0]);
+          if(!verses[0])throw new Error("First ayah is missing after removing the separate Basmala");
           $("#religionReaderText").innerHTML='<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div><div class="religion-verses">'+verses.map((v,i)=>'<span class="religion-ayah">'+safe(v)+'</span><span class="religion-ayah-marker" aria-label="Ayah '+(i+1)+'">'+(i+1)+'</span> ').join("")+'</div>';
           $("#religionReaderDone").disabled=false;
         }catch(err){$("#religionReaderText").textContent="Quran text could not be loaded. Please check your internet connection and try again.";plannerAlert("Quran text source unavailable.");}
