@@ -2640,7 +2640,6 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       ensureReligionReader();
       const quranFontLink=document.createElement("link");quranFontLink.rel="stylesheet";quranFontLink.href="https://db.onlinewebfonts.com/c/468122624d514e5acbeeb79e4e9f3d88?family=KFGQPC+HAFS+Uthmanic+Script";document.head.appendChild(quranFontLink);
       let editClass=null;
-      let editClass=null;
       function renderClasses(){
         ensure();$("#v8Enabled").checked=state.v8.routineEnabled;
         const cs=state.v8.classes.slice().sort((a,b)=>a.day-b.day||a.start.localeCompare(b.start));
