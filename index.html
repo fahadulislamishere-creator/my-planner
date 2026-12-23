@@ -1133,7 +1133,9 @@
     let editingId = null;
     let expandedTaskId = null;
     let progressGroup = "salat";
-    let notifiedKeys = new Set(JSON.parse(localStorage.getItem("myplanner_notified") || "[]"));
+    let notifiedKeys = new Set();
+    let defaultPlannerState = null;
+    let legacyDataCandidate = null;
 
     const GROUPS = {
       salat: { label: "🤲 Salat", cats: ["namaz"], hint: "Track each of the five daily prayers separately" },
@@ -1227,9 +1229,46 @@
       $("#sync").textContent = s;
     }
 
+    function userStorageKey(name) {
+      return user && user.id ? name + "::" + user.id : null;
+    }
+
+    function captureLegacyDataForUser() {
+      if (!user) return null;
+      try {
+        const quarantineKey = userStorageKey("myplanner_legacy_candidate");
+        const quarantined = JSON.parse(localStorage.getItem(quarantineKey) || "null");
+        if (quarantined?.tasks) {
+          legacyRecoveryRequired = true;
+          return quarantined;
+        }
+
+        // Legacy records have no account ID. Quarantine them for one signed-in
+        // account, but never load them into the live planner automatically.
+        if (localStorage.getItem(userStorageKey("myplanner"))) return null;
+        const claimedBy = localStorage.getItem("myplanner_legacy_claimed_by");
+        const reservedBy = localStorage.getItem("myplanner_legacy_reserved_by");
+        if ((claimedBy && claimedBy !== user.id) || (reservedBy && reservedBy !== user.id)) return null;
+
+        const raw = localStorage.getItem("myplanner") || localStorage.getItem("planner");
+        const candidate = JSON.parse(raw || "null");
+        if (!candidate?.tasks) return null;
+
+        if (!reservedBy) localStorage.setItem("myplanner_legacy_reserved_by", user.id);
+        localStorage.setItem(quarantineKey, JSON.stringify(candidate));
+        legacyRecoveryRequired = true;
+        return candidate;
+      } catch (e) {
+        status("Older local data could not be checked safely");
+        return null;
+      }
+    }
+
     function local() {
       try {
-        localStorage.setItem("myplanner", JSON.stringify(state));
+        const key = userStorageKey("myplanner");
+        if (!key) return false;
+        localStorage.setItem(key, JSON.stringify(state));
         localDataLoaded = true;
         return true;
       } catch (e) {
@@ -1239,10 +1278,20 @@
     }
 
     function localLoad() {
+      // Reset first so a missing or unreadable account key can never leave the
+      // previous account's in-memory planner visible after an account switch.
+      state = defaultPlannerState
+        ? JSON.parse(JSON.stringify(defaultPlannerState))
+        : { tasks: [], tracking: { days: {}, reading: [] } };
+      localDataLoaded = false;
+      pendingSync = false;
       try {
-        let x = JSON.parse(localStorage.getItem("myplanner") || localStorage.getItem("planner") || "null");
+        const key = userStorageKey("myplanner");
+        if (!key) return false;
+        const x = JSON.parse(localStorage.getItem(key) || "null");
         if (x?.tasks) state = x;
         localDataLoaded = !!x?.tasks;
+        pendingSync = localStorage.getItem(userStorageKey("myplanner_pending")) === "1";
         return localDataLoaded;
       } catch (e) {
         status("Local data could not be read");
@@ -1251,16 +1300,19 @@
     }
 
     function hasPendingLocal() {
+      if (!user) return false;
       if (pendingSync) return true;
-      try { return localStorage.getItem("myplanner_pending") === "1"; }
+      try { return localStorage.getItem(userStorageKey("myplanner_pending")) === "1"; }
       catch (e) { return false; }
     }
 
     function setPendingLocal(value) {
+      if (!user) return false;
       pendingSync = !!value;
       try {
-        if (pendingSync) localStorage.setItem("myplanner_pending", "1");
-        else localStorage.removeItem("myplanner_pending");
+        const key = userStorageKey("myplanner_pending");
+        if (pendingSync) localStorage.setItem(key, "1");
+        else localStorage.removeItem(key);
         return true;
       } catch (e) {
         status("Local storage unavailable · sync state kept for this session");
@@ -1269,27 +1321,30 @@
     }
 
     function cloudVersion() {
-      try { return localStorage.getItem("myplanner_cloud_updated_at") || ""; }
+      try { return user ? localStorage.getItem(userStorageKey("myplanner_cloud_updated_at")) || "" : ""; }
       catch (e) { return ""; }
     }
 
     function setCloudVersion(value) {
+      if (!user) return;
       try {
-        if (value) localStorage.setItem("myplanner_cloud_updated_at", value);
-        else localStorage.removeItem("myplanner_cloud_updated_at");
+        const key = userStorageKey("myplanner_cloud_updated_at");
+        if (value) localStorage.setItem(key, value);
+        else localStorage.removeItem(key);
       } catch (e) {
         status("Cloud synced · local sync marker could not be saved");
       }
     }
 
     function readCloudBase() {
-      try { return JSON.parse(localStorage.getItem("myplanner_cloud_base") || "null"); }
+      try { return user ? JSON.parse(localStorage.getItem(userStorageKey("myplanner_cloud_base")) || "null") : null; }
       catch (e) { return null; }
     }
 
     function setCloudBase(value) {
+      if (!user) return false;
       try {
-        localStorage.setItem("myplanner_cloud_base", JSON.stringify(value));
+        localStorage.setItem(userStorageKey("myplanner_cloud_base"), JSON.stringify(value));
         return true;
       } catch (e) {
         status("Synced · local merge history could not be saved");
@@ -1303,7 +1358,8 @@
           format: "my-planner-backup",
           version: 1,
           exported_at: new Date().toISOString(),
-          data: state
+          data: state,
+          ...(legacyDataCandidate ? { legacy_data: legacyDataCandidate, legacy_data_note: "Unassigned older device data; merge only if it belongs to the signed-in account." } : {})
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
         const url = URL.createObjectURL(blob);
@@ -1328,21 +1384,36 @@
 
     $("#backupDataBtn").onclick = exportPlannerBackup;
     $("#mergeLegacyBtn").onclick = async () => {
-      if (!legacyRecoveryRequired || !legacyBackupDone) return;
-      if (!confirm("A backup has been downloaded. Merge this device's older local data with Cloud now? Conflicting or deleted records may need manual review.")) return;
-      legacyRecoveryRequired = false;
-      $("#mergeLegacyBtn").classList.add("hide");
-      setPendingLocal(true);
-      setCloudBase(null);
-      status("Merging backed-up local data…");
-      try {
-        await cloudLoad();
-        if (!syncConflict) subscribe();
-      } catch (e) {
-        legacyRecoveryRequired = true;
-        $("#mergeLegacyBtn").classList.remove("hide");
-        status("Merge failed · local data and backup kept");
+      if (!legacyRecoveryRequired || !legacyBackupDone || !legacyDataCandidate || !user) return;
+      if (!confirm("This older device copy may not match Cloud. Continue only if it belongs to the account currently signed in. A backup has been downloaded. Merge it with this account's Cloud data?")) return;
+      const previousState = state;
+      const conflicts = { count: 0 };
+      // No common baseline exists for unassigned legacy data; merge additively instead of treating the current cloud copy as its baseline.
+      state = mergePlannerData(null, legacyDataCandidate, state, conflicts);
+      if (!local()) {
+        state = previousState;
+        status("Merge paused · local data could not be saved");
+        return;
       }
+      saveRevision++;
+      setPendingLocal(true);
+      try {
+        localStorage.setItem("myplanner_legacy_claimed_by", user.id);
+        localStorage.removeItem(userStorageKey("myplanner_legacy_candidate"));
+        localStorage.removeItem("myplanner_legacy_reserved_by");
+      } catch (e) {
+        status("Merged locally · account ownership marker could not be saved");
+      }
+      legacyDataCandidate = null;
+      legacyRecoveryRequired = false;
+      legacyBackupDone = false;
+      $("#mergeLegacyBtn").classList.add("hide");
+      status("Local data merged · syncing…");
+      if (navigator.onLine) await cloudSave();
+      else status("Offline · merged data saved locally");
+      render();
+      renderTracking();
+      if (!syncConflict) subscribe();
     };
 
     function sameData(a, b) {
@@ -1772,7 +1843,7 @@
         if(now>=triggerMs&&now<=startMs+60000&&!notifiedKeys.has(key)){
           notifiedKeys.add(key);
           try{
-            localStorage.setItem("myplanner_notified",JSON.stringify([...notifiedKeys].slice(-50)));
+            if (user) localStorage.setItem(userStorageKey("myplanner_notified"),JSON.stringify([...notifiedKeys].slice(-50)));
             if(document.visibilityState==="visible")playReminderSound();
             const notice={body:remindMins>0?"Starts in "+remindMins+" min ("+t.time+")":"Starting now ("+t.time+")",tag:key,icon:"./icon.svg",badge:"./icon.svg",silent:false,vibrate:[250,100,250]};
             if("serviceWorker"in navigator)navigator.serviceWorker.ready.then(reg=>reg.showNotification("Up Next: "+t.title,notice)).catch(()=>new Notification("Up Next: "+t.title,notice));
@@ -1952,10 +2023,12 @@
 
     async function cloudLoad() {
       if (!user || !db || !navigator.onLine) throw new Error("Cloud unavailable");
+      const syncUserId = user.id;
       status("Checking sync…");
       const pending = hasPendingLocal();
       const { data, error } = await db.from("planner_data")
-        .select("data, updated_at").eq("user_id", user.id).maybeSingle();
+        .select("data, updated_at").eq("user_id", syncUserId).maybeSingle();
+      if (user?.id !== syncUserId) return;
       if (error) throw error;
 
       if (pending && data?.data?.tasks) {
@@ -1967,6 +2040,7 @@
         setCloudVersion(data.updated_at);
         saveRevision++;
         await cloudSave();
+        if (user?.id !== syncUserId) return;
         if(!syncConflict && conflicts.count) status("✓ Synced · local edits kept in "+conflicts.count+" overlapping field(s)");
       } else if (pending && !data?.data?.tasks) {
         if (cloudVersion()) {
@@ -1977,10 +2051,38 @@
         }
         saveRevision++;
         await cloudSave();
+        if (user?.id !== syncUserId) return;
       } else if (data?.data?.tasks) {
-        // Legacy clients did not persist a pending marker or a last-synced
-        // baseline. Never replace a differing local copy before the user exports it.
+        if (legacyDataCandidate && !localDataLoaded) {
+          if (sameData(legacyDataCandidate, data.data)) {
+            state = data.data;
+            localDataLoaded = true;
+            setCloudVersion(data.updated_at);
+            setCloudBase(data.data);
+            local();
+            try {
+              localStorage.setItem("myplanner_legacy_claimed_by", syncUserId);
+              localStorage.removeItem(userStorageKey("myplanner_legacy_candidate"));
+              localStorage.removeItem("myplanner_legacy_reserved_by");
+            } catch (e) {}
+            legacyDataCandidate = null;
+            legacyRecoveryRequired = false;
+          } else {
+            state = data.data;
+            localDataLoaded = true;
+            setCloudVersion(data.updated_at);
+            setCloudBase(data.data);
+            local();
+            legacyRecoveryRequired = true;
+            status("Older unassigned local data found · export Backup before merging");
+            render();
+            renderTracking();
+            return;
+          }
+        }
+        // Do not silently assign an older device copy to a newly signed-in account.
         if (localDataLoaded && !readCloudBase() && !sameData(state, data.data)) {
+          if (!legacyDataCandidate) legacyDataCandidate = JSON.parse(JSON.stringify(state));
           legacyRecoveryRequired = true;
           $("#mergeLegacyBtn").classList.add("hide");
           status("Older local data differs · export Backup before merging");
@@ -1996,23 +2098,30 @@
         renderTracking();
         status("✓ Synced");
       } else {
-        // First cloud save for a genuinely new account.
+        // Create an empty cloud row for this account. Legacy device data remains
+        // quarantined until the user explicitly confirms that it belongs here.
         saveRevision++;
         setPendingLocal(true);
         await cloudSave();
+        if (user?.id !== syncUserId) return;
+        if (legacyDataCandidate) {
+          legacyRecoveryRequired = true;
+          status("Older unassigned local data found · export Backup before merging");
+        }
       }
       checkNotifications();
     }
 
     async function cloudSave() {
-      if (!user || !db) return;
+      if (!user || !db) return false;
+      const syncUserId = user.id;
       if (!navigator.onLine) {
         status("Offline · changes saved locally");
-        return;
+        return false;
       }
       if (saving) {
         saveRequestedWhileSaving=true;
-        return;
+        return false;
       }
       saving=true;
       status("Syncing…");
@@ -2023,7 +2132,8 @@
           attempts++;
           const revision=saveRevision;
           const {data:current,error:readError}=await db.from("planner_data")
-            .select("data, updated_at").eq("user_id",user.id).maybeSingle();
+            .select("data, updated_at").eq("user_id",syncUserId).maybeSingle();
+          if(user?.id !== syncUserId) return false;
           if(readError) throw readError;
 
           let snapshot=JSON.parse(JSON.stringify(state));
@@ -2041,8 +2151,9 @@
             const nextTime=new Date(Math.max(Date.now(),(Date.parse(current.updated_at)||0)+1)).toISOString();
             const result=await db.from("planner_data")
               .update({data:snapshot,updated_at:nextTime})
-              .eq("user_id",user.id).eq("updated_at",current.updated_at)
+              .eq("user_id",syncUserId).eq("updated_at",current.updated_at)
               .select("data, updated_at").maybeSingle();
+            if(user?.id !== syncUserId) return false;
             if(result.error) throw result.error;
             if(!result.data) continue; // another device wrote first; fetch and merge again
             setCloudVersion(result.data.updated_at);
@@ -2054,8 +2165,9 @@
               return;
             }
             const inserted=await db.from("planner_data")
-              .insert({user_id:user.id,data:snapshot,updated_at:new Date().toISOString()})
+              .insert({user_id:syncUserId,data:snapshot,updated_at:new Date().toISOString()})
               .select("data, updated_at").maybeSingle();
+            if(user?.id !== syncUserId) return false;
             if(inserted.error) {
               if(inserted.error.code==="23505") continue; // another device created the row
               throw inserted.error;
@@ -2078,7 +2190,7 @@
             : "✓ Synced");
           render();
           renderTracking();
-          return;
+          return true;
         }
         if(hasPendingLocal() && attempts>=6) {
           status("Sync busy · will retry automatically");
@@ -2093,6 +2205,7 @@
           window.syncRetryTimer=setTimeout(()=>cloudLoad().catch(()=>{}),retryDelay);
           retryDelay=Math.min(retryDelay*2,60000);
         }
+        return false;
       } finally {
         saving=false;
         if(saveRequestedWhileSaving) {
@@ -2103,6 +2216,7 @@
     }
 
     function save() {
+      if (!user) return;
       saveRevision++;
       const stored = local();
       setPendingLocal(true);
@@ -2113,9 +2227,12 @@
     }
 
     function subscribe() {
+      if (!user || !db) return;
+      const syncUserId = user.id;
       if (channel) db.removeChannel(channel);
       channel = db.channel("planner-sync")
-        .on("postgres_changes", { event: "*", schema: "public", table: "planner_data", filter: "user_id=eq." + user.id }, p => {
+        .on("postgres_changes", { event: "*", schema: "public", table: "planner_data", filter: "user_id=eq." + syncUserId }, p => {
+          if (user?.id !== syncUserId) return;
           if (p.eventType === "DELETE") {
             syncConflict = true;
             status("Cloud record deleted · local data kept");
@@ -2138,6 +2255,7 @@
           status("✓ Updated");
         })
         .subscribe((subscriptionStatus) => {
+          if (user?.id !== syncUserId) return;
           if (subscriptionStatus === "SUBSCRIBED") {
             if (!hasPendingLocal()) status("✓ Connected");
           } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT" || subscriptionStatus === "CLOSED") {
@@ -2172,14 +2290,59 @@
       }, 15000);
     }
 
+    function stopUserSync() {
+      if (channel && db) db.removeChannel(channel);
+      channel = null;
+      clearTimeout(window.st);
+      clearTimeout(window.syncRetryTimer);
+      if (syncPollTimer) clearInterval(syncPollTimer);
+      syncPollTimer = null;
+    }
+
+    function resetUserSession() {
+      stopUserSync();
+      user = null;
+      pendingSync = false;
+      localDataLoaded = false;
+      syncConflict = false;
+      legacyRecoveryRequired = false;
+      legacyBackupDone = false;
+      legacyDataCandidate = null;
+      notifiedKeys = new Set();
+      if (defaultPlannerState) state = JSON.parse(JSON.stringify(defaultPlannerState));
+      $("#app").classList.add("hide");
+      $("#auth").classList.remove("hide");
+    }
+
     async function enter(u) {
-      user = u;
+      if (!u?.id) return;
+      if (user?.id && user.id !== u.id) stopUserSync();
+      if (user?.id !== u.id) {
+        pendingSync = false;
+        localDataLoaded = false;
+        syncConflict = false;
+        legacyRecoveryRequired = false;
+        legacyBackupDone = false;
+        legacyDataCandidate = null;
+        user = u;
+        try {
+          notifiedKeys = new Set(JSON.parse(localStorage.getItem(userStorageKey("myplanner_notified")) || "[]"));
+        } catch (e) {
+          notifiedKeys = new Set();
+        }
+        legacyDataCandidate = captureLegacyDataForUser();
+      } else {
+        user = u;
+        if (!legacyDataCandidate) legacyDataCandidate = captureLegacyDataForUser();
+      }
       $("#auth").classList.add("hide");
       $("#app").classList.remove("hide");
       localLoad();
       if (!navigator.onLine) {
         render();
-        status(hasPendingLocal() ? "Offline · changes pending" : "Offline · local data");
+        status(legacyDataCandidate
+          ? "Offline · older local data awaiting account check"
+          : (hasPendingLocal() ? "Offline · changes pending" : "Offline · local data"));
         return;
       }
       try {
@@ -2230,12 +2393,8 @@
       let { data } = await db.auth.getSession();
       if (data.session) await enter(data.session.user);
       db.auth.onAuthStateChange((ev, s) => {
-        if (s?.user && !user) enter(s.user);
-        if (!s) {
-          user = null;
-          $("#app").classList.add("hide");
-          $("#auth").classList.remove("hide");
-        }
+        if (s?.user && user?.id !== s.user.id) enter(s.user);
+        if (!s) resetUserSession();
       });
     }
 
@@ -2263,10 +2422,9 @@
     };
 
     $("#logout").onclick = async () => {
-      if (channel) await db.removeChannel(channel);
-      channel = null;
+      stopUserSync();
       await db.auth.signOut();
-      user = null;
+      resetUserSession();
     };
 
     // Bottom Tab Navigation
@@ -2682,7 +2840,9 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         renderTracking();
       };
       const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
-      ensure();renderDiary();setInterval(()=>{if(user&&state.v8&&state.v8.routineEnabled){let n=new Date(),t=pad(n.getHours())+":"+pad(n.getMinutes()),c=state.v8.classes.filter(x=>x.day===n.getDay()&&x.start<=t&&x.end>t);let el=$("#v8CurrentClass");if(!c.length&&el)el.remove();else if(c.length&&!el)renderClasses();}},30000);
+      ensure();
+      defaultPlannerState = JSON.parse(JSON.stringify(state));
+      renderDiary();setInterval(()=>{if(user&&state.v8&&state.v8.routineEnabled){let n=new Date(),t=pad(n.getHours())+":"+pad(n.getMinutes()),c=state.v8.classes.filter(x=>x.day===n.getDay()&&x.start<=t&&x.end>t);let el=$("#v8CurrentClass");if(!c.length&&el)el.remove();else if(c.length&&!el)renderClasses();}},30000);
     })();
 
     start();
