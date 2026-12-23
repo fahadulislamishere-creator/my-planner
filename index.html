@@ -2046,7 +2046,7 @@
         saveRevision++;
         await cloudSave();
       } else if (data?.data?.tasks) {
-        if (legacyDataCandidate) {
+        if (legacyDataCandidate && !localDataLoaded) {
           if (sameData(legacyDataCandidate, data.data)) {
             state = data.data;
             localDataLoaded = true;
@@ -2247,6 +2247,7 @@
           status("✓ Updated");
         })
         .subscribe((subscriptionStatus) => {
+          if (user?.id !== syncUserId) return;
           if (subscriptionStatus === "SUBSCRIBED") {
             if (!hasPendingLocal()) status("✓ Connected");
           } else if (subscriptionStatus === "CHANNEL_ERROR" || subscriptionStatus === "TIMED_OUT" || subscriptionStatus === "CLOSED") {
@@ -2331,7 +2332,9 @@
       localLoad();
       if (!navigator.onLine) {
         render();
-        status(hasPendingLocal() ? "Offline · changes pending" : "Offline · local data");
+        status(legacyDataCandidate
+          ? "Offline · older local data awaiting account check"
+          : (hasPendingLocal() ? "Offline · changes pending" : "Offline · local data"));
         return;
       }
       try {
