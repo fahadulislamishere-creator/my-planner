@@ -1278,14 +1278,18 @@
     }
 
     function localLoad() {
+      // Reset first so a missing or unreadable account key can never leave the
+      // previous account's in-memory planner visible after an account switch.
+      state = defaultPlannerState
+        ? JSON.parse(JSON.stringify(defaultPlannerState))
+        : { tasks: [], tracking: { days: {}, reading: [] } };
+      localDataLoaded = false;
+      pendingSync = false;
       try {
         const key = userStorageKey("myplanner");
         if (!key) return false;
         const x = JSON.parse(localStorage.getItem(key) || "null");
         if (x?.tasks) state = x;
-        else state = defaultPlannerState
-          ? JSON.parse(JSON.stringify(defaultPlannerState))
-          : { tasks: [], tracking: { days: {}, reading: [] } };
         localDataLoaded = !!x?.tasks;
         pendingSync = localStorage.getItem(userStorageKey("myplanner_pending")) === "1";
         return localDataLoaded;
