@@ -2802,7 +2802,6 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
           if(!r.ok)throw new Error("IndoPak Quran data could not be loaded");
           return r.text();
         }).then(async encoded=>{
-          if(typeof DecompressionStream==="undefined")throw new Error("This browser does not support compressed Quran data");
           const bytes=Uint8Array.from(atob(encoded.trim()),c=>c.charCodeAt(0));
           let json;
           try{
