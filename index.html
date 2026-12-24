@@ -924,7 +924,6 @@
             </div>
             <div id="prayerChecks"></div>
           </div>
-          <div id="trackReligionModuleSlot"></div>
         </div>
 
         <div class="card">
@@ -1563,6 +1562,8 @@
       const td=today(), record=(state.tracking&&state.tracking.days&&state.tracking.days[td])||{};
       const status=record.prayerStatus||{}, prayers=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
       const isDone=p=>!!(status[p]||(record.prayers||[]).includes(p)), count=prayers.filter(isDone).length;
+      const salatEnabled=!!(document.querySelector("#trackReligiousToggle")&&document.querySelector("#trackReligiousToggle").checked);
+      document.querySelector(".today-salat-card")?.classList.toggle("hide",!salatEnabled);
       $("#todayDateLabel").textContent=new Date(td+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
       $("#todaySalatCount").textContent=count+"/5";
       $("#todayPrayerPreview").innerHTML=prayers.map(p=>'<button type="button" class="today-prayer '+(isDone(p)?"done":"")+'" data-today-prayer="'+p+'"><span class="today-prayer-dot">'+(isDone(p)?"✓":"")+'</span>'+p+'</button>').join("");
@@ -2896,22 +2897,24 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
 
       const trackReligiousToggle=$("#trackReligiousToggle");
       const trackReligiousContent=$("#trackReligiousContent");
-      const trackReligionSlot=$("#trackReligionModuleSlot");
       const religionPage=$("#v8religion");
-      window.syncTrackReligionPlacement=()=>{if(!trackReligiousToggle||!trackReligionSlot||!religionPage)return;if(trackReligiousToggle.checked){trackReligionSlot.appendChild(religionPage);religionPage.classList.remove("hide");}else{$("#v8modules").appendChild(religionPage);religionPage.classList.add("hide");}};
-      if(trackReligiousToggle&&trackReligiousContent&&trackReligionSlot&&religionPage){
+      const religionTab=$("#v8ReligionTab");
+      const todaySalatCard=document.querySelector(".today-salat-card");
+      function applyReligiousVisibility(){
+        const enabled=!!(trackReligiousToggle&&trackReligiousToggle.checked);
+        if(trackReligiousContent)trackReligiousContent.classList.toggle("hide",!enabled);
+        if(todaySalatCard)todaySalatCard.classList.toggle("hide",!enabled);
+        if(religionTab)religionTab.classList.toggle("hide",!enabled);
+        if(religionPage&&!enabled)religionPage.classList.add("hide");
+        if(enabled&&religionPage&& !$("#v8modules").classList.contains("hide") && !religionPage.classList.contains("hide"))renderReligion();
+      }
+      window.syncTrackReligionPlacement=applyReligiousVisibility;
+      if(trackReligiousToggle&&trackReligiousContent&&religionPage){
         trackReligiousToggle.checked=false;
         trackReligiousToggle.onchange=()=>{
-          const enabled=trackReligiousToggle.checked;
-          trackReligiousContent.classList.toggle("hide",!enabled);
-          if(enabled){
-            trackReligionSlot.appendChild(religionPage);
-            religionPage.classList.remove("hide");
-            renderReligion();
-          }else{
-            $("#v8modules").appendChild(religionPage);
-            religionPage.classList.add("hide");
-          }
+          const wasReligionOpen= !$("#v8modules").classList.contains("hide") && !religionPage.classList.contains("hide");
+          applyReligiousVisibility();
+          if(trackReligiousToggle.checked&&wasReligionOpen)renderReligion();
         };
       }
       let editClass=null;
