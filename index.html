@@ -2040,7 +2040,10 @@
     }
 
     function renderProgressGroups() {
-      $("#progressGroups").innerHTML = Object.entries(GROUPS)
+      const religiousEnabled=!!(document.querySelector("#trackReligiousToggle")&&document.querySelector("#trackReligiousToggle").checked);
+      const visibleGroups=Object.entries(GROUPS).filter(([k])=>k!=="salat"||religiousEnabled);
+      if(!religiousEnabled&&progressGroup==="salat")progressGroup="health";
+      $("#progressGroups").innerHTML = visibleGroups
         .map(([k, g]) => `<button class="${progressGroup === k ? 'on' : ''}" data-pgroup="${k}">${g.label}</button>`)
         .join("");
       document.querySelectorAll("[data-pgroup]").forEach(b => b.onclick = () => {
@@ -2912,6 +2915,8 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         if(todaySalatCard)todaySalatCard.classList.toggle("hide",!enabled);
         if(religionTab)religionTab.classList.toggle("hide",!enabled);
         if(religionPage&&!enabled)religionPage.classList.add("hide");
+        renderProgressGroups();
+        if($("#progress")&&!$("#progress").classList.contains("hide"))stats();
         if(enabled&&religionPage&& !$("#v8modules").classList.contains("hide") && !religionPage.classList.contains("hide"))renderReligion();
       }
       window.syncTrackReligionPlacement=applyReligiousVisibility;
