@@ -2805,24 +2805,25 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       ];
       function loadQuranText(){
         if(quranLines)return Promise.resolve(quranLines);
-        if(!quranLoadPromise)quranLoadPromise=Promise.all([...new Set(religionSurahs.map(x=>x.surah))].map(async surah=>{
-          const response=await fetch("https://api.alquran.cloud/v1/surah/"+surah+"/quran-uthmani");
-          if(!response.ok)throw new Error("Quran source unavailable for Surah "+surah);
-          const payload=await response.json();
-          if(payload.code!==200||!payload.data||!Array.isArray(payload.data.ayahs))throw new Error("Invalid Quran response for Surah "+surah);
-          return payload.data.ayahs;
-        })).then(groups=>{
-          const data={};
-          groups.flat().forEach(ayah=>{
-            if(!ayah||!Number.isInteger(ayah.numberInSurah)||typeof ayah.text!=="string"||!ayah.text.trim())return;
-            const group=groups.find(g=>g.includes(ayah));
-            if(group&&group.length)data[group[0].surah+":"+ayah.numberInSurah]=ayah.text;
-          });
-          const required=religionSurahs.flatMap(item=>Array.from({length:item.count},(_,i)=>item.surah+":"+(item.startAyah||1)+i));
-          required.forEach(key=>{if(typeof data[key]!=="string"||!data[key].trim())throw new Error("Missing Quran ayah "+key);});
-          quranLines=data;
-          return quranLines;
-        }).catch(e=>{quranLoadPromise=null;throw e;});
+        if(!quranLoadPromise){
+          const surahNumbers=[...new Set(religionSurahs.map(x=>x.surah))];
+          quranLoadPromise=Promise.all(surahNumbers.map(async surah=>{
+            const response=await fetch("https://api.alquran.cloud/v1/surah/"+surah+"/quran-uthmani");
+            if(!response.ok)throw new Error("Quran source unavailable for Surah "+surah);
+            const payload=await response.json();
+            if(payload.code!==200||!payload.data||!Array.isArray(payload.data.ayahs))throw new Error("Invalid Quran response for Surah "+surah);
+            return payload.data.ayahs;
+          })).then(groups=>{
+            const data={};
+            groups.forEach((ayahs,index)=>ayahs.forEach(ayah=>{
+              if(ayah&&Number.isInteger(ayah.numberInSurah)&&typeof ayah.text==="string"&&ayah.text.trim())data[surahNumbers[index]+":"+ayah.numberInSurah]=ayah.text;
+            }));
+            const required=religionSurahs.flatMap(item=>Array.from({length:item.count},(_,i)=>item.surah+":"+((item.startAyah||1)+i)));
+            required.forEach(key=>{if(typeof data[key]!=="string"||!data[key].trim())throw new Error("Missing Quran ayah "+key);});
+            quranLines=data;
+            return quranLines;
+          }).catch(e=>{quranLoadPromise=null;throw e;});
+        }
         return quranLoadPromise;
       }
       function religionTodayKey(){return $("#trackDate").value||today();}
