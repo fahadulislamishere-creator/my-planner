@@ -911,16 +911,20 @@
         </div>
 
         <div class="card">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h2>🤲 Salat</h2>
-            <span id="salatCount" class="muted" style="font-weight: 600; color: var(--ac);">0/5</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+            <div><h2 style="margin:0">🤲 Religious Activities</h2><p class="muted" style="margin:4px 0 0">Show all religious activities in Track.</p></div>
+            <label class="v8-switch" for="trackReligiousToggle" aria-label="Show religious activities"><input id="trackReligiousToggle" type="checkbox"><i aria-hidden="true"></i></label>
           </div>
-          <div id="prayerChecks"></div>
         </div>
-
-        <div class="card">
-          <h2>📖 Quran</h2>
-          <div id="dailyQuranChecks"></div>
+        <div id="trackReligiousContent" class="hide">
+          <div class="card" id="trackSalatCard">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <h2>🤲 Salat</h2>
+              <span id="salatCount" class="muted" style="font-weight:600;color:var(--ac)">0/5</span>
+            </div>
+            <div id="prayerChecks"></div>
+          </div>
+          <div id="trackReligionModuleSlot"></div>
         </div>
 
         <div class="card">
@@ -2614,16 +2618,8 @@
       });
       $("#exerciseValue").textContent = Object.entries(r.fitness).filter(x=>Number(x[1])>0).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ") || "Nothing recorded yet";
 
-      const qDate = $("#trackDate").value || today();
-      state.tracking.quran = state.tracking.quran || {};
-      state.tracking.quran[qDate] = state.tracking.quran[qDate] || {};
-      const quranItems = [["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];
-      if (new Date(qDate + "T12:00:00").getDay() === 5) quranItems.push(["kahf10","Surah Al-Kahf · First 10 verses"]);
-      $("#dailyQuranChecks").innerHTML = quranItems.map(x => '<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");
-      document.querySelectorAll("[data-daily-quran]").forEach(b => b.onchange = () => {
-        state.tracking.quran[qDate][b.dataset.dailyQuran] = b.checked;
-        save();
-      });
+      // Legacy Quran checklist data is intentionally retained for historical records.
+      // New Quran activity tracking is handled by the Religious Activities module.
 
       let sessions = (state.tracking.reading || []).filter(x => x.date === $("#trackDate").value);
       const readingTodayEl = $("#readingToday");
@@ -2898,6 +2894,25 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       }
       ensureReligionReader();
 
+      const trackReligiousToggle=$("#trackReligiousToggle");
+      const trackReligiousContent=$("#trackReligiousContent");
+      const trackReligionSlot=$("#trackReligionModuleSlot");
+      const religionPage=$("#v8religion");
+      if(trackReligiousToggle&&trackReligiousContent&&trackReligionSlot&&religionPage){
+        trackReligiousToggle.checked=false;
+        trackReligiousToggle.onchange=()=>{
+          const enabled=trackReligiousToggle.checked;
+          trackReligiousContent.classList.toggle("hide",!enabled);
+          if(enabled){
+            trackReligionSlot.appendChild(religionPage);
+            religionPage.classList.remove("hide");
+            renderReligion();
+          }else{
+            $("#v8modules").appendChild(religionPage);
+            religionPage.classList.add("hide");
+          }
+        };
+      }
       let editClass=null;
       function renderClasses(){
         ensure();$("#v8Enabled").checked=state.v8.routineEnabled;
