@@ -2792,36 +2792,34 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       const religionSurahs=[
         {key:"rahman",name:"Surah Ar-Rahman",surah:55,count:78,slot:"morning"},
         {key:"yasin",name:"Surah Yasin",surah:36,count:83,slot:"morning"},
-        {key:"kahf10",name:"Surah Al-Kahf · First 10 Ayat",surah:18,count:10,slot:"morning",friday:true},
+        {key:"kahf10",name:"Surah Al-Kahf · First 10 Ayat",surah:18,startAyah:1,count:10,slot:"morning",friday:true},
+        {key:"kursi_morning",name:"Ayatul Kursi",surah:2,startAyah:255,count:1,slot:"morning",excerpt:true},
+        {key:"hashr_last3",name:"Last 3 Ayat of Surah Al-Hashr",surah:59,startAyah:22,count:3,slot:"morning",excerpt:true},
         {key:"ikhlas",name:"Surah Al-Ikhlas",surah:112,count:4,slot:"before_sleep"},
         {key:"falaq",name:"Surah Al-Falaq",surah:113,count:5,slot:"before_sleep"},
         {key:"nas",name:"Surah An-Nas",surah:114,count:6,slot:"before_sleep"},
         {key:"mulk",name:"Surah Al-Mulk",surah:67,count:30,slot:"before_sleep"},
-        {key:"waqiah",name:"Surah Al-Waqi‘ah",surah:56,count:96,slot:"before_sleep"}
+        {key:"waqiah",name:"Surah Al-Waqi‘ah",surah:56,count:96,slot:"before_sleep"},
+        {key:"kursi_evening",name:"Ayatul Kursi",surah:2,startAyah:255,count:1,slot:"before_sleep",excerpt:true},
+        {key:"amana_rasul",name:"Amana Rasul · Last 2 Ayat of Al-Baqarah",surah:2,startAyah:285,count:2,slot:"before_sleep",excerpt:true}
       ];
       function loadQuranText(){
         if(quranLines)return Promise.resolve(quranLines);
-        if(!quranLoadPromise)quranLoadPromise=fetch("./data/quran-indopak-nastaleeq.json.gz.b64").then(r=>{
-          if(!r.ok)throw new Error("IndoPak Quran data could not be loaded");
-          return r.text();
-        }).then(async encoded=>{
-          const bytes=Uint8Array.from(atob(encoded.trim()),c=>c.charCodeAt(0));
-          let json;
-          try{
-            if(typeof DecompressionStream==="undefined")throw new Error("Native gzip decompression is unavailable");
-            const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-            json=await new Response(stream).text();
-          }catch(decompressError){
-            if(!window.pako||typeof window.pako.ungzip!=="function")throw decompressError;
-            json=new TextDecoder("utf-8").decode(window.pako.ungzip(bytes));
-          }
-          const data=JSON.parse(json);
-          const required=[[55,78],[36,83],[18,10],[112,4],[113,5],[114,6],[67,30],[56,96]];
-          for(const [surah,count] of required){
-            for(let ayah=1;ayah<=count;ayah++){
-              if(typeof data[surah+":"+ayah]!=="string"||!data[surah+":"+ayah].trim())throw new Error("Missing IndoPak ayah "+surah+":"+ayah);
-            }
-          }
+        if(!quranLoadPromise)quranLoadPromise=Promise.all([...new Set(religionSurahs.map(x=>x.surah))].map(async surah=>{
+          const response=await fetch("https://api.alquran.cloud/v1/surah/"+surah+"/quran-uthmani");
+          if(!response.ok)throw new Error("Quran source unavailable for Surah "+surah);
+          const payload=await response.json();
+          if(payload.code!==200||!payload.data||!Array.isArray(payload.data.ayahs))throw new Error("Invalid Quran response for Surah "+surah);
+          return payload.data.ayahs;
+        })).then(groups=>{
+          const data={};
+          groups.flat().forEach(ayah=>{
+            if(!ayah||!Number.isInteger(ayah.numberInSurah)||typeof ayah.text!=="string"||!ayah.text.trim())return;
+            const group=groups.find(g=>g.includes(ayah));
+            if(group&&group.length)data[group[0].surah+":"+ayah.numberInSurah]=ayah.text;
+          });
+          const required=religionSurahs.flatMap(item=>Array.from({length:item.count},(_,i)=>item.surah+":"+(item.startAyah||1)+i));
+          required.forEach(key=>{if(typeof data[key]!=="string"||!data[key].trim())throw new Error("Missing Quran ayah "+key);});
           quranLines=data;
           return quranLines;
         }).catch(e=>{quranLoadPromise=null;throw e;});
@@ -2896,9 +2894,11 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         $("#religionReaderText").textContent="Loading Quran text…";
         $("#religionReaderDone").disabled=true;
         try{
-          const data=await loadQuranText(),verses=Array.from({length:item.count},(_,i)=>data[item.surah+":"+(i+1)]);
+          const data=await loadQuranText(),start=item.startAyah||1;
+          const verses=Array.from({length:item.count},(_,i)=>data[item.surah+":"+(start+i)]);
           if(verses.length!==item.count||verses.some(v=>typeof v!=="string"||!v.trim()))throw new Error("Verse count mismatch");
-          $("#religionReaderText").innerHTML='<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ</div><div class="religion-verses">'+verses.map(v=>'<span class="religion-ayah">'+safe(v)+'</span> ').join("")+'</div>';
+          const basmala=!item.excerpt&&item.surah!==9;
+          $("#religionReaderText").innerHTML=(basmala?'<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ</div>':'')+'<div class="religion-verses">'+verses.map((v,i)=>'<span class="religion-ayah">'+safe(v)+' <span class="religion-ayah-marker">'+(start+i)+'</span></span> ').join("")+'</div>';
           $("#religionReaderDone").disabled=false;
         }catch(err){console.error("Quran text loading failed:",err);$("#religionReaderText").textContent="Quran text could not be loaded. Please reload and try again.";plannerAlert("Quran text source unavailable.");}
       }
