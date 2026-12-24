@@ -831,6 +831,7 @@
     :root[data-theme="dark"] .notif-banner { border-color: var(--ac); }
     :root[data-theme="dark"] .planner-toast { background: #ecebe6; color: #1d1d1b; }
   </style>
+<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
 </head>
 <body>
   <main>
@@ -2803,8 +2804,15 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         }).then(async encoded=>{
           if(typeof DecompressionStream==="undefined")throw new Error("This browser does not support compressed Quran data");
           const bytes=Uint8Array.from(atob(encoded.trim()),c=>c.charCodeAt(0));
-          const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-          const json=await new Response(stream).text();
+          let json;
+          try{
+            if(typeof DecompressionStream==="undefined")throw new Error("Native gzip decompression is unavailable");
+            const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+            json=await new Response(stream).text();
+          }catch(decompressError){
+            if(!window.pako||typeof window.pako.ungzip!=="function")throw decompressError;
+            json=new TextDecoder("utf-8").decode(window.pako.ungzip(bytes));
+          }
           const data=JSON.parse(json);
           const required=[[55,78],[36,83],[18,10],[112,4],[113,5],[114,6],[67,30],[56,96]];
           for(const [surah,count] of required){
@@ -2890,7 +2898,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
           if(verses.length!==item.count||verses.some(v=>typeof v!=="string"||!v.trim()))throw new Error("Verse count mismatch");
           $("#religionReaderText").innerHTML='<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ</div><div class="religion-verses">'+verses.map(v=>'<span class="religion-ayah">'+safe(v)+'</span> ').join("")+'</div>';
           $("#religionReaderDone").disabled=false;
-        }catch(err){$("#religionReaderText").textContent="Quran text could not be loaded. Please check your internet connection and try again.";plannerAlert("Quran text source unavailable.");}
+        }catch(err){console.error("Quran text loading failed:",err);$("#religionReaderText").textContent="Quran text could not be loaded. Please reload and try again.";plannerAlert("Quran text source unavailable.");}
       }
       ensureReligionReader();
 
