@@ -2920,6 +2920,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         if(enabled&&religionPage&& !$("#v8modules").classList.contains("hide") && !religionPage.classList.contains("hide"))renderReligion();
       }
       window.syncTrackReligionPlacement=applyReligiousVisibility;
+      applyReligiousVisibility();
       if(trackReligiousToggle&&trackReligiousContent&&religionPage){
         trackReligiousToggle.checked=false;
         trackReligiousToggle.onchange=()=>{
