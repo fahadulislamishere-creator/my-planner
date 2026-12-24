@@ -2460,7 +2460,7 @@
       document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x.dataset.tab === tabName));
       ["today", "track", "shopping", "progress"].forEach(id => $("#" + id).classList.toggle("hide", id !== tabName));
       window.scrollTo({ top: 0, behavior: "smooth" });
-      if (tabName === "track") renderTracking();
+      if (tabName === "track") { if(window.syncTrackReligionPlacement)window.syncTrackReligionPlacement(); renderTracking(); }
       if (tabName === "shopping" && window.renderShoppingTab) window.renderShoppingTab();
       if (tabName === "progress") stats();
     }
@@ -2779,7 +2779,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       $("#app").insertBefore(sec,document.querySelector("nav.bottom-nav"));
       const account=document.querySelector("#progress .card:last-child");
       const openBtn=document.createElement("button");openBtn.type="button";openBtn.className="primary full";openBtn.textContent="Open Life Modules";openBtn.style.marginBottom="10px";openBtn.onclick=openModules;account.insertBefore(openBtn,account.firstChild);
-      function openModules(){["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8classes").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="classes"));renderAll();}
+      function openModules(){if($("#v8religion")){$("#v8modules").appendChild($("#v8religion"));$("#v8religion").classList.add("hide");}["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8classes").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="classes"));renderAll();}
       $("#v8Back").onclick=()=>switchTab("progress");
       document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.v8==="religion")renderReligion();});
       /* Religious Activities — user-scoped completion + custom adhkar. Quran text is loaded verbatim from Tanzil Uthmani. */
@@ -2898,6 +2898,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       const trackReligiousContent=$("#trackReligiousContent");
       const trackReligionSlot=$("#trackReligionModuleSlot");
       const religionPage=$("#v8religion");
+      window.syncTrackReligionPlacement=()=>{if(!trackReligiousToggle||!trackReligionSlot||!religionPage)return;if(trackReligiousToggle.checked){trackReligionSlot.appendChild(religionPage);religionPage.classList.remove("hide");}else{$("#v8modules").appendChild(religionPage);religionPage.classList.add("hide");}};
       if(trackReligiousToggle&&trackReligiousContent&&trackReligionSlot&&religionPage){
         trackReligiousToggle.checked=false;
         trackReligiousToggle.onchange=()=>{
