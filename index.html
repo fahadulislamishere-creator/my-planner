@@ -2795,27 +2795,27 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         {key:"mulk",name:"Surah Al-Mulk",surah:67,count:30,slot:"before_sleep"},
         {key:"waqiah",name:"Surah Al-Waqi‘ah",surah:56,count:96,slot:"before_sleep"}
       ];
-      const quranVerseCounts=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
-      const quranStartLine=surah=>quranVerseCounts.slice(0,surah-1).reduce((a,b)=>a+b,0);
       function loadQuranText(){
         if(quranLines)return Promise.resolve(quranLines);
-        if(!quranLoadPromise)quranLoadPromise=fetch("https://cdn.jsdelivr.net/gh/iptvchecker/content-tanzil@main/tanzil-uthmani-1.1.txt").then(r=>{if(!r.ok)throw new Error("Quran text could not be loaded");return r.text();}).then(t=>{quranLines=t.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x&&!x.startsWith("#"));if(quranLines.length<6236)throw new Error("Quran text source is incomplete");return quranLines;}).catch(e=>{quranLoadPromise=null;throw e;});
+        if(!quranLoadPromise)quranLoadPromise=fetch("./data/quran-indopak-nastaleeq.json.gz.b64").then(r=>{
+          if(!r.ok)throw new Error("IndoPak Quran data could not be loaded");
+          return r.text();
+        }).then(async encoded=>{
+          if(typeof DecompressionStream==="undefined")throw new Error("This browser does not support compressed Quran data");
+          const bytes=Uint8Array.from(atob(encoded.trim()),c=>c.charCodeAt(0));
+          const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+          const json=await new Response(stream).text();
+          const data=JSON.parse(json);
+          const required=[[55,78],[36,83],[18,10],[112,4],[113,5],[114,6],[67,30],[56,96]];
+          for(const [surah,count] of required){
+            for(let ayah=1;ayah<=count;ayah++){
+              if(typeof data[surah+":"+ayah]!=="string"||!data[surah+":"+ayah].trim())throw new Error("Missing IndoPak ayah "+surah+":"+ayah);
+            }
+          }
+          quranLines=data;
+          return quranLines;
+        }).catch(e=>{quranLoadPromise=null;throw e;});
         return quranLoadPromise;
-      }
-      // Tanzil includes the opening Basmala at the start of many surah-first
-      // verse lines. It is displayed separately above, so remove only that
-      // prefix from ayah 1 while preserving the actual verse text and numbering.
-      function stripOpeningBasmala(text){
-        const clean=x=>x.replace(/\u0671/g,"\u0627").replace(/[\u064B-\u065F\u0670\u06D6-\u06EDـ\s]/g,"");
-        const target=clean("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ");
-        let matched="",end=0;
-        for(const ch of text){
-          matched+=clean(ch);end+=ch.length;
-          if(matched===target)break;
-          if(!target.startsWith(matched))return text;
-        }
-        if(matched!==target)return text;
-        return text.slice(end).replace(/^[\u064B-\u065F\u0670\u06D6-\u06EDـ\s۞۝۩]+/,"").trim();
       }
       function religionTodayKey(){return $("#trackDate").value||today();}
       function religionDone(key){return !!state.v8.religious.done[religionTodayKey()+"_"+key];}
@@ -2850,7 +2850,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
           #v8religion .religion-surah-open{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;background:transparent;border:0;padding:13px 4px;min-height:48px;font-weight:600}
           #v8religion .religion-status{color:var(--ac);font-size:13px}
           #v8religion .religion-adhkar{border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:9px}
-          #v8religion .religion-adhkar-ar,.religion-reader-text{font-family:"_PDMS_Saleem_QuranFont","PDMS Saleem Quran Font","Noto Naskh Arabic","Amiri",serif;direction:rtl;text-align:justify;font-size:25px;line-height:2.15}
+          #v8religion .religion-adhkar-ar,.religion-reader-text{font-family:"IndopakNastaleeq","Noto Naskh Arabic","Amiri",serif;direction:rtl;text-align:justify;font-size:25px;line-height:2.15}
           #v8religion .religion-adhkar-meaning{white-space:pre-wrap;color:var(--mu);margin:8px 0}
           #v8religion .religion-adhkar-actions{display:flex;justify-content:flex-end;gap:5px}
           #v8religion .religion-adhkar-actions button{min-height:32px;padding:4px 9px;font-size:12px}
@@ -2863,7 +2863,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
           .religion-reader-page{max-width:780px;margin:0 auto;background:#fffdf8;border:1px solid #e4ddce;border-radius:5px;padding:22px 18px 28px;box-shadow:0 3px 18px #332a1a0c}
           .religion-reader-title{text-align:center;font-size:15px;font-weight:700;margin:0 0 18px;color:#554c3d}
           .religion-reader-text{font-size:27px;line-height:2.25;text-align:justify;word-spacing:1px}
-          .religion-basmala{display:block;text-align:center;margin:0 0 12px;white-space:nowrap;font-size:1em;line-height:2.1}.religion-verses{display:block}.religion-ayah{white-space:normal}
+          .religion-basmala{display:block;text-align:center;margin:0 0 12px;white-space:nowrap;font-size:1em;line-height:2.1}.religion-verses{display:block}.religion-ayah{white-space:normal}.religion-verses{font-feature-settings:"kern" 1,"liga" 1}.religion-reader-text{font-synthesis:none;text-rendering:optimizeLegibility}
           .religion-ayah-marker{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;border:1px solid #b9a77e;border-radius:50%;font:12px/1.4 serif;width:25px;height:25px;margin:0 4px;color:#75613d}
           .religion-reader-actions{max-width:780px;margin:14px auto;display:flex;justify-content:center;gap:10px}
           .religion-reader-actions button{min-height:42px;padding:9px 18px}
@@ -2885,11 +2885,9 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         $("#religionReaderText").textContent="Loading Quran text…";
         $("#religionReaderDone").disabled=true;
         try{
-          const lines=await loadQuranText(),start=quranStartLine(item.surah),verses=lines.slice(start,start+item.count);
-          if(verses.length!==item.count)throw new Error("Verse count mismatch");
-          verses[0]=stripOpeningBasmala(verses[0]);
-          if(!verses[0])throw new Error("First ayah is missing after removing the separate Basmala");
-          $("#religionReaderText").innerHTML='<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div><div class="religion-verses">'+verses.map((v,i)=>'<span class="religion-ayah">'+safe(v)+'</span><span class="religion-ayah-marker" aria-label="Ayah '+(i+1)+'">'+(i+1)+'</span> ').join("")+'</div>';
+          const data=await loadQuranText(),verses=Array.from({length:item.count},(_,i)=>data[item.surah+":"+(i+1)]);
+          if(verses.length!==item.count||verses.some(v=>typeof v!=="string"||!v.trim()))throw new Error("Verse count mismatch");
+          $("#religionReaderText").innerHTML='<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ</div><div class="religion-verses">'+verses.map(v=>'<span class="religion-ayah">'+safe(v)+'</span> ').join("")+'</div>';
           $("#religionReaderDone").disabled=false;
         }catch(err){$("#religionReaderText").textContent="Quran text could not be loaded. Please check your internet connection and try again.";plannerAlert("Quran text source unavailable.");}
       }
