@@ -3034,6 +3034,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       const religionTab=$("#v8ReligionTab");
       const todaySalatCard=document.querySelector(".today-salat-card");
       function applyReligiousVisibility(){
+        state.v8=state.v8||{};
         const enabled=state.v8.religiousActivitiesEnabled===true;
         if(trackReligiousToggle)trackReligiousToggle.checked=enabled;
         if(trackReligiousContent)trackReligiousContent.classList.toggle("hide",!enabled);
@@ -3049,6 +3050,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       if(trackReligiousToggle&&trackReligiousContent&&religionPage){
         trackReligiousToggle.onchange=()=>{
           const wasReligionOpen=!$("#v8modules").classList.contains("hide")&&!religionPage.classList.contains("hide");
+          state.v8=state.v8||{};
           state.v8.religiousActivitiesEnabled=trackReligiousToggle.checked;
           save();
           applyReligiousVisibility();
