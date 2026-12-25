@@ -487,6 +487,14 @@
       font-size: 10px;
     }
 
+    .religion-progress-card { gap: 5px; }
+    .religion-dua-metric { display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
+    .religion-dua-metric small,.religion-surah-list { color:var(--mu); font-size:10px; }
+    .religion-dua-metric strong { color:var(--tx); font-size:20px; line-height:1.2; }
+    .religion-surah-list { display:flex; flex-wrap:wrap; gap:4px 6px; overflow-wrap:anywhere; line-height:1.5; }
+    .religion-surah-chip { display:inline; }
+    .religion-surah-chip b { color:var(--tx); font-weight:700; }
+
     .cols {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -1900,12 +1908,12 @@
         const dates=[]; for(let dt=new Date(from+"T12:00:00");dt<=new Date(today()+"T12:00:00");dt.setDate(dt.getDate()+1)) dates.push(dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate()));
         const courses=[...new Set(classes.map(x=>String(x.course||"").trim()).filter(Boolean))];
         const courseRows=courses.map(course=>{const scheduled=dates.flatMap(date=>{const weekday=new Date(date+"T12:00:00").getDay();return classes.filter(x=>String(x.course||"").trim()===course&&Number(x.day)===weekday).map(x=>({date,id:x.id}));});const attended=scheduled.filter(x=>!!doneMap[x.date+"_"+x.id]);return {course,scheduled,attended};});
-        if(range==="d") summary=courseRows.length?courseRows.map(x=>`<div class="prayerline"><strong>${esc(x.course)}</strong><span class="muted">${x.attended.length?"✓ Completed":"Pending"}</span></div>`).join(""):'<p class="muted">No courses added yet.</p>';
-        else summary=courseRows.length?courseRows.map(x=>`<div class="stat"><span>${esc(x.course)}</span><div class="bar"><i style="width:${x.scheduled.length?x.attended.length/x.scheduled.length*100:0}%"></i></div><span>${x.attended.length}/${x.scheduled.length}</span></div>`).join(""):'<p class="muted">No courses added yet.</p>';
+        if(range==="d") summary=courseRows.length?`<div class="health-summary">${courseRows.map(x=>`<div class="health-metric reading-book-metric"><span>${esc(x.course)}</span><strong style="font-size:16px">${x.attended.length?"Done":"Pending"}</strong><small>Attendance</small></div>`).join("")}</div>`:'<p class="muted">No courses added yet.</p>';
+        else summary=courseRows.length?`<div class="health-summary">${courseRows.map(x=>`<div class="health-metric reading-book-metric"><span>${esc(x.course)}</span><strong>${x.attended.length}/${x.scheduled.length}</strong><small>Classes attended</small></div>`).join("")}</div>`:'<p class="muted">No courses added yet.</p>';
         rows=[];
       } else if (progressGroup === "religious") {
         const report=window.getReligiousProgressReport?window.getReligiousProgressReport(from,today()):null;
-        summary=report?["morning","before_sleep"].map(slot=>{const x=report[slot];return `<div class="card" style="margin:8px 0;padding:12px"><strong>${slot==="morning"?"Morning":"Before Sleep"}</strong>${range==="d"?`<div class="muted" style="margin:6px 0">Duas: ${x.duaDone}/${x.duaTotal}</div><div class="muted">Completed Surahs: ${x.surahs.length?x.surahs.map(s=>esc(s.name)).join(", "):"—"}</div>`:`<div style="margin-top:7px">${x.surahs.map(s=>`<div class="prayerline"><span>${esc(s.name)}</span><b>${s.count}</b></div>`).join("")||'<p class="muted">No Surah completed.</p>'}<div class="prayerline"><span>Total Duas completed</span><b>${x.duaDone}</b></div></div>`}</div>`}).join(""):'<p class="muted">Religious activity data unavailable.</p>';
+        summary=report?`<div class="health-summary">${["morning","before_sleep"].map(slot=>{const x=report[slot];const surahContent=x.surahs.length?x.surahs.map(s=>range==="d"?esc(s.name):`<span class="religion-surah-chip">${esc(s.name)} <b>${s.count}</b></span>`).join(range==="d"?", ":""):"—";return `<div class="health-metric religion-progress-card"><span>${slot==="morning"?"Morning":"Before Sleep"}</span><div class="religion-dua-metric"><small>Duas</small><strong>${range==="d"?x.duaDone+"/"+x.duaTotal:x.duaDone}</strong></div><small>Surah</small><div class="religion-surah-list">${surahContent}</div></div>`}).join("")}</div>`:'<p class="muted">Religious activity data unavailable.</p>';
         rows=[];
       } else if (progressGroup === "salat") {
         const statusCount = { Jamaat: 0, Alone: 0, Qaza: 0 };
@@ -2048,7 +2056,7 @@
 
       $("#stathead").textContent = g.label + " · " + label;
       $("#groupSummary").innerHTML = summary;
-      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health" || progressGroup === "books") ? "" : (rows.length
+      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health" || progressGroup === "books" || progressGroup === "academic" || progressGroup === "religious") ? "" : (rows.length
         ? rows.map(([n, a, b]) => `<div class="stat"><span>${n}</span><div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span>${a}/${b}</span></div>`).join("")
         : '<p class="muted">No records in this period yet.</p>');
     }
