@@ -566,7 +566,7 @@
       -webkit-backdrop-filter: blur(10px);
       border-top: 1px solid var(--bd);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       z-index: 50;
     }
 
@@ -1032,6 +1032,7 @@
       <!-- Fixed Bottom Navigation -->
       <nav class="bottom-nav">
         <button class="on" data-tab="today"><span class="ico">📅</span><span>Today</span></button>
+        <button data-tab="class"><span class="ico">🎓</span><span>Class</span></button>
         <button data-tab="track"><span class="ico">✅</span><span>Track</span></button>
         <button data-tab="shopping"><span class="ico">🛒</span><span>Shopping</span></button>
         <button data-tab="progress"><span class="ico">📊</span><span>Progress</span></button>
@@ -1144,7 +1145,8 @@
     const GROUPS = {
       salat: { label: "🤲 Salat", cats: ["namaz"], hint: "Track each of the five daily prayers separately" },
       health: { label: "💪 Health", cats: ["health"], hint: "Water, sleep, naps, exercise and movement" },
-      academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance, assignments and focused study" },
+      academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance" },
+      religious: { label: "🕌 Religious Activities", cats: [], hint: "Morning and before-sleep Quran and Adhkar" },
       books: { label: "📖 Reading", cats: ["book", "ir", "history", "rel"], hint: "Books, International Relations, History and religious reading" },
       other: { label: "🌱 Others", cats: ["food", "fam", "other"], hint: "Completed activities" },
       shopping: { label: "🛒 Shopping", cats: [], hint: "Purchased items and spending" }
@@ -1893,7 +1895,19 @@
       let summary = "";
       let rows = [];
 
-      if (progressGroup === "salat") {
+      if (progressGroup === "academic") {
+        const classes=(state.v8&&state.v8.classes)||[], doneMap=(state.v8&&state.v8.classDone)||{};
+        const dates=[]; for(let dt=new Date(from+"T12:00:00");dt<=new Date(today()+"T12:00:00");dt.setDate(dt.getDate()+1)) dates.push(dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate()));
+        const courses=[...new Set(classes.map(x=>String(x.course||"").trim()).filter(Boolean))];
+        const courseRows=courses.map(course=>{const scheduled=dates.flatMap(date=>{const weekday=new Date(date+"T12:00:00").getDay();return classes.filter(x=>String(x.course||"").trim()===course&&Number(x.day)===weekday).map(x=>({date,id:x.id}));});const attended=scheduled.filter(x=>!!doneMap[x.date+"_"+x.id]);return {course,scheduled,attended};});
+        if(range==="d") summary=courseRows.length?courseRows.map(x=>`<div class="prayerline"><strong>${esc(x.course)}</strong><span class="muted">${x.attended.length?"✓ Completed":"Pending"}</span></div>`).join(""):'<p class="muted">No courses added yet.</p>';
+        else summary=courseRows.length?courseRows.map(x=>`<div class="stat"><span>${esc(x.course)}</span><div class="bar"><i style="width:${x.scheduled.length?x.attended.length/x.scheduled.length*100:0}%"></i></div><span>${x.attended.length}/${x.scheduled.length}</span></div>`).join(""):'<p class="muted">No courses added yet.</p>';
+        rows=[];
+      } else if (progressGroup === "religious") {
+        const report=window.getReligiousProgressReport?window.getReligiousProgressReport(from,today()):null;
+        summary=report?["morning","before_sleep"].map(slot=>{const x=report[slot];return `<div class="card" style="margin:8px 0;padding:12px"><strong>${slot==="morning"?"Morning":"Before Sleep"}</strong>${range==="d"?`<div class="muted" style="margin:6px 0">Duas: ${x.duaDone}/${x.duaTotal}</div><div class="muted">Completed Surahs: ${x.surahs.length?x.surahs.map(s=>esc(s.name)).join(", "):"—"}</div>`:`<div style="margin-top:7px">${x.surahs.map(s=>`<div class="prayerline"><span>${esc(s.name)}</span><b>${s.count}</b></div>`).join("")||'<p class="muted">No Surah completed.</p>'}<div class="prayerline"><span>Total Duas completed</span><b>${x.duaDone}</b></div></div>`}</div>`}).join(""):'<p class="muted">Religious activity data unavailable.</p>';
+        rows=[];
+      } else if (progressGroup === "salat") {
         const statusCount = { Jamaat: 0, Alone: 0, Qaza: 0 };
         records.forEach(r => PRAYERS.forEach(p => {
           const status = r.prayerStatus && r.prayerStatus[p] ? r.prayerStatus[p] : ((r.prayers || []).includes(p) ? "Alone" : "");
@@ -2041,8 +2055,8 @@
 
     function renderProgressGroups() {
       const religiousEnabled=!!(document.querySelector("#trackReligiousToggle")&&document.querySelector("#trackReligiousToggle").checked);
-      const visibleGroups=Object.entries(GROUPS).filter(([k])=>k!=="salat"||religiousEnabled);
-      if(!religiousEnabled&&progressGroup==="salat")progressGroup="health";
+      const visibleGroups=Object.entries(GROUPS).filter(([k])=>(k!=="salat"&&k!=="religious")||religiousEnabled);
+      if(!religiousEnabled&&(progressGroup==="salat"||progressGroup==="religious"))progressGroup="health";
       $("#progressGroups").innerHTML = visibleGroups
         .map(([k, g]) => `<button class="${progressGroup === k ? 'on' : ''}" data-pgroup="${k}">${g.label}</button>`)
         .join("");
@@ -2464,10 +2478,14 @@
       if(tabName==="add") tabName="today";
       document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x.dataset.tab === tabName));
       ["today", "track", "shopping", "progress"].forEach(id => $("#" + id).classList.toggle("hide", id !== tabName));
+      const classPage=$("#classPage"); if(classPage)classPage.classList.toggle("hide",tabName!=="class");
+      const modules=$("#v8modules"); if(modules)modules.classList.add("hide");
+      if(tabName==="class"&&window.renderClassModule)window.renderClassModule();
       window.scrollTo({ top: 0, behavior: "smooth" });
       if (tabName === "track") { if(window.syncTrackReligionPlacement)window.syncTrackReligionPlacement(); renderTracking(); }
       if (tabName === "shopping" && window.renderShoppingTab) window.renderShoppingTab();
       if (tabName === "progress") stats();
+      if (tabName === "class" && window.renderClassModule) window.renderClassModule();
     }
 
     document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
@@ -2776,15 +2794,17 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
 .v8-book-actions .danger{color:var(--danger);border-color:var(--danger);}
 `;document.head.appendChild(routineStyle);
       const sec=document.createElement("section");sec.id="v8modules";sec.className="hide";
-      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="classes">🎓 Classes</button><button data-v8="books">📚 Library</button><button data-v8="religion" id="v8ReligionTab">🤲 Religious Activities</button></div></div>'+
+      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="books">📚 Library</button><button data-v8="religion" id="v8ReligionTab">🤲 Religious Activities</button></div></div>'+
       '<div class="card v8page" id="v8classes"><h2>Class Routine</h2><div class="v8-routine-toggle"><span>Classes On/Off</span><label class="v8-switch" for="v8Enabled"><input id="v8Enabled" type="checkbox"><i aria-hidden="true"></i></label></div><form id="v8ClassForm" class="grid"><label>Subject / Course<input id="v8Course" required maxlength="100" placeholder="e.g. Physics"></label><label>Course code / Room<input id="v8Code" maxlength="60" placeholder="e.g. 113 or A2"></label><label>Teacher<input id="v8Teacher" maxlength="100"></label><div class="row-2"><label>Day<select id="v8Day">'+days.map(d=>'<option value="'+d[1]+'">'+d[0]+'</option>').join("")+'</select></label><label>Start<select id="v8Start" required><option value="">Select start</option>'+Array.from({length:9},(_,i)=>{const h=8+i;return '<option value="'+pad(h)+':00">'+((h%12)||12)+":00 "+(h<12?"AM":"PM")+'</option>'}).join("")+'</select></label></div><div class="row-2"><label>End<select id="v8End" required><option value="">Select end</option>'+Array.from({length:9},(_,i)=>{const h=9+i;return '<option value="'+pad(h)+':00">'+((h%12)||12)+":00 "+(h<12?"AM":"PM")+'</option>'}).join("")+'</select></label><button class="primary">Add class</button></div></form><div id="v8Routine"></div><h3>Today</h3><div id="v8Today"></div></div>'+
       '<div class="card v8page hide" id="v8books"><h2>Library</h2><form id="v8BookForm" class="grid" autocomplete="off"><label>Book name<input id="v8BookName" required autocomplete="off"></label><label>Category<select id="v8BookCat"><option>Academic</option><option>General Reading</option><option>International Relations</option><option>History</option><option>Religion</option><option>Fiction</option><option>Biography</option><option>Other</option></select></label><label>Total pages<input id="v8BookTotal" type="number" min="1" step="1" required placeholder="Total pages" autocomplete="off"></label><label>Current page (where you are now)<input id="v8BookStart" type="number" min="0" step="1" value="0" required placeholder="Starting page" autocomplete="off"></label><button class="primary">Add Book</button></form><h3>Currently Reading</h3><div id="v8BookList"></div><h3 style="margin-top:18px">Completed Books</h3><div id="v8CompletedBooks"></div></div>'+
       '<div class="card v8page hide" id="v8religion"><h2>Religious Activities</h2><div class="quick" id="religionModes"><button type="button" data-rmode="morning" class="on">Morning</button><button type="button" data-rmode="before_sleep">Before Sleep</button></div><div id="religionSummary" class="info" style="margin-top:8px"></div><div id="religionSurahList"></div><div id="religionAdhkarList"></div><details class="religion-add-details"><summary>＋ Add Adhkar</summary><form id="religionAdhkarForm" class="grid"><label>Arabic<textarea id="religionAdhkarArabic" class="quran-arabic" dir="rtl" lang="ar" rows="3" required maxlength="5000"></textarea></label><label>বাংলা অর্থ<textarea id="religionAdhkarMeaning" rows="3" maxlength="5000"></textarea></label><label>Routine<select id="religionAdhkarSlot"><option value="morning">Morning</option><option value="before_sleep">Before Sleep</option></select></label><label>Repeat<select id="religionAdhkarRepeat"><option value="daily">Every day</option><option value="friday">Fridays only</option></select></label><button class="primary">Save Adhkar</button></form></details><h3 style="margin-top:14px">Hidden Adhkar</h3><div id="religionHiddenAdhkar"></div><p class="muted" style="font-size:11px;margin-top:10px">Quran text: QUL IndoPak Nastaleeq script. Matching QUL Nastaleeq font is loaded for the reader.</p></div>'+
       '';
       $("#app").insertBefore(sec,document.querySelector("nav.bottom-nav"));
+      const classPage=document.createElement("section");classPage.id="classPage";classPage.className="hide";classPage.appendChild($("#v8classes"));$("#app").insertBefore(classPage,sec);
+      window.renderClassModule=()=>{renderClasses();};
       const account=document.querySelector("#progress .card:last-child");
       const openBtn=document.createElement("button");openBtn.type="button";openBtn.className="primary full";openBtn.textContent="Open Life Modules";openBtn.style.marginBottom="10px";openBtn.onclick=openModules;account.insertBefore(openBtn,account.firstChild);
-      function openModules(){if($("#v8religion")){$("#v8modules").appendChild($("#v8religion"));$("#v8religion").classList.add("hide");}["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8classes").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="classes"));renderAll();}
+      function openModules(){if($("#v8religion")){$("#v8modules").appendChild($("#v8religion"));$("#v8religion").classList.add("hide");}["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));const cp=$("#classPage");if(cp)cp.classList.add("hide");sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8books").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="books"));renderBooks();}
       $("#v8Back").onclick=()=>switchTab("progress");
       document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.v8==="religion")renderReligion();});
       /* Religious Activities — user-scoped completion + custom adhkar. Quran text is loaded from the supplied QUL IndoPak Nastaleeq ayah dataset. */
@@ -2859,6 +2879,17 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         return quranLoadPromise;
       }
       function religionTodayKey(){return $("#trackDate").value||today();}
+      window.getReligiousProgressReport=function(fromDate,toDate){
+        ensure();seedDefaultAdhkar();const done=state.v8.religious.done||{}, adhkar=state.v8.religious.adhkar||[];
+        const result={morning:{surahs:[],duaDone:0,duaTotal:0},before_sleep:{surahs:[],duaDone:0,duaTotal:0}};
+        const dates=[];for(let dt=new Date(fromDate+"T12:00:00");dt<=new Date(toDate+"T12:00:00");dt.setDate(dt.getDate()+1))dates.push(dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate()));
+        for(const slot of ["morning","before_sleep"]){const surahs=religionSurahs.filter(s=>s.slot===slot);const duas=adhkar.filter(a=>a.slot===slot&&!a.hidden);result[slot].duaTotal=duas.length*dates.length;
+          for(const date of dates){const friday=new Date(date+"T12:00:00").getDay()===5;for(const s of surahs){if(s.friday&&!friday)continue;if(done[date+"_"+s.key]){let found=result[slot].surahs.find(x=>x.key===s.key);if(!found)result[slot].surahs.push({key:s.key,name:s.name,count:0});result[slot].surahs.find(x=>x.key===s.key).count++;}}
+            for(const a of duas)if(done[date+"_adhkar_"+a.id])result[slot].duaDone++;
+          }
+          if(fromDate===toDate)result[slot].surahs=result[slot].surahs.map(x=>({...x,count:1}));
+        }return result;
+      };
       function religionDone(key){const day=religionTodayKey();const own=state.v8.religious.done[day+"_"+key];if(key==="three_quls"&&own===undefined)return ["ikhlas","falaq","nas"].every(k=>!!state.v8.religious.done[day+"_"+k]);return !!own;}
       function renderReligion(){
         ensure();seedDefaultAdhkar();
