@@ -1596,7 +1596,7 @@
       const td=today(), record=(state.tracking&&state.tracking.days&&state.tracking.days[td])||{};
       const status=record.prayerStatus||{}, prayers=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
       const isDone=p=>!!(status[p]||(record.prayers||[]).includes(p)), count=prayers.filter(isDone).length;
-      const salatEnabled=!!(document.querySelector("#trackReligiousToggle")&&document.querySelector("#trackReligiousToggle").checked);
+      const salatEnabled=!!(state.v8&&state.v8.religiousActivitiesEnabled===true);
       document.querySelector(".today-salat-card")?.classList.toggle("hide",!salatEnabled);
       $("#todayDateLabel").textContent=new Date(td+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
       $("#todaySalatCount").textContent=count+"/5";
@@ -2091,7 +2091,7 @@
     }
 
     function renderProgressGroups() {
-      const religiousEnabled=!!(document.querySelector("#trackReligiousToggle")&&document.querySelector("#trackReligiousToggle").checked);
+      const religiousEnabled=!!(state.v8&&state.v8.religiousActivitiesEnabled===true);
       const visibleGroups=Object.entries(GROUPS).filter(([k])=>(k!=="salat"&&k!=="religious")||religiousEnabled);
       if(!religiousEnabled&&(progressGroup==="salat"||progressGroup==="religious"))progressGroup="health";
       $("#progressGroups").innerHTML = visibleGroups
@@ -2903,10 +2903,14 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         if(!quranLoadPromise){
           quranLoadPromise=fetch("./quran/indopak-nastaleeq.bin")
             .then(response=>{if(!response.ok)throw new Error("QUL IndoPak Quran dataset unavailable");return response.arrayBuffer();})
-            .then(buffer=>{
+            .then(async buffer=>{
               if(!window.pako||typeof window.pako.ungzip!=="function")throw new Error("Quran dataset decompressor unavailable");
               const payload=JSON.parse(window.pako.ungzip(new Uint8Array(buffer),{to:"string"}));
               if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Invalid QUL Quran dataset");
+              const kahfResponse=await fetch("./quran/kahf-remaining.json");
+              if(!kahfResponse.ok)throw new Error("Full Surah Al-Kahf dataset unavailable");
+              const kahfVerses=await kahfResponse.json();
+              Object.assign(payload,kahfVerses);
               const data={};
               Object.entries(payload).forEach(([key,value])=>{
                 const text=typeof value==="string"?value:value&&typeof value.text==="string"?value.text:"";
@@ -3019,27 +3023,31 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       }
       ensureReligionReader();
 
+      state.v8=state.v8||{};
+      if(typeof state.v8.religiousActivitiesEnabled!=="boolean")state.v8.religiousActivitiesEnabled=false;
       const trackReligiousToggle=$("#trackReligiousToggle");
       const trackReligiousContent=$("#trackReligiousContent");
       const religionPage=$("#v8religion");
       const religionTab=$("#v8ReligionTab");
       const todaySalatCard=document.querySelector(".today-salat-card");
       function applyReligiousVisibility(){
-        const enabled=!!(trackReligiousToggle&&trackReligiousToggle.checked);
+        const enabled=state.v8.religiousActivitiesEnabled===true;
+        if(trackReligiousToggle)trackReligiousToggle.checked=enabled;
         if(trackReligiousContent)trackReligiousContent.classList.toggle("hide",!enabled);
         if(todaySalatCard)todaySalatCard.classList.toggle("hide",!enabled);
         if(religionTab)religionTab.classList.toggle("hide",!enabled);
         if(religionPage&&!enabled)religionPage.classList.add("hide");
         renderProgressGroups();
         if($("#progress")&&!$("#progress").classList.contains("hide"))stats();
-        if(enabled&&religionPage&& !$("#v8modules").classList.contains("hide") && !religionPage.classList.contains("hide"))renderReligion();
+        if(enabled&&religionPage&&!$("#v8modules").classList.contains("hide")&&!religionPage.classList.contains("hide"))renderReligion();
       }
       window.syncTrackReligionPlacement=applyReligiousVisibility;
       applyReligiousVisibility();
       if(trackReligiousToggle&&trackReligiousContent&&religionPage){
-        trackReligiousToggle.checked=false;
         trackReligiousToggle.onchange=()=>{
-          const wasReligionOpen= !$("#v8modules").classList.contains("hide") && !religionPage.classList.contains("hide");
+          const wasReligionOpen=!$("#v8modules").classList.contains("hide")&&!religionPage.classList.contains("hide");
+          state.v8.religiousActivitiesEnabled=trackReligiousToggle.checked;
+          save();
           applyReligiousVisibility();
           if(trackReligiousToggle.checked&&wasReligionOpen)renderReligion();
         };
