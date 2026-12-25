@@ -2899,23 +2899,23 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       function loadQuranText(){
         if(quranLines)return Promise.resolve(quranLines);
         if(!quranLoadPromise){
-          const surahNumbers=[...new Set(religionSurahs.flatMap(x=>x.segments?x.segments.map(y=>y.surah):[x.surah]))];
-          quranLoadPromise=Promise.all(surahNumbers.map(async surah=>{
-            const response=await fetch("https://api.alquran.cloud/v1/surah/"+surah+"/quran-uthmani");
-            if(!response.ok)throw new Error("Quran source unavailable for Surah "+surah);
-            const payload=await response.json();
-            if(payload.code!==200||!payload.data||!Array.isArray(payload.data.ayahs))throw new Error("Invalid Quran response for Surah "+surah);
-            return payload.data.ayahs;
-          })).then(groups=>{
-            const data={};
-            groups.forEach((ayahs,index)=>ayahs.forEach(ayah=>{
-              if(ayah&&Number.isInteger(ayah.numberInSurah)&&typeof ayah.text==="string"&&ayah.text.trim())data[surahNumbers[index]+":"+ayah.numberInSurah]=ayah.text;
-            }));
-            const required=religionSurahs.flatMap(item=>item.segments?item.segments.flatMap(segment=>Array.from({length:segment.count},(_,i)=>segment.surah+":"+(i+1))):Array.from({length:item.count},(_,i)=>item.surah+":"+((item.startAyah||1)+i)));
-            required.forEach(key=>{if(typeof data[key]!=="string"||!data[key].trim())throw new Error("Missing Quran ayah "+key);});
-            quranLines=data;
-            return quranLines;
-          }).catch(e=>{quranLoadPromise=null;throw e;});
+          quranLoadPromise=fetch("./quran/indopak-nastaleeq.json.gz")
+            .then(response=>{if(!response.ok)throw new Error("QUL IndoPak Quran dataset unavailable");return response.arrayBuffer();})
+            .then(buffer=>{
+              if(!window.pako||typeof window.pako.ungzip!=="function")throw new Error("Quran dataset decompressor unavailable");
+              const payload=JSON.parse(window.pako.ungzip(new Uint8Array(buffer),{to:"string"}));
+              if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Invalid QUL Quran dataset");
+              const data={};
+              Object.entries(payload).forEach(([key,value])=>{
+                const text=typeof value==="string"?value:value&&typeof value.text==="string"?value.text:"";
+                if(text.trim())data[key]=text;
+              });
+              const required=religionSurahs.flatMap(item=>item.segments?item.segments.flatMap(segment=>Array.from({length:segment.count},(_,i)=>segment.surah+":"+(i+1))):Array.from({length:item.count},(_,i)=>item.surah+":"+((item.startAyah||1)+i)));
+              const missing=required.filter(key=>typeof data[key]!=="string"||!data[key].trim());
+              if(missing.length)throw new Error("Missing QUL Quran ayat: "+missing.slice(0,8).join(", "));
+              quranLines=data;
+              return quranLines;
+            }).catch(error=>{quranLoadPromise=null;throw error;});
         }
         return quranLoadPromise;
       }
