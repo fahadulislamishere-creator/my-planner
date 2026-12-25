@@ -1036,15 +1036,16 @@
 
         <div class="card" id="accountSettingsCard" style="padding:12px">
           <h2 style="margin:0 0 10px">Account & Device</h2>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center">
-            <label for="themeSelect" style="margin:0;font-size:12px">Appearance
-              <select id="themeSelect" aria-label="Choose app theme" style="margin-top:4px;min-height:36px;padding:6px 8px">
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <label for="themeSelect" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:7px 9px;border:1px solid var(--bd);border-radius:10px;font-size:12px">
+              <span>Appearance</span>
+              <select id="themeSelect" aria-label="Choose app theme" style="width:136px;min-height:34px;padding:5px 8px">
                 <option value="system">System</option>
                 <option value="light">Bright</option>
                 <option value="dark">Dark</option>
               </select>
             </label>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--bd);border-radius:10px;padding:8px;font-size:12px;min-height:36px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--bd);border-radius:10px;padding:7px 9px;font-size:12px;min-height:34px">
               <span>Religious Activities</span>
               <label class="v8-switch" for="trackReligiousToggle" aria-label="Enable Religious Activities"><input id="trackReligiousToggle" type="checkbox"><i aria-hidden="true"></i></label>
             </div>
