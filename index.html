@@ -838,6 +838,16 @@
     :root[data-theme="dark"] .danger-btn { color: var(--danger); border-color: #58302d; background: #2a1d1c; }
     :root[data-theme="dark"] .notif-banner { border-color: var(--ac); }
     :root[data-theme="dark"] .planner-toast { background: #ecebe6; color: #1d1d1b; }
+  
+    /* Mobile usability: compact progress cards and comfortable touch targets. */
+    @media (max-width: 600px) {
+      #progress .h-scroll { gap: 6px; padding-bottom: 6px; }
+      #progress .h-scroll button { min-height: 44px; padding: 9px 12px; }
+      #progress .health-summary { gap: 7px; }
+      #progress .health-metric { padding: 8px; }
+      #progressMonthSelect { min-height: 46px; }
+      nav.bottom-nav button { font-size: 10px; }
+    }
   </style>
 <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
 </head>
@@ -1005,10 +1015,17 @@
       <!-- Tab 4: My Progress -->
       <section id="progress" class="hide">
         <div class="card" style="padding: 10px;">
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
             <button class="on" data-range="d">Daily</button>
             <button data-range="w">Weekly</button>
             <button data-range="m">Monthly</button>
+          </div>
+          <div id="progressMonthWrap" class="hide" style="margin-top:10px">
+            <label for="progressMonthSelect">Choose month · <span id="progressYearLabel"></span>
+              <select id="progressMonthSelect" aria-label="Choose progress month">
+                <option value="0">January</option><option value="1">February</option><option value="2">March</option><option value="3">April</option><option value="4">May</option><option value="5">June</option><option value="6">July</option><option value="7">August</option><option value="8">September</option><option value="9">October</option><option value="10">November</option><option value="11">December</option>
+              </select>
+            </label>
           </div>
         </div>
 
@@ -1133,6 +1150,9 @@
     let syncPollTimer = null;
     let syncRefreshInFlight = false;
     let range = "d";
+    const PROGRESS_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const selectedProgressYear = new Date().getFullYear();
+    let selectedProgressMonth = new Date().getMonth();
     let saving = false;
     let saveRequestedWhileSaving = false;
     let saveRevision = 0;
@@ -1883,36 +1903,41 @@
     function stats() {
       let d = new Date();
       let from = today();
+      let to = today();
+      const dateKey = date => date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
       if (range === "w") {
         d.setDate(d.getDate() - 6);
-        from = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        from = dateKey(d);
       }
       if (range === "m") {
-        d.setDate(d.getDate() - 29);
-        from = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        const monthStart = new Date(selectedProgressYear, selectedProgressMonth, 1);
+        const monthEnd = new Date(selectedProgressYear, selectedProgressMonth + 1, 0);
+        const now = new Date();
+        from = dateKey(monthStart);
+        to = dateKey(monthEnd > now ? now : monthEnd);
       }
 
       let g = GROUPS[progressGroup] || GROUPS.salat;
-      let label = { d: "Today", w: "7 days", m: "30 days" }[range];
+      let label = range === "m" ? PROGRESS_MONTHS[selectedProgressMonth] + " " + selectedProgressYear : { d: "Today", w: "7 days" }[range];
       let records = Object.entries(state.tracking?.days || {})
-        .filter(([date]) => date >= from && date <= today())
+        .filter(([date]) => date >= from && date <= to)
         .map(([date, value]) => ({ date, ...value }));
 
-      let list = state.tasks.filter(t => g.cats.includes(t.cat) && t.date >= from && t.date <= today());
+      let list = state.tasks.filter(t => g.cats.includes(t.cat) && t.date >= from && t.date <= to);
       let done = list.filter(t => t.done);
       let summary = "";
       let rows = [];
 
       if (progressGroup === "academic") {
         const classes=(state.v8&&state.v8.classes)||[], doneMap=(state.v8&&state.v8.classDone)||{};
-        const dates=[]; for(let dt=new Date(from+"T12:00:00");dt<=new Date(today()+"T12:00:00");dt.setDate(dt.getDate()+1)) dates.push(dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate()));
+        const dates=[]; for(let dt=new Date(from+"T12:00:00");dt<=new Date(to+"T12:00:00");dt.setDate(dt.getDate()+1)) dates.push(dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate()));
         const courses=[...new Set(classes.map(x=>String(x.course||"").trim()).filter(Boolean))];
         const courseRows=courses.map(course=>{const scheduled=dates.flatMap(date=>{const weekday=new Date(date+"T12:00:00").getDay();return classes.filter(x=>String(x.course||"").trim()===course&&Number(x.day)===weekday).map(x=>({date,id:x.id}));});const attended=scheduled.filter(x=>!!doneMap[x.date+"_"+x.id]);return {course,scheduled,attended};}).filter(x=>x.scheduled.length>0);
         if(range==="d") summary=courseRows.length?`<div class="health-summary">${courseRows.map(x=>`<div class="health-metric reading-book-metric"><span>${esc(x.course)}</span><strong style="font-size:16px">${x.attended.length?"Done":"Pending"}</strong><small>Attendance</small></div>`).join("")}</div>`:'<p class="muted">No courses added yet.</p>';
         else summary=courseRows.length?`<div class="health-summary">${courseRows.map(x=>`<div class="health-metric reading-book-metric"><span>${esc(x.course)}</span><strong>${x.attended.length}/${x.scheduled.length}</strong><small>Classes attended</small></div>`).join("")}</div>`:'<p class="muted">No courses added yet.</p>';
         rows=[];
       } else if (progressGroup === "religious") {
-        const report=window.getReligiousProgressReport?window.getReligiousProgressReport(from,today()):null;
+        const report=window.getReligiousProgressReport?window.getReligiousProgressReport(from,to):null;
         summary=report?`<div class="health-summary">${["morning","before_sleep"].map(slot=>{const x=report[slot];const surahContent=x.surahs.length?x.surahs.map(s=>range==="d"?esc(s.name):`<span class="religion-surah-chip">${esc(s.name)} <b>${s.count}</b></span>`).join(range==="d"?", ":""):"—";return `<div class="health-metric religion-progress-card"><span>${slot==="morning"?"Morning":"Before Sleep"}</span><div class="religion-dua-metric"><small>Duas</small><strong>${range==="d"?x.duaDone+"/"+x.duaTotal:x.duaDone}</strong></div><small>Surah</small><div class="religion-surah-list">${surahContent}</div></div>`}).join("")}</div>`:'<p class="muted">Religious activity data unavailable.</p>';
         rows=[];
       } else if (progressGroup === "salat") {
@@ -1945,8 +1970,8 @@
         </div>`;
         rows = [];
       } else if (progressGroup === "health") {
-        const sleepEntries = (state.tracking?.sleep || []).filter(x => x.date >= from && x.date <= today());
-        const napEntries = (state.tracking?.naps || []).filter(x => x.date >= from && x.date <= today());
+        const sleepEntries = (state.tracking?.sleep || []).filter(x => x.date >= from && x.date <= to);
+        const napEntries = (state.tracking?.naps || []).filter(x => x.date >= from && x.date <= to);
         const activityNames = ["Morning Walk", "Exercise", "Sports"];
         const waterValues = records.map(r => Number(r.water) || 0).filter(v => v > 0);
         const sleepValues = sleepEntries.map(x => Number(x.hours) || 0).filter(v => v > 0);
@@ -1988,13 +2013,13 @@
           if (range === "m") date.setDate(1);
           return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
         };
-        const periodStart = startOfPeriod();
+        const periodStart = range === "m" ? from : startOfPeriod();
         if (progressGroup === "other") {
-          const completed = (state.tasks || []).filter(t => t.done && t.doneOn >= periodStart && t.doneOn <= today() && g.cats.includes(t.cat));
+          const completed = (state.tasks || []).filter(t => t.done && t.doneOn >= periodStart && t.doneOn <= to && g.cats.includes(t.cat));
           const cards = completed.map(t => `<div class="health-metric"><span>${esc(t.title || "")}</span></div>`);
           summary = cards.length ? `<div class="health-summary">${cards.join("")}</div>` : '<p class="muted" style="margin:6px 0 0">No completed activities in this period.</p>';
         } else {
-          const purchased = (state.v8?.shopping || []).filter(x => x.purchased && x.purchasedOn >= periodStart && x.purchasedOn <= today());
+          const purchased = (state.v8?.shopping || []).filter(x => x.purchased && x.purchasedOn >= periodStart && x.purchasedOn <= to);
           const money = value => { const n = Number(String(value ?? "").replace(/[^0-9.-]/g, "")); return Number.isFinite(n) ? n : 0; };
           const cards = purchased.map(x => `<div class="health-metric"><span>${esc(x.name || "")}</span><strong>${x.price ? esc(String(x.price)) : "—"}</strong></div>`);
           const total = purchased.reduce((sum, x) => sum + money(x.price), 0);
@@ -2011,7 +2036,7 @@
         ];
         const logs = readingEntries.filter(x => {
           const key = String(x.book || "").trim().toLowerCase();
-          return bookNames.has(key) && x.date >= from && x.date <= today() && Number(x.pages) > 0;
+          return bookNames.has(key) && x.date >= from && x.date <= to && Number(x.pages) > 0;
         });
         const pages = logs.reduce((n, x) => n + (Number(x.pages) || 0), 0);
         rows = [];
@@ -2030,7 +2055,8 @@
             ? `<div class="health-summary">${bookCards.join("")}</div>`
             : '<p class="muted" style="margin:6px 0 0">No reading recorded today.</p>';
         } else {
-          const divisor = range === "w" ? 7 : 30;
+          const periodDays = Math.max(1, Math.round((new Date(to + "T12:00:00") - new Date(from + "T12:00:00")) / 86400000) + 1);
+          const divisor = range === "w" ? 7 : periodDays;
           const averagePages = pages / divisor;
           const averageText = Number(averagePages.toFixed(1)).toString();
           const byBook = new Map();
@@ -2506,11 +2532,18 @@
     $("#quickTimeToggle").onclick=()=>{$("#quickDateFields").open=!$("#quickDateFields").open;$("#quickTimeToggle").classList.toggle("active",$("#quickDateFields").open);if($("#quickDateFields").open)$("#time").focus();};
     $("#quickRepeatToggle").onclick=()=>{$("#quickRepeatFields").open=!$("#quickRepeatFields").open;$("#quickRepeatToggle").classList.toggle("active",$("#quickRepeatFields").open);};
 
+    $("#progressMonthSelect").value = String(selectedProgressMonth);
+    $("#progressYearLabel").textContent = String(selectedProgressYear);
     document.querySelectorAll("[data-range]").forEach(b => b.onclick = () => {
       range = b.dataset.range;
       document.querySelectorAll("[data-range]").forEach(x => x.classList.toggle("on", x === b));
+      $("#progressMonthWrap").classList.toggle("hide", range !== "m");
       stats();
     });
+    $("#progressMonthSelect").onchange = () => {
+      selectedProgressMonth = Number($("#progressMonthSelect").value);
+      stats();
+    };
 
     renderProgressGroups();
 
