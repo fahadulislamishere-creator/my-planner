@@ -2883,9 +2883,9 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         ensure();seedDefaultAdhkar();const done=state.v8.religious.done||{}, adhkar=state.v8.religious.adhkar||[];
         const result={morning:{surahs:[],duaDone:0,duaTotal:0},before_sleep:{surahs:[],duaDone:0,duaTotal:0}};
         const dates=[];for(let dt=new Date(fromDate+"T12:00:00");dt<=new Date(toDate+"T12:00:00");dt.setDate(dt.getDate()+1))dates.push(dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate()));
-        for(const slot of ["morning","before_sleep"]){const surahs=religionSurahs.filter(s=>s.slot===slot);const duas=adhkar.filter(a=>a.slot===slot&&!a.hidden);result[slot].duaTotal=duas.length*dates.length;
-          for(const date of dates){const friday=new Date(date+"T12:00:00").getDay()===5;for(const s of surahs){if(s.friday&&!friday)continue;if(done[date+"_"+s.key]){let found=result[slot].surahs.find(x=>x.key===s.key);if(!found)result[slot].surahs.push({key:s.key,name:s.name,count:0});result[slot].surahs.find(x=>x.key===s.key).count++;}}
-            for(const a of duas)if(done[date+"_adhkar_"+a.id])result[slot].duaDone++;
+        for(const slot of ["morning","before_sleep"]){const surahs=religionSurahs.filter(s=>s.slot===slot);const duas=adhkar.filter(a=>a.slot===slot&&!a.hidden);
+          for(const date of dates){const friday=new Date(date+"T12:00:00").getDay()===5;const todaysDuas=duas.filter(a=>!a.repeat||a.repeat!=="friday"||friday);result[slot].duaTotal+=todaysDuas.length;for(const s of surahs){if(s.friday&&!friday)continue;if(done[date+"_"+s.key]){let found=result[slot].surahs.find(x=>x.key===s.key);if(!found)result[slot].surahs.push({key:s.key,name:s.name,count:0});result[slot].surahs.find(x=>x.key===s.key).count++;}}
+            for(const a of todaysDuas)if(done[date+"_adhkar_"+a.id])result[slot].duaDone++;
           }
           if(fromDate===toDate)result[slot].surahs=result[slot].surahs.map(x=>({...x,count:1}));
         }return result;
