@@ -2899,7 +2899,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       function loadQuranText(){
         if(quranLines)return Promise.resolve(quranLines);
         if(!quranLoadPromise){
-          quranLoadPromise=fetch("./quran/indopak-nastaleeq.json.gz")
+          quranLoadPromise=fetch("./quran/indopak-nastaleeq.bin")
             .then(response=>{if(!response.ok)throw new Error("QUL IndoPak Quran dataset unavailable");return response.arrayBuffer();})
             .then(buffer=>{
               if(!window.pako||typeof window.pako.ungzip!=="function")throw new Error("Quran dataset decompressor unavailable");
