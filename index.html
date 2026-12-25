@@ -2801,7 +2801,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       '';
       $("#app").insertBefore(sec,document.querySelector("nav.bottom-nav"));
       const classPage=document.createElement("section");classPage.id="classPage";classPage.className="hide";classPage.appendChild($("#v8classes"));$("#app").insertBefore(classPage,sec);
-      window.renderClassModule=()=>{renderClasses();};
+      window.renderClassModule=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8classes").classList.remove("hide");renderClasses();};
       const account=document.querySelector("#progress .card:last-child");
       const openBtn=document.createElement("button");openBtn.type="button";openBtn.className="primary full";openBtn.textContent="Open Life Modules";openBtn.style.marginBottom="10px";openBtn.onclick=openModules;account.insertBefore(openBtn,account.firstChild);
       function openModules(){if($("#v8religion")){$("#v8modules").appendChild($("#v8religion"));$("#v8religion").classList.add("hide");}["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));const cp=$("#classPage");if(cp)cp.classList.add("hide");sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8books").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="books"));renderBooks();}
