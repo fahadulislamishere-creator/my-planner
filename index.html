@@ -2908,11 +2908,9 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
               if(!window.pako||typeof window.pako.ungzip!=="function")throw new Error("Quran dataset decompressor unavailable");
               const payload=JSON.parse(window.pako.ungzip(new Uint8Array(buffer),{to:"string"}));
               if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Invalid QUL Quran dataset");
-              const kahfResponse=await fetch("./quran/kahf-remaining.json.gz.b64");
+              const kahfResponse=await fetch("./quran/kahf-remaining.json");
               if(!kahfResponse.ok)throw new Error("Full Surah Al-Kahf dataset unavailable");
-              const kahfEncoded=(await kahfResponse.text()).trim();
-              const kahfBytes=Uint8Array.from(atob(kahfEncoded),character=>character.charCodeAt(0));
-              const kahfVerses=JSON.parse(window.pako.ungzip(kahfBytes,{to:"string"}));
+              const kahfVerses=await kahfResponse.json();
               Object.assign(payload,kahfVerses);
               const data={};
               Object.entries(payload).forEach(([key,value])=>{
