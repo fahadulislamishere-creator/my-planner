@@ -929,12 +929,6 @@
           </label>
         </div>
 
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-            <div><h2 style="margin:0">🤲 Religious Activities</h2><p class="muted" style="margin:4px 0 0">Show all religious activities in Track.</p></div>
-            <label class="v8-switch" for="trackReligiousToggle" aria-label="Show religious activities"><input id="trackReligiousToggle" type="checkbox"><i aria-hidden="true"></i></label>
-          </div>
-        </div>
         <div id="trackReligiousContent" class="hide">
           <div class="card" id="trackSalatCard">
             <div style="display:flex;justify-content:space-between;align-items:center">
@@ -1040,17 +1034,26 @@
           <div id="stats"></div>
         </div>
 
-        <div class="card">
-          <h2>Account & Device</h2>
-          <label for="themeSelect" style="margin: 4px 0 12px;">Appearance
-            <select id="themeSelect" aria-label="Choose app theme">
-              <option value="system">System default</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
-          </label>
-          <p class="muted" style="margin-bottom: 10px;">Tip: Use your browser's "Add to Home Screen" option to install My Planner as a full-screen phone app.</p>
-          <button id="logout" class="danger-btn">Sign out</button>
+        <div class="card" id="accountSettingsCard" style="padding:12px">
+          <h2 style="margin:0 0 10px">Account & Device</h2>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center">
+            <label for="themeSelect" style="margin:0;font-size:12px">Appearance
+              <select id="themeSelect" aria-label="Choose app theme" style="margin-top:4px;min-height:36px;padding:6px 8px">
+                <option value="system">System</option>
+                <option value="light">Bright</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--bd);border-radius:10px;padding:8px;font-size:12px;min-height:36px">
+              <span>Religious Activities</span>
+              <label class="v8-switch" for="trackReligiousToggle" aria-label="Enable Religious Activities"><input id="trackReligiousToggle" type="checkbox"><i aria-hidden="true"></i></label>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+            <button id="openLifeModules" type="button" style="min-height:36px;padding:7px 9px;font-size:12px">Life Modules</button>
+            <button id="logout" type="button" class="danger-btn" style="min-height:36px;padding:7px 9px;font-size:12px">Sign out</button>
+          </div>
+          <p class="muted" style="font-size:11px;margin:8px 0 0">Tip: Add My Planner to your phone's Home Screen for a full-screen app.</p>
         </div>
       </section>
 
@@ -2843,8 +2846,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       $("#app").insertBefore(sec,document.querySelector("nav.bottom-nav"));
       const classPage=document.createElement("section");classPage.id="classPage";classPage.className="hide";classPage.appendChild($("#v8classes"));$("#app").insertBefore(classPage,sec);
       window.renderClassModule=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8classes").classList.remove("hide");renderClasses();};
-      const account=document.querySelector("#progress .card:last-child");
-      const openBtn=document.createElement("button");openBtn.type="button";openBtn.className="primary full";openBtn.textContent="Open Life Modules";openBtn.style.marginBottom="10px";openBtn.onclick=openModules;account.insertBefore(openBtn,account.firstChild);
+      const openBtn=$("#openLifeModules");openBtn.onclick=openModules;
       function openModules(){if($("#v8religion")){$("#v8modules").appendChild($("#v8religion"));$("#v8religion").classList.add("hide");}["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));const cp=$("#classPage");if(cp)cp.classList.add("hide");sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8books").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="books"));renderBooks();}
       $("#v8Back").onclick=()=>switchTab("progress");
       document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.v8==="religion")renderReligion();});
