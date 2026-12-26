@@ -2949,7 +2949,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
               const data={};
               Object.entries(payload).forEach(([key,value])=>{
                 const text=typeof value==="string"?value:value&&typeof value.text==="string"?value.text:"";
-                if(text.trim())data[key]=text.replace(/\uF61F/g,"\u0671");
+                if(text.trim())data[key]=text; // Keep IndoPak private-use glyphs; U+F61F is the font’s Alif-with-small-Nun form.
               });
               const required=Array.from(new Set(religionSurahs.flatMap(item=>item.segments?item.segments.flatMap(segment=>Array.from({length:segment.count},(_,i)=>segment.surah+":"+(i+1))):Array.from({length:item.count},(_,i)=>item.surah+":"+((item.startAyah||1)+i)))));
               const missing=required.filter(key=>typeof data[key]!=="string"||!data[key].trim());
@@ -3064,7 +3064,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         try{
           try{await loadReligionFont();}catch(fontError){console.error("Local IndoPak font loading failed:",fontError);}
           const data=await loadQuranText();
-          const renderSegment=(surah,start,count,showBasmala)=>{const verses=Array.from({length:count},(_,i)=>data[surah+":"+(start+i)]);if(verses.length!==count||verses.some(v=>typeof v!=="string"||!v.trim()))throw new Error("Verse count mismatch");if(showBasmala)verses[0]=stripLeadingBasmala(verses[0]);return (showBasmala?'<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>':'')+'<div class="religion-verses">'+verses.map((v,i)=>{let html=safe(v);if(surah===18&&start+i===77)html=html.replace("ٱسْتَطْعَمَا",'<span class="religion-wasl-alif">ٱ</span>سْتَطْعَمَا');return '<span class="religion-ayah">'+html+'</span> ';}).join("")+'</div>';};
+          const renderSegment=(surah,start,count,showBasmala)=>{const verses=Array.from({length:count},(_,i)=>data[surah+":"+(start+i)]);if(verses.length!==count||verses.some(v=>typeof v!=="string"||!v.trim()))throw new Error("Verse count mismatch");if(showBasmala)verses[0]=stripLeadingBasmala(verses[0]);return (showBasmala?'<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>':'')+'<div class="religion-verses">'+verses.map((v,i)=>{const html=safe(v);return '<span class="religion-ayah">'+html+'</span> ';}).join("")+'</div>';};
           let readerHtml="";
           if(item.segments){readerHtml=item.segments.map(segment=>renderSegment(segment.surah,1,segment.count,true)).join('<div class="religion-segment-gap"></div>');}
           else {const start=item.startAyah||1;const basmala=item.surah!==9;readerHtml=(item.key==="hashr_last3"?'<div class="religion-preface" dir="rtl" lang="ar">أَعُوذُ بِاللَّهِ السَّمِيعِ الْعَلِيمِ مِنَ الشَّيْطَانِ الرَّجِيمِ</div>':'')+renderSegment(item.surah,start,item.count,basmala);}
