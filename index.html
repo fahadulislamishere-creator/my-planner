@@ -1612,6 +1612,16 @@
         .sort((a, b) => String(a.start || "").localeCompare(String(b.start || "")));
     }
 
+    function formatClassTime(value) {
+      const match = /^(\\d{1,2}):(\\d{2})$/.exec(String(value || "").trim());
+      if (!match) return String(value || "");
+      const hour = Number(match[1]);
+      const minute = Number(match[2]);
+      if (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) return String(value || "");
+      const clock = (hour % 12 || 12) + (minute ? ":" + String(minute).padStart(2, "0") : "");
+      return clock + (hour < 12 ? " AM" : " PM");
+    }
+
     function renderTodayDashboard() {
       const td=today(), record=(state.tracking&&state.tracking.days&&state.tracking.days[td])||{};
       const status=record.prayerStatus||{}, prayers=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
