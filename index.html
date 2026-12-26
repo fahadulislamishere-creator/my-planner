@@ -3152,11 +3152,14 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         const date=$("#trackDate").value||today();
         diaryActiveDate=date;
         const entries=normalizeDiaryEntries();
+        const keepDraft=diaryDraftDirty&&date===diaryActiveDate;
         const isToday=date===today();
         const labelDate=new Date(date+"T12:00:00");
         $("#diaryDateLabel").textContent=Number.isNaN(labelDate.getTime())?"":labelDate.toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-        $("#diaryEntry").value=entries[date]||"";
-        diaryDraftDirty=false;
+        if(!keepDraft){
+          $("#diaryEntry").value=entries[date]||"";
+          diaryDraftDirty=false;
+        }
         $("#diaryEntry").readOnly=!isToday;
         $("#diaryEntry").setAttribute("aria-readonly",String(!isToday));
         $("#diaryEntry").placeholder=isToday?"Write your diary entry for today…":date>today()?"This date is in the future. You can write on that day.":"Past entries are read-only";
