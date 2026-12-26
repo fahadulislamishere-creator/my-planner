@@ -3180,10 +3180,10 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         persist();
       });
       $("#trackDate").onchange=null;
-      $("#trackDate").addEventListener("change",()=>{
+      $("#trackDate").addEventListener("change",async()=>{
         const nextDate=$("#trackDate").value||today();
         if(nextDate===diaryActiveDate) return;
-        if(diaryDraftDirty&&!confirm("You have an unsaved diary draft. Discard it and change the date?")){
+        if(diaryDraftDirty&&!(await plannerConfirm("You have an unsaved diary draft. Discard it and change the date?"))){
           $("#trackDate").value=diaryActiveDate;
           return;
         }
