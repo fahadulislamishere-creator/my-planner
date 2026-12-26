@@ -599,7 +599,7 @@
     #quickAddCard{margin-top:4px}
     .today-heading{display:flex;align-items:baseline;justify-content:space-between;padding:8px 2px 5px}.today-heading h1{font-size:22px}.today-date{font-size:12px;color:var(--mu)}
     .today-section-label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);margin:0 0 4px}.today-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.today-card-head .today-section-label{margin:0}.today-card-head .today-section-label span{color:var(--ac);margin-left:4px}.text-link{border:0;background:none;color:var(--mu);padding:4px;font-size:12px}
-    .today-class-row{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--bd)}.today-class-row:last-child{border:0}.today-class-time{width:44px;flex:none;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}.today-class-info{flex:1;min-width:0}.today-class-info strong{display:block;font-size:14px}.today-class-info small{display:block;color:var(--mu);font-size:11px}.today-class-row.current{background:var(--ac-soft);border-radius:10px;padding:0 7px}.today-class-check{width:30px;height:30px;flex:none;border:2px solid var(--bd);border-radius:50%;background:transparent;color:white;display:grid;place-items:center;padding:0;font-size:15px;font-weight:700}.today-class-check.done{background:var(--ac);border-color:var(--ac)}
+    .today-class-row{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--bd)}.today-class-row:last-child{border:0}.today-class-time{width:44px;flex:none;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}.today-class-info{flex:1;min-width:0}.today-class-info strong{display:block;font-size:14px}.today-class-info small{display:block;color:var(--mu);font-size:11px}.today-class-row.current{background:var(--ac-soft);border-radius:10px;padding:0 7px}.today-class-done{font-size:12px;padding:7px 10px}
     .today-prayers{display:flex;gap:2px;margin-top:8px}.today-prayer{flex:1;min-width:0;border:0;background:none;padding:5px 0;font-size:11px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:4px}.today-prayer-dot{width:30px;height:30px;border:2px solid var(--bd);border-radius:50%;display:grid;place-items:center}.today-prayer.done .today-prayer-dot{background:var(--ac);border-color:var(--ac);color:white}.today-track-summary{font-size:11px;color:var(--mu);margin-top:5px}
     .today-tasks-card .task-wrap{padding:6px 0}.today-tasks-card .task .meta{display:none}.today-tasks-card .task .name{font-size:14px}.anytime-label{border-top:1px solid var(--bd);padding-top:9px;margin-top:6px}
     .today-completed-card{padding:8px 4px;color:var(--mu);font-size:13px}.today-completed-card summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:40px}.today-completed-card summary::-webkit-details-marker{display:none}.today-completed-card .done-chevron{margin-left:auto;font-size:20px}.today-completed-card[open] .done-chevron{transform:rotate(90deg)}.today-completed-card #completed{padding:0 10px 8px}
@@ -1571,23 +1571,15 @@
       if(nap&&nap.hours)summary.push("Nap "+nap.hours+" h");
       Object.entries(fitness).filter(x=>Number(x[1])>0).forEach(x=>summary.push(x[0]+" "+x[1]+"m"));
       $("#todayTrackSummary").textContent=summary.join(" · ");
-      const now=new Date();
+      const now=new Date(), mins=now.getHours()*60+now.getMinutes();
       const classes=state.v8&&state.v8.routineEnabled!==false?((state.v8.classes)||[]).filter(c=>Number(c.day)===now.getDay()).sort((a,b)=>String(a.start).localeCompare(String(b.start))):[];
-      state.v8=state.v8||{};state.v8.classDone=state.v8.classDone||{};
       $("#todayClasses").innerHTML=classes.length?classes.map(c=>{
-        const done=!!state.v8.classDone[td+"_"+c.id];
-        const time=esc(formatClassTime(c.start))+"–"+esc(formatClassTime(c.end));
-        return '<div class="today-class-row"><span class="today-class-time">'+time+'</span><div class="today-class-info"><strong>'+esc(c.course||"Class")+'</strong><small>'+esc(c.code||c.room||"")+'</small></div><button type="button" class="today-class-check '+(done?"done":"")+'" data-today-class="'+esc(c.id)+'" aria-label="'+(done?"Mark class not done":"Mark class done")+'" aria-pressed="'+(done?"true":"false")+'"><span>'+(done?"✓":"")+'</span></button></div>';
+        const a=String(c.start||"").split(":").map(Number),z=String(c.end||"").split(":").map(Number);
+        const current=a.length===2&&z.length===2&&mins>=a[0]*60+a[1]&&mins<z[0]*60+z[1];
+        const done=!!(state.v8.classDone&&state.v8.classDone[td+"_"+c.id]);
+        return '<div class="today-class-row '+(current?"current":"")+'"><span class="today-class-time">'+esc(formatClassTime(c.start))+'</span><div class="today-class-info"><strong>'+esc(c.course||"Class")+'</strong><small>'+esc(c.code||c.room||"")+(done?" · finished":current?" · now, until "+esc(formatClassTime(c.end)):"")+'</small></div>'+(done?'<span class="muted">✓</span>':current?'<button type="button" class="today-class-done" data-today-class="'+esc(c.id)+'">Done</button>':"")+'</div>';
       }).join(""):'<p class="muted" style="margin:7px 0">No classes scheduled today.</p>';
-      $("#todayClasses").querySelectorAll("[data-today-class]").forEach(b=>b.onclick=()=>{const key=td+"_"+b.dataset.todayClass;state.v8.classDone[key]=!state.v8.classDone[key];save();renderTodayDashboard();});
-    }
-
-    function formatClassTime(value) {
-      const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || "").trim());
-      if (!match) return String(value || "");
-      const hour = Number(match[1]), minute = Number(match[2]);
-      if (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) return String(value || "");
-      return (hour % 12 || 12) + (minute ? ":" + String(minute).padStart(2, "0") : "") + (hour < 12 ? " AM" : " PM");
+      $("#todayClasses").querySelectorAll("[data-today-class]").forEach(b=>b.onclick=()=>{state.v8=state.v8||{};state.v8.classDone=state.v8.classDone||{};state.v8.classDone[td+"_"+b.dataset.todayClass]=true;save();});
     }
 
     function esc(s) {
