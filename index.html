@@ -1620,7 +1620,7 @@
         const done=!!(state.v8.classDone&&state.v8.classDone[td+"_"+c.id]);
         return '<div class="today-class-row '+(current?"current":"")+'"><span class="today-class-time">'+esc(formatClassTime(c.start))+'</span><div class="today-class-info"><strong>'+esc(c.course||"Class")+'</strong><small>'+esc(c.code||c.room||"")+(done?" · finished":current?" · now, until "+esc(formatClassTime(c.end)):"")+'</small></div>'+(done?'<span class="muted">✓</span>':current?'<button type="button" class="today-class-done" data-today-class="'+esc(c.id)+'">Done</button>':"")+'</div>';
       }).join(""):'<p class="muted" style="margin:7px 0">No classes scheduled today.</p>';
-      $("#todayClasses").querySelectorAll("[data-today-class]").forEach(b=>b.onclick=()=>{state.v8=state.v8||{};state.v8.classDone=state.v8.classDone||{};state.v8.classDone[td+"_"+b.dataset.todayClass]=true;save();});
+      $("#todayClasses").querySelectorAll("[data-today-class]").forEach(b=>b.onclick=()=>{state.v8=state.v8||{};state.v8.classDone=state.v8.classDone||{};state.v8.classDone[td+"_"+b.dataset.todayClass]=true;save();renderTodayDashboard();});
     }
 
     function esc(s) {
@@ -2738,7 +2738,9 @@
 
     /* V8 additive life modules; all new data is stored in the existing per-user JSONB document. */
     (function(){
-      const days=[["Saturday",6],["Sunday",0],["Monday",1],["Tuesday",2],["Wednesday",3]];
+      const days=[["Saturday",6],["Sunday",0],["Monday",1],["Tuesday",2],["Wednesday",3],["Thursday",4],["Friday",5]];
+      const classDayNumber=value=>{if(Number.isInteger(Number(value))&&String(value).trim()!=="")return Number(value);return ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"].indexOf(String(value||"").trim().toLowerCase());};
+      window.plannerClassDayNumber=classDayNumber;
       const uid=()=>crypto.randomUUID?crypto.randomUUID():"v8-"+Date.now()+"-"+Math.random();
       const safe=s=>esc(String(s==null?"":s));
       function ensure(){
@@ -2771,7 +2773,7 @@
           return {...x,date:x.endDate||x.startDate||today(),hours:Math.round(mins/60*10)/10};
         });
         state.v8=state.v8||{};state.v8.books=state.v8.books||[];state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.classes=state.v8.classes||[];
-        state.v8.classDone=state.v8.classDone||{};state.v8.shopping=state.v8.shopping||[];
+        state.v8.classDone=state.v8.classDone||{};if(!state.v8.classDoneResetV1){state.v8.classDone={};state.v8.classDoneResetV1=true;}state.v8.shopping=state.v8.shopping||[];
         state.v8.quran=state.v8.quran||{};state.v8.routineEnabled=state.v8.routineEnabled!==false;
         state.tracking.reading.forEach(s=>{let n=String(s.book||"").trim();if(!n)return;let b=state.v8.books.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!b){b={id:uid(),name:n,category:({rel:"Religion",history:"History",ir:"Other",book:"Other"})[s.category]||"Other",legacy:true};state.v8.books.push(b);}if(!s.bookId)s.bookId=b.id;});
       }
@@ -3060,22 +3062,23 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       let editClass=null;
       function renderClasses(){
         ensure();$("#v8Enabled").checked=state.v8.routineEnabled;
-        const cs=state.v8.classes.slice().sort((a,b)=>a.day-b.day||String(a.start).localeCompare(String(b.start)));
+        const cs=state.v8.classes.slice().sort((a,b)=>classDayNumber(a.day)-classDayNumber(b.day)||String(a.start).localeCompare(String(b.start)));
         const validTime=c=>/^(0[8-9]|1[0-6]):00$/.test(String(c.start||""))&&/^(09|1[0-7]):00$/.test(String(c.end||""))&&c.end>c.start;
         const inGrid=cs.filter(validTime),outside=cs.filter(c=>!validTime(c));
         const hourLabels=["8–9 AM","9–10 AM","10–11 AM","11 AM–12 PM","12–1 PM","1–2 PM","2–3 PM","3–4 PM","4–5 PM"];
         const formatTime=value=>{const h=Number(String(value).slice(0,2));return ((h%12)||12)+":00 "+(h<12?"AM":"PM");};
         const classCard=c=>{const start=Number(c.start.slice(0,2)),end=Number(c.end.slice(0,2)),span=end-start,col=start-7;return '<div class="v8-class-cell" style="grid-column:'+col+' / span '+span+'"><strong>'+safe(c.course)+'</strong>'+(c.code?'<span>'+safe(c.code)+'</span>':'')+(c.teacher?'<small>'+safe(c.teacher)+'</small>':'')+'<small>'+formatTime(c.start)+'–'+formatTime(c.end)+'</small><div class="v8-cell-actions"><button type="button" data-v8edit="'+c.id+'">Edit</button><button type="button" data-v8del="'+c.id+'">×</button></div></div>';};
-        const grid=inGrid.length?'<div class="v8-grid-wrap"><div class="v8-grid-inner"><div class="v8-grid-head"><strong>Day</strong><div class="v8-grid-hours">'+hourLabels.map(x=>'<span>'+x+'</span>').join("")+'</div></div>'+days.map(d=>'<div class="v8-day-row"><strong class="v8-day-name">'+d[0]+'</strong><div class="v8-day-grid">'+inGrid.filter(c=>Number(c.day)===d[1]).map(classCard).join("")+'</div></div>').join("")+'</div></div>':'<p class="muted">No classes added. Add your first class above.</p>';
+        const grid=inGrid.length?'<div class="v8-grid-wrap"><div class="v8-grid-inner"><div class="v8-grid-head"><strong>Day</strong><div class="v8-grid-hours">'+hourLabels.map(x=>'<span>'+x+'</span>').join("")+'</div></div>'+days.map(d=>'<div class="v8-day-row"><strong class="v8-day-name">'+d[0]+'</strong><div class="v8-day-grid">'+inGrid.filter(c=>classDayNumber(c.day)===d[1]).map(classCard).join("")+'</div></div>').join("")+'</div></div>':'<p class="muted">No classes added. Add your first class above.</p>';
         const outsideHtml=outside.length?'<div class="v8-outside-list"><strong>Previously saved times outside 8 AM–5 PM</strong>'+outside.map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+safe(c.start)+'–'+safe(c.end)+'</span><span><button type="button" data-v8edit="'+c.id+'">Edit</button> <button type="button" data-v8del="'+c.id+'">×</button></span></div>').join("")+'</div>':'';
         $("#v8Routine").innerHTML=grid+outsideHtml;
         document.querySelectorAll("[data-v8edit]").forEach(b=>b.onclick=()=>{let c=state.v8.classes.find(x=>x.id===b.dataset.v8edit);if(!c)return;editClass=c.id;$("#v8Course").value=c.course;$("#v8Code").value=c.code||"";$("#v8Teacher").value=c.teacher||"";$("#v8Day").value=c.day;$("#v8Start").value=validTime(c)?c.start:"";$("#v8End").value=validTime(c)?c.end:"";$("#v8ClassForm").querySelector("button.primary").textContent="Update class";$("#v8Course").focus();});
-        document.querySelectorAll("[data-v8del]").forEach(b=>b.onclick=async()=>{if(await plannerConfirm("Delete this class?")){state.v8.classes=state.v8.classes.filter(x=>x.id!==b.dataset.v8del);persist();renderClasses();}});
-        const now=new Date(),t=pad(now.getHours())+":"+pad(now.getMinutes()),current=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&c.day===now.getDay()&&c.start<=t&&c.end>t):[];
-        const todayClasses=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&c.day===now.getDay()):[];
+        document.querySelectorAll("[data-v8del]").forEach(b=>b.onclick=async()=>{if(await plannerConfirm("Delete this class?")){state.v8.classes=state.v8.classes.filter(x=>x.id!==b.dataset.v8del);persist();renderClasses();renderTodayDashboard();}});
+        const now=new Date(),t=pad(now.getHours())+":"+pad(now.getMinutes()),current=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&classDayNumber(c.day)===now.getDay()&&c.start<=t&&c.end>t):[];
+        const todayClasses=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&classDayNumber(c.day)===now.getDay()):[];
         $("#v8Today").innerHTML=todayClasses.map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+formatTime(c.start)+'–'+formatTime(c.end)+'</span><button data-v8done="'+c.id+'">'+(state.v8.classDone[today()+"_"+c.id]?"✓ Done":"Mark Done")+'</button></div>').join("")||'<p class="muted">No classes today.</p>';
         document.querySelectorAll("[data-v8done]").forEach(b=>b.onclick=()=>{let k=today()+"_"+b.dataset.v8done;state.v8.classDone[k]=!state.v8.classDone[k];persist();renderClasses();});
         const prior=$("#v8CurrentClass");if(prior)prior.remove();if(current.length){let el=document.createElement("div");el.id="v8CurrentClass";el.className="info";el.style.marginTop="6px";el.innerHTML="<small>Class in progress</small><b>"+safe(current[0].course)+"</b><small class=sub>"+safe(current[0].teacher)+" · "+formatTime(current[0].start)+"–"+formatTime(current[0].end)+"</small>";$("#next").appendChild(el);}
+         renderTodayDashboard();
       }
       $("#v8Enabled").onchange=()=>{state.v8.routineEnabled=$("#v8Enabled").checked;persist();renderClasses();};
       $("#v8ClassForm").onsubmit=e=>{e.preventDefault();let c={id:editClass||uid(),course:$("#v8Course").value.trim(),code:$("#v8Code").value.trim(),teacher:$("#v8Teacher").value.trim(),day:Number($("#v8Day").value),start:$("#v8Start").value,end:$("#v8End").value};if(c.end<=c.start){plannerAlert("End time must be later than start time.");return;}if(editClass){let i=state.v8.classes.findIndex(x=>x.id===editClass);if(i>=0)state.v8.classes[i]=c;}else state.v8.classes.push(c);editClass=null;$("#v8ClassForm").reset();$("#v8ClassForm").querySelector("button.primary").textContent="Add class";persist();renderClasses();};
