@@ -1613,7 +1613,7 @@
     }
 
     function formatClassTime(value) {
-      const match = /^(\\d{1,2}):(\\d{2})$/.exec(String(value || "").trim());
+      const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || "").trim());
       if (!match) return String(value || "");
       const hour = Number(match[1]);
       const minute = Number(match[2]);
@@ -3132,7 +3132,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         if(raw&&typeof raw==="object"&&!Array.isArray(raw)){
           const clean={};
           Object.keys(raw).forEach(date=>{
-            if(/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) clean[date]=String(raw[date]??"");
+            if(/^\d{4}-\d{2}-\d{2}$/.test(date)) clean[date]=String(raw[date]??"");
           });
           state.tracking.diary=clean;
         }else if(typeof raw==="string"){
@@ -3140,7 +3140,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         }else if(Array.isArray(raw)){
           const entries={};
           raw.forEach(item=>{
-            if(item&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
+            if(item&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
           });
           state.tracking.diary=entries;
         }else{
