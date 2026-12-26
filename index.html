@@ -2930,28 +2930,51 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       function loadQuranText(){
         if(quranLines)return Promise.resolve(quranLines);
         if(!quranLoadPromise){
-          quranLoadPromise=fetch("./quran/indopak-nastaleeq.bin")
-            .then(response=>{if(!response.ok)throw new Error("QUL IndoPak Quran dataset unavailable");return response.arrayBuffer();})
-            .then(async buffer=>{
-              if(!window.pako||typeof window.pako.ungzip!=="function")throw new Error("Quran dataset decompressor unavailable");
-              const payload=JSON.parse(window.pako.ungzip(new Uint8Array(buffer),{to:"string"}));
-              if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Invalid QUL Quran dataset");
-              const kahfResponse=await fetch("./quran/kahf-remaining.json");
-              if(!kahfResponse.ok)throw new Error("Full Surah Al-Kahf dataset unavailable");
-              const kahfVerses=await kahfResponse.json();
-              Object.assign(payload,kahfVerses);
-              const data={};
-              Object.entries(payload).forEach(([key,value])=>{
-                const text=typeof value==="string"?value:value&&typeof value.text==="string"?value.text:"";
-                if(text.trim())data[key]=text.replace(/\uF61F/g,"\u0671");
-              });
-              const required=religionSurahs.flatMap(item=>item.segments?item.segments.flatMap(segment=>Array.from({length:segment.count},(_,i)=>segment.surah+":"+(i+1))):Array.from({length:item.count},(_,i)=>item.surah+":"+((item.startAyah||1)+i)));
-              const missing=required.filter(key=>typeof data[key]!=="string"||!data[key].trim());
-              if(missing.length)throw new Error("Missing QUL Quran ayat: "+missing.slice(0,8).join(", "));
-              if(data["36:79"])data["36:79"]=data["36:79"].replace("عَلِیْمُ","عَلِیْمٌ");
-              quranLines=data;
-              return quranLines;
-            }).catch(error=>{quranLoadPromise=null;throw error;});
+          const loadPako=()=>{
+            if(window.pako&&typeof window.pako.ungzip==="function")return Promise.resolve(window.pako);
+            if(window.__myPlannerQuranPakoPromise)return window.__myPlannerQuranPakoPromise;
+            window.__myPlannerQuranPakoPromise=new Promise((resolve,reject)=>{
+              const script=document.createElement("script");
+              script.src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js";
+              script.async=true;
+              script.onload=()=>window.pako&&typeof window.pako.ungzip==="function"?resolve(window.pako):reject(new Error("Quran decompressor loaded but unavailable"));
+              script.onerror=()=>reject(new Error("Quran decompressor unavailable from both CDNs"));
+              document.head.appendChild(script);
+            });
+            return window.__myPlannerQuranPakoPromise;
+          };
+          const decodeDataset=async(path,label)=>{
+            const response=await fetch(path,{cache:"force-cache"});
+            if(!response.ok)throw new Error(label+" unavailable (HTTP "+response.status+")");
+            const encoded=(await response.text()).replace(/\s+/g,"");
+            let binary;
+            try{binary=atob(encoded);}catch(_){throw new Error(label+" is not valid base64");}
+            const compressed=new Uint8Array(binary.length);
+            for(let i=0;i<binary.length;i++)compressed[i]=binary.charCodeAt(i);
+            const pako=await loadPako();
+            let payload;
+            try{payload=JSON.parse(pako.ungzip(compressed,{to:"string"}));}
+            catch(_){throw new Error(label+" could not be decompressed or parsed");}
+            if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error(label+" has invalid structure");
+            return payload;
+          };
+          quranLoadPromise=Promise.all([
+            decodeDataset("./data/quran-indopak-nastaleeq.json.gz.b64","Main Quran dataset"),
+            decodeDataset("./quran/kahf-remaining.json.gz.b64","Al-Kahf supplement")
+          ]).then(([payload,kahfVerses])=>{
+            Object.assign(payload,kahfVerses);
+            const data={};
+            Object.entries(payload).forEach(([key,value])=>{
+              const text=typeof value==="string"?value:value&&typeof value.text==="string"?value.text:"";
+              if(text.trim())data[key]=text.replace(/\uF61F/g,"\u0671");
+            });
+            const required=religionSurahs.flatMap(item=>item.segments?item.segments.flatMap(segment=>Array.from({length:segment.count},(_,i)=>segment.surah+":"+(i+1))):Array.from({length:item.count},(_,i)=>item.surah+":"+((item.startAyah||1)+i)));
+            const missing=required.filter(key=>typeof data[key]!=="string"||!data[key].trim());
+            if(missing.length)throw new Error("Missing Quran ayat: "+missing.slice(0,12).join(", "));
+            if(data["36:79"])data["36:79"]=data["36:79"].replace("عَلِیْمُ","عَلِیْمٌ");
+            quranLines=data;
+            return quranLines;
+          }).catch(error=>{quranLoadPromise=null;throw error;});
         }
         return quranLoadPromise;
       }
@@ -3049,7 +3072,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
           else {const start=item.startAyah||1;const basmala=item.surah!==9;readerHtml=(item.key==="hashr_last3"?'<div class="religion-preface" dir="rtl" lang="ar">أَعُوذُ بِاللَّهِ السَّمِيعِ الْعَلِيمِ مِنَ الشَّيْطَانِ الرَّجِيمِ</div>':'')+renderSegment(item.surah,start,item.count,basmala);}
           $("#religionReaderText").innerHTML=readerHtml;
           $("#religionReaderDone").disabled=false;
-        }catch(err){console.error("Quran text loading failed:",err);$("#religionReaderText").textContent="Quran text could not be loaded. Please reload and try again.";plannerAlert("Quran text source unavailable.");}
+        }catch(err){console.error("Quran text loading failed:",err);const detail=err&&err.message?String(err.message):String(err||"Unknown error");$("#religionReaderText").textContent="Quran text could not be loaded. Details: "+detail;plannerAlert("Quran text source unavailable: "+detail);}
       }
       ensureReligionReader();
 
