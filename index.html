@@ -487,6 +487,14 @@
       font-size: 10px;
     }
 
+    .religion-progress-card { gap: 5px; }
+    .religion-dua-metric { display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
+    .religion-dua-metric small,.religion-surah-list { color:var(--mu); font-size:10px; }
+    .religion-dua-metric strong { color:var(--tx); font-size:20px; line-height:1.2; }
+    .religion-surah-list { display:flex; flex-wrap:wrap; gap:4px 6px; overflow-wrap:anywhere; line-height:1.5; }
+    .religion-surah-chip { display:inline; }
+    .religion-surah-chip b { color:var(--tx); font-weight:700; }
+
     .cols {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -566,7 +574,7 @@
       -webkit-backdrop-filter: blur(10px);
       border-top: 1px solid var(--bd);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       z-index: 50;
     }
 
@@ -599,7 +607,7 @@
     #quickAddCard{margin-top:4px}
     .today-heading{display:flex;align-items:baseline;justify-content:space-between;padding:8px 2px 5px}.today-heading h1{font-size:22px}.today-date{font-size:12px;color:var(--mu)}
     .today-section-label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);margin:0 0 4px}.today-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.today-card-head .today-section-label{margin:0}.today-card-head .today-section-label span{color:var(--ac);margin-left:4px}.text-link{border:0;background:none;color:var(--mu);padding:4px;font-size:12px}
-    .today-class-row{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--bd)}.today-class-row:last-child{border:0}.today-class-time{width:44px;flex:none;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}.today-class-info{flex:1;min-width:0}.today-class-info strong{display:block;font-size:14px}.today-class-info small{display:block;color:var(--mu);font-size:11px}.today-class-row.current{background:var(--ac-soft);border-radius:10px;padding:0 7px}.today-class-done{font-size:12px;padding:7px 10px}
+    .today-class-row{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--bd)}.today-class-row:last-child{border:0}.today-class-time{width:44px;flex:none;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}.today-class-info{flex:1;min-width:0}.today-class-info strong{display:block;font-size:14px}.today-class-info small{display:block;color:var(--mu);font-size:11px}.today-class-row.current{background:var(--ac-soft);border-radius:10px;padding:0 7px}.today-class-check{width:30px;height:30px;flex:none;border:2px solid var(--bd);border-radius:50%;background:transparent;color:white;display:grid;place-items:center;padding:0;font-size:15px;font-weight:700}.today-class-check.done{background:var(--ac);border-color:var(--ac)}
     .today-prayers{display:flex;gap:2px;margin-top:8px}.today-prayer{flex:1;min-width:0;border:0;background:none;padding:5px 0;font-size:11px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:4px}.today-prayer-dot{width:30px;height:30px;border:2px solid var(--bd);border-radius:50%;display:grid;place-items:center}.today-prayer.done .today-prayer-dot{background:var(--ac);border-color:var(--ac);color:white}.today-track-summary{font-size:11px;color:var(--mu);margin-top:5px}
     .today-tasks-card .task-wrap{padding:6px 0}.today-tasks-card .task .meta{display:none}.today-tasks-card .task .name{font-size:14px}.anytime-label{border-top:1px solid var(--bd);padding-top:9px;margin-top:6px}
     .today-completed-card{padding:8px 4px;color:var(--mu);font-size:13px}.today-completed-card summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:40px}.today-completed-card summary::-webkit-details-marker{display:none}.today-completed-card .done-chevron{margin-left:auto;font-size:20px}.today-completed-card[open] .done-chevron{transform:rotate(90deg)}.today-completed-card #completed{padding:0 10px 8px}
@@ -686,7 +694,7 @@
 
       nav.bottom-nav {
         min-height: calc(var(--nav-h) + var(--safe-bottom));
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
       }
 
       nav.bottom-nav button {
@@ -830,7 +838,18 @@
     :root[data-theme="dark"] .danger-btn { color: var(--danger); border-color: #58302d; background: #2a1d1c; }
     :root[data-theme="dark"] .notif-banner { border-color: var(--ac); }
     :root[data-theme="dark"] .planner-toast { background: #ecebe6; color: #1d1d1b; }
+  
+    /* Mobile usability: compact progress cards and comfortable touch targets. */
+    @media (max-width: 600px) {
+      #progress .h-scroll { gap: 6px; padding-bottom: 6px; }
+      #progress .h-scroll button { min-height: 44px; padding: 9px 12px; }
+      #progress .health-summary { gap: 7px; }
+      #progress .health-metric { padding: 8px; }
+      #progressMonthSelect { min-height: 46px; }
+      nav.bottom-nav button { font-size: 10px; }
+    }
   </style>
+<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
 </head>
 <body>
   <main>
@@ -910,17 +929,14 @@
           </label>
         </div>
 
-        <div class="card">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h2>🤲 Salat</h2>
-            <span id="salatCount" class="muted" style="font-weight: 600; color: var(--ac);">0/5</span>
+        <div id="trackReligiousContent" class="hide">
+          <div class="card" id="trackSalatCard">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <h2>🤲 Salat</h2>
+              <span id="salatCount" class="muted" style="font-weight:600;color:var(--ac)">0/5</span>
+            </div>
+            <div id="prayerChecks"></div>
           </div>
-          <div id="prayerChecks"></div>
-        </div>
-
-        <div class="card">
-          <h2>📖 Quran</h2>
-          <div id="dailyQuranChecks"></div>
         </div>
 
         <div class="card">
@@ -993,10 +1009,17 @@
       <!-- Tab 4: My Progress -->
       <section id="progress" class="hide">
         <div class="card" style="padding: 10px;">
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
             <button class="on" data-range="d">Daily</button>
             <button data-range="w">Weekly</button>
             <button data-range="m">Monthly</button>
+          </div>
+          <div id="progressMonthWrap" class="hide" style="margin-top:10px">
+            <label for="progressMonthSelect">Choose month · <span id="progressYearLabel"></span>
+              <select id="progressMonthSelect" aria-label="Choose progress month">
+                <option value="0">January</option><option value="1">February</option><option value="2">March</option><option value="3">April</option><option value="4">May</option><option value="5">June</option><option value="6">July</option><option value="7">August</option><option value="8">September</option><option value="9">October</option><option value="10">November</option><option value="11">December</option>
+              </select>
+            </label>
           </div>
         </div>
 
@@ -1011,23 +1034,34 @@
           <div id="stats"></div>
         </div>
 
-        <div class="card">
-          <h2>Account & Device</h2>
-          <label for="themeSelect" style="margin: 4px 0 12px;">Appearance
-            <select id="themeSelect" aria-label="Choose app theme">
-              <option value="system">System default</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
-          </label>
-          <p class="muted" style="margin-bottom: 10px;">Tip: Use your browser's "Add to Home Screen" option to install My Planner as a full-screen phone app.</p>
-          <button id="logout" class="danger-btn">Sign out</button>
+        <div class="card" id="accountSettingsCard" style="padding:12px">
+          <h2 style="margin:0 0 10px">Account & Device</h2>
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <label for="themeSelect" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:7px 9px;border:1px solid var(--bd);border-radius:10px;font-size:12px">
+              <span>Appearance</span>
+              <select id="themeSelect" aria-label="Choose app theme" style="width:136px;min-height:34px;padding:5px 8px">
+                <option value="system">System</option>
+                <option value="light">Bright</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--bd);border-radius:10px;padding:7px 9px;font-size:12px;min-height:34px">
+              <span>Religious Activities</span>
+              <label class="v8-switch" for="trackReligiousToggle" aria-label="Enable Religious Activities"><input id="trackReligiousToggle" type="checkbox"><i aria-hidden="true"></i></label>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+            <button id="openLifeModules" type="button" style="min-height:36px;padding:7px 9px;font-size:12px">Life Modules</button>
+            <button id="logout" type="button" class="danger-btn" style="min-height:36px;padding:7px 9px;font-size:12px">Sign out</button>
+          </div>
+          <p class="muted" style="font-size:11px;margin:8px 0 0">Tip: Add My Planner to your phone's Home Screen for a full-screen app.</p>
         </div>
       </section>
 
       <!-- Fixed Bottom Navigation -->
       <nav class="bottom-nav">
         <button class="on" data-tab="today"><span class="ico">📅</span><span>Today</span></button>
+        <button data-tab="class"><span class="ico">🎓</span><span>Class</span></button>
         <button data-tab="track"><span class="ico">✅</span><span>Track</span></button>
         <button data-tab="shopping"><span class="ico">🛒</span><span>Shopping</span></button>
         <button data-tab="progress"><span class="ico">📊</span><span>Progress</span></button>
@@ -1120,6 +1154,9 @@
     let syncPollTimer = null;
     let syncRefreshInFlight = false;
     let range = "d";
+    const PROGRESS_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const selectedProgressYear = new Date().getFullYear();
+    let selectedProgressMonth = new Date().getMonth();
     let saving = false;
     let saveRequestedWhileSaving = false;
     let saveRevision = 0;
@@ -1140,7 +1177,8 @@
     const GROUPS = {
       salat: { label: "🤲 Salat", cats: ["namaz"], hint: "Track each of the five daily prayers separately" },
       health: { label: "💪 Health", cats: ["health"], hint: "Water, sleep, naps, exercise and movement" },
-      academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance, assignments and focused study" },
+      academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance" },
+      religious: { label: "🕌 Religious Activities", cats: [], hint: "Morning and before-sleep Quran and Adhkar" },
       books: { label: "📖 Reading", cats: ["book", "ir", "history", "rel"], hint: "Books, International Relations, History and religious reading" },
       other: { label: "🌱 Others", cats: ["food", "fam", "other"], hint: "Completed activities" },
       shopping: { label: "🛒 Shopping", cats: [], hint: "Purchased items and spending" }
@@ -1553,12 +1591,43 @@
       }
 
       stats();
+      if(window.syncTrackReligionPlacement)window.syncTrackReligionPlacement();
+    }
+
+    function classWeekdayNumber(value) {
+      if (typeof value === "number" || /^\d+$/.test(String(value == null ? "" : value).trim())) {
+        const number = Number(value);
+        return Number.isInteger(number) && number >= 0 && number <= 6 ? number : -1;
+      }
+      const name = String(value == null ? "" : value).trim().toLowerCase();
+      const weekdays = {sun:0,sunday:0,mon:1,monday:1,tue:2,tues:2,tuesday:2,wed:3,wednesday:3,thu:4,thur:4,thurs:4,thursday:4,fri:5,friday:5,sat:6,saturday:6};
+      return Object.prototype.hasOwnProperty.call(weekdays, name) ? weekdays[name] : -1;
+    }
+
+    function getTodayClasses(date = new Date()) {
+      if (!state.v8 || state.v8.routineEnabled === false) return [];
+      const classes = Array.isArray(state.v8.classes) ? state.v8.classes : [];
+      return classes
+        .filter(c => classWeekdayNumber(c.day ?? c.weekday ?? c.dayOfWeek) === date.getDay())
+        .sort((a, b) => String(a.start || "").localeCompare(String(b.start || "")));
+    }
+
+    function formatClassTime(value) {
+      const match = /^(\\d{1,2}):(\\d{2})$/.exec(String(value || "").trim());
+      if (!match) return String(value || "");
+      const hour = Number(match[1]);
+      const minute = Number(match[2]);
+      if (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) return String(value || "");
+      const clock = (hour % 12 || 12) + (minute ? ":" + String(minute).padStart(2, "0") : "");
+      return clock + (hour < 12 ? " AM" : " PM");
     }
 
     function renderTodayDashboard() {
       const td=today(), record=(state.tracking&&state.tracking.days&&state.tracking.days[td])||{};
       const status=record.prayerStatus||{}, prayers=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
       const isDone=p=>!!(status[p]||(record.prayers||[]).includes(p)), count=prayers.filter(isDone).length;
+      const salatEnabled=!!(state.v8&&state.v8.religiousActivitiesEnabled===true);
+      document.querySelector(".today-salat-card")?.classList.toggle("hide",!salatEnabled);
       $("#todayDateLabel").textContent=new Date(td+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
       $("#todaySalatCount").textContent=count+"/5";
       $("#todayPrayerPreview").innerHTML=prayers.map(p=>'<button type="button" class="today-prayer '+(isDone(p)?"done":"")+'" data-today-prayer="'+p+'"><span class="today-prayer-dot">'+(isDone(p)?"✓":"")+'</span>'+p+'</button>').join("");
@@ -1571,15 +1640,14 @@
       if(nap&&nap.hours)summary.push("Nap "+nap.hours+" h");
       Object.entries(fitness).filter(x=>Number(x[1])>0).forEach(x=>summary.push(x[0]+" "+x[1]+"m"));
       $("#todayTrackSummary").textContent=summary.join(" · ");
-      const now=new Date(), mins=now.getHours()*60+now.getMinutes();
-      const classes=state.v8&&state.v8.routineEnabled!==false?((state.v8.classes)||[]).filter(c=>Number(c.day)===now.getDay()).sort((a,b)=>String(a.start).localeCompare(String(b.start))):[];
+      const classes=getTodayClasses(new Date());
+      state.v8=state.v8||{};state.v8.classDone=state.v8.classDone||{};
       $("#todayClasses").innerHTML=classes.length?classes.map(c=>{
-        const a=String(c.start||"").split(":").map(Number),z=String(c.end||"").split(":").map(Number);
-        const current=a.length===2&&z.length===2&&mins>=a[0]*60+a[1]&&mins<z[0]*60+z[1];
-        const done=!!(state.v8.classDone&&state.v8.classDone[td+"_"+c.id]);
-        return '<div class="today-class-row '+(current?"current":"")+'"><span class="today-class-time">'+esc(formatClassTime(c.start))+'</span><div class="today-class-info"><strong>'+esc(c.course||"Class")+'</strong><small>'+esc(c.code||c.room||"")+(done?" · finished":current?" · now, until "+esc(formatClassTime(c.end)):"")+'</small></div>'+(done?'<span class="muted">✓</span>':current?'<button type="button" class="today-class-done" data-today-class="'+esc(c.id)+'">Done</button>':"")+'</div>';
+        const done=!!state.v8.classDone[td+"_"+c.id];
+        const time=esc(formatClassTime(c.start))+"–"+esc(formatClassTime(c.end));
+        return '<div class="today-class-row"><span class="today-class-time">'+time+'</span><div class="today-class-info"><strong>'+esc(c.course||"Class")+'</strong><small>'+esc(c.code||c.room||"")+'</small></div><button type="button" class="today-class-check '+(done?"done":"")+'" data-today-class="'+esc(c.id)+'" aria-label="'+(done?"Mark class not done":"Mark class done")+'" aria-pressed="'+(done?"true":"false")+'"><span>'+(done?"✓":"")+'</span></button></div>';
       }).join(""):'<p class="muted" style="margin:7px 0">No classes scheduled today.</p>';
-      $("#todayClasses").querySelectorAll("[data-today-class]").forEach(b=>b.onclick=()=>{state.v8=state.v8||{};state.v8.classDone=state.v8.classDone||{};state.v8.classDone[td+"_"+b.dataset.todayClass]=true;save();});
+      $("#todayClasses").querySelectorAll("[data-today-class]").forEach(b=>b.onclick=()=>{const key=td+"_"+b.dataset.todayClass;state.v8.classDone[key]=!state.v8.classDone[key];save();renderTodayDashboard();});
     }
 
     function esc(s) {
@@ -1752,7 +1820,7 @@
       if(!t || t.readingSessionId) return true;
       const eligible=["book","ir","history","rel"].includes(t.cat);
       if(!eligible) return true;
-      state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];
+      state.v8=state.v8||{};state.v8.books=Array.isArray(state.v8.books)?state.v8.books:[];state.v8.religious=state.v8.religious||{};state.v8.religious.done=state.v8.religious.done||{};state.v8.religious.adhkar=Array.isArray(state.v8.religious.adhkar)?state.v8.religious.adhkar:[];
       state.tracking=state.tracking||{};state.tracking.reading=Array.isArray(state.tracking.reading)?state.tracking.reading:[];
       let book=state.v8.books.find(b=>b.id===t.bookId)||findKnownBook(t.title,t.bookName);
       let name=(t.bookName||(book&&book.name)||String(t.title||"").replace(/^read(?:ing)?\s*[:\-]?\s*/i,"").trim()).trim();
@@ -1867,27 +1935,44 @@
     function stats() {
       let d = new Date();
       let from = today();
+      let to = today();
+      const dateKey = date => date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
       if (range === "w") {
         d.setDate(d.getDate() - 6);
-        from = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        from = dateKey(d);
       }
       if (range === "m") {
-        d.setDate(d.getDate() - 29);
-        from = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        const monthStart = new Date(selectedProgressYear, selectedProgressMonth, 1);
+        const monthEnd = new Date(selectedProgressYear, selectedProgressMonth + 1, 0);
+        const now = new Date();
+        from = dateKey(monthStart);
+        to = dateKey(monthEnd > now ? now : monthEnd);
       }
 
       let g = GROUPS[progressGroup] || GROUPS.salat;
-      let label = { d: "Today", w: "7 days", m: "30 days" }[range];
+      let label = range === "m" ? PROGRESS_MONTHS[selectedProgressMonth] + " " + selectedProgressYear : { d: "Today", w: "7 days" }[range];
       let records = Object.entries(state.tracking?.days || {})
-        .filter(([date]) => date >= from && date <= today())
+        .filter(([date]) => date >= from && date <= to)
         .map(([date, value]) => ({ date, ...value }));
 
-      let list = state.tasks.filter(t => g.cats.includes(t.cat) && t.date >= from && t.date <= today());
+      let list = state.tasks.filter(t => g.cats.includes(t.cat) && t.date >= from && t.date <= to);
       let done = list.filter(t => t.done);
       let summary = "";
       let rows = [];
 
-      if (progressGroup === "salat") {
+      if (progressGroup === "academic") {
+        const classes=(state.v8&&state.v8.classes)||[], doneMap=(state.v8&&state.v8.classDone)||{};
+        const dates=[]; for(let dt=new Date(from+"T12:00:00");dt<=new Date(to+"T12:00:00");dt.setDate(dt.getDate()+1)) dates.push(dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate()));
+        const courses=[...new Set(classes.map(x=>String(x.course||"").trim()).filter(Boolean))];
+        const courseRows=courses.map(course=>{const scheduled=dates.flatMap(date=>{const weekday=new Date(date+"T12:00:00").getDay();return classes.filter(x=>String(x.course||"").trim()===course&&Number(x.day)===weekday).map(x=>({date,id:x.id}));});const attended=scheduled.filter(x=>!!doneMap[x.date+"_"+x.id]);return {course,scheduled,attended};}).filter(x=>x.scheduled.length>0);
+        if(range==="d") summary=courseRows.length?`<div class="health-summary">${courseRows.map(x=>`<div class="health-metric reading-book-metric"><span>${esc(x.course)}</span><strong style="font-size:16px">${x.attended.length?"Done":"Pending"}</strong><small>Attendance</small></div>`).join("")}</div>`:'<p class="muted">No courses added yet.</p>';
+        else summary=courseRows.length?`<div class="health-summary">${courseRows.map(x=>`<div class="health-metric reading-book-metric"><span>${esc(x.course)}</span><strong>${x.attended.length}/${x.scheduled.length}</strong><small>Classes attended</small></div>`).join("")}</div>`:'<p class="muted">No courses added yet.</p>';
+        rows=[];
+      } else if (progressGroup === "religious") {
+        const report=window.getReligiousProgressReport?window.getReligiousProgressReport(from,to):null;
+        summary=report?`<div class="health-summary">${["morning","before_sleep"].map(slot=>{const x=report[slot];const surahContent=x.surahs.length?x.surahs.map(s=>range==="d"?esc(s.name):`<span class="religion-surah-chip">${esc(s.name)} <b>${s.count}</b></span>`).join(range==="d"?", ":""):"—";return `<div class="health-metric religion-progress-card"><span>${slot==="morning"?"Morning":"Before Sleep"}</span><div class="religion-dua-metric"><small>Duas</small><strong>${range==="d"?x.duaDone+"/"+x.duaTotal:x.duaDone}</strong></div><small>Surah</small><div class="religion-surah-list">${surahContent}</div></div>`}).join("")}</div>`:'<p class="muted">Religious activity data unavailable.</p>';
+        rows=[];
+      } else if (progressGroup === "salat") {
         const statusCount = { Jamaat: 0, Alone: 0, Qaza: 0 };
         records.forEach(r => PRAYERS.forEach(p => {
           const status = r.prayerStatus && r.prayerStatus[p] ? r.prayerStatus[p] : ((r.prayers || []).includes(p) ? "Alone" : "");
@@ -1917,8 +2002,8 @@
         </div>`;
         rows = [];
       } else if (progressGroup === "health") {
-        const sleepEntries = (state.tracking?.sleep || []).filter(x => x.date >= from && x.date <= today());
-        const napEntries = (state.tracking?.naps || []).filter(x => x.date >= from && x.date <= today());
+        const sleepEntries = (state.tracking?.sleep || []).filter(x => x.date >= from && x.date <= to);
+        const napEntries = (state.tracking?.naps || []).filter(x => x.date >= from && x.date <= to);
         const activityNames = ["Morning Walk", "Exercise", "Sports"];
         const waterValues = records.map(r => Number(r.water) || 0).filter(v => v > 0);
         const sleepValues = sleepEntries.map(x => Number(x.hours) || 0).filter(v => v > 0);
@@ -1960,13 +2045,13 @@
           if (range === "m") date.setDate(1);
           return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
         };
-        const periodStart = startOfPeriod();
+        const periodStart = range === "m" ? from : startOfPeriod();
         if (progressGroup === "other") {
-          const completed = (state.tasks || []).filter(t => t.done && t.doneOn >= periodStart && t.doneOn <= today() && g.cats.includes(t.cat));
+          const completed = (state.tasks || []).filter(t => t.done && t.doneOn >= periodStart && t.doneOn <= to && g.cats.includes(t.cat));
           const cards = completed.map(t => `<div class="health-metric"><span>${esc(t.title || "")}</span></div>`);
           summary = cards.length ? `<div class="health-summary">${cards.join("")}</div>` : '<p class="muted" style="margin:6px 0 0">No completed activities in this period.</p>';
         } else {
-          const purchased = (state.v8?.shopping || []).filter(x => x.purchased && x.purchasedOn >= periodStart && x.purchasedOn <= today());
+          const purchased = (state.v8?.shopping || []).filter(x => x.purchased && x.purchasedOn >= periodStart && x.purchasedOn <= to);
           const money = value => { const n = Number(String(value ?? "").replace(/[^0-9.-]/g, "")); return Number.isFinite(n) ? n : 0; };
           const cards = purchased.map(x => `<div class="health-metric"><span>${esc(x.name || "")}</span><strong>${x.price ? esc(String(x.price)) : "—"}</strong></div>`);
           const total = purchased.reduce((sum, x) => sum + money(x.price), 0);
@@ -1983,7 +2068,7 @@
         ];
         const logs = readingEntries.filter(x => {
           const key = String(x.book || "").trim().toLowerCase();
-          return bookNames.has(key) && x.date >= from && x.date <= today() && Number(x.pages) > 0;
+          return bookNames.has(key) && x.date >= from && x.date <= to && Number(x.pages) > 0;
         });
         const pages = logs.reduce((n, x) => n + (Number(x.pages) || 0), 0);
         rows = [];
@@ -2002,7 +2087,8 @@
             ? `<div class="health-summary">${bookCards.join("")}</div>`
             : '<p class="muted" style="margin:6px 0 0">No reading recorded today.</p>';
         } else {
-          const divisor = range === "w" ? 7 : 30;
+          const periodDays = Math.max(1, Math.round((new Date(to + "T12:00:00") - new Date(from + "T12:00:00")) / 86400000) + 1);
+          const divisor = range === "w" ? 7 : periodDays;
           const averagePages = pages / divisor;
           const averageText = Number(averagePages.toFixed(1)).toString();
           const byBook = new Map();
@@ -2028,13 +2114,16 @@
 
       $("#stathead").textContent = g.label + " · " + label;
       $("#groupSummary").innerHTML = summary;
-      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health" || progressGroup === "books") ? "" : (rows.length
+      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health" || progressGroup === "books" || progressGroup === "academic" || progressGroup === "religious") ? "" : (rows.length
         ? rows.map(([n, a, b]) => `<div class="stat"><span>${n}</span><div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span>${a}/${b}</span></div>`).join("")
         : '<p class="muted">No records in this period yet.</p>');
     }
 
     function renderProgressGroups() {
-      $("#progressGroups").innerHTML = Object.entries(GROUPS)
+      const religiousEnabled=!!(state.v8&&state.v8.religiousActivitiesEnabled===true);
+      const visibleGroups=Object.entries(GROUPS).filter(([k])=>(k!=="salat"&&k!=="religious")||religiousEnabled);
+      if(!religiousEnabled&&(progressGroup==="salat"||progressGroup==="religious"))progressGroup="health";
+      $("#progressGroups").innerHTML = visibleGroups
         .map(([k, g]) => `<button class="${progressGroup === k ? 'on' : ''}" data-pgroup="${k}">${g.label}</button>`)
         .join("");
       document.querySelectorAll("[data-pgroup]").forEach(b => b.onclick = () => {
@@ -2455,10 +2544,14 @@
       if(tabName==="add") tabName="today";
       document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x.dataset.tab === tabName));
       ["today", "track", "shopping", "progress"].forEach(id => $("#" + id).classList.toggle("hide", id !== tabName));
+      const classPage=$("#classPage"); if(classPage)classPage.classList.toggle("hide",tabName!=="class");
+      const modules=$("#v8modules"); if(modules)modules.classList.add("hide");
+      if(tabName==="class"&&window.renderClassModule)window.renderClassModule();
       window.scrollTo({ top: 0, behavior: "smooth" });
-      if (tabName === "track") renderTracking();
+      if (tabName === "track") { if(window.syncTrackReligionPlacement)window.syncTrackReligionPlacement(); renderTracking(); }
       if (tabName === "shopping" && window.renderShoppingTab) window.renderShoppingTab();
       if (tabName === "progress") stats();
+      if (tabName === "class" && window.renderClassModule) window.renderClassModule();
     }
 
     document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
@@ -2471,11 +2564,18 @@
     $("#quickTimeToggle").onclick=()=>{$("#quickDateFields").open=!$("#quickDateFields").open;$("#quickTimeToggle").classList.toggle("active",$("#quickDateFields").open);if($("#quickDateFields").open)$("#time").focus();};
     $("#quickRepeatToggle").onclick=()=>{$("#quickRepeatFields").open=!$("#quickRepeatFields").open;$("#quickRepeatToggle").classList.toggle("active",$("#quickRepeatFields").open);};
 
+    $("#progressMonthSelect").value = String(selectedProgressMonth);
+    $("#progressYearLabel").textContent = String(selectedProgressYear);
     document.querySelectorAll("[data-range]").forEach(b => b.onclick = () => {
       range = b.dataset.range;
       document.querySelectorAll("[data-range]").forEach(x => x.classList.toggle("on", x === b));
+      $("#progressMonthWrap").classList.toggle("hide", range !== "m");
       stats();
     });
+    $("#progressMonthSelect").onchange = () => {
+      selectedProgressMonth = Number($("#progressMonthSelect").value);
+      stats();
+    };
 
     renderProgressGroups();
 
@@ -2614,16 +2714,8 @@
       });
       $("#exerciseValue").textContent = Object.entries(r.fitness).filter(x=>Number(x[1])>0).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ") || "Nothing recorded yet";
 
-      const qDate = $("#trackDate").value || today();
-      state.tracking.quran = state.tracking.quran || {};
-      state.tracking.quran[qDate] = state.tracking.quran[qDate] || {};
-      const quranItems = [["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];
-      if (new Date(qDate + "T12:00:00").getDay() === 5) quranItems.push(["kahf10","Surah Al-Kahf · First 10 verses"]);
-      $("#dailyQuranChecks").innerHTML = quranItems.map(x => '<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");
-      document.querySelectorAll("[data-daily-quran]").forEach(b => b.onchange = () => {
-        state.tracking.quran[qDate][b.dataset.dailyQuran] = b.checked;
-        save();
-      });
+      // Legacy Quran checklist data is intentionally retained for historical records.
+      // New Quran activity tracking is handled by the Religious Activities module.
 
       let sessions = (state.tracking.reading || []).filter(x => x.date === $("#trackDate").value);
       const readingTodayEl = $("#readingToday");
@@ -2775,35 +2867,243 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
 .v8-book-actions .danger{color:var(--danger);border-color:var(--danger);}
 `;document.head.appendChild(routineStyle);
       const sec=document.createElement("section");sec.id="v8modules";sec.className="hide";
-      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="classes">🎓 Classes</button><button data-v8="books">📚 Library</button></div></div>'+
+      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="books">📚 Library</button><button data-v8="religion" id="v8ReligionTab">🤲 Religious Activities</button></div></div>'+
       '<div class="card v8page" id="v8classes"><h2>Class Routine</h2><div class="v8-routine-toggle"><span>Classes On/Off</span><label class="v8-switch" for="v8Enabled"><input id="v8Enabled" type="checkbox"><i aria-hidden="true"></i></label></div><form id="v8ClassForm" class="grid"><label>Subject / Course<input id="v8Course" required maxlength="100" placeholder="e.g. Physics"></label><label>Course code / Room<input id="v8Code" maxlength="60" placeholder="e.g. 113 or A2"></label><label>Teacher<input id="v8Teacher" maxlength="100"></label><div class="row-2"><label>Day<select id="v8Day">'+days.map(d=>'<option value="'+d[1]+'">'+d[0]+'</option>').join("")+'</select></label><label>Start<select id="v8Start" required><option value="">Select start</option>'+Array.from({length:9},(_,i)=>{const h=8+i;return '<option value="'+pad(h)+':00">'+((h%12)||12)+":00 "+(h<12?"AM":"PM")+'</option>'}).join("")+'</select></label></div><div class="row-2"><label>End<select id="v8End" required><option value="">Select end</option>'+Array.from({length:9},(_,i)=>{const h=9+i;return '<option value="'+pad(h)+':00">'+((h%12)||12)+":00 "+(h<12?"AM":"PM")+'</option>'}).join("")+'</select></label><button class="primary">Add class</button></div></form><div id="v8Routine"></div><h3>Today</h3><div id="v8Today"></div></div>'+
       '<div class="card v8page hide" id="v8books"><h2>Library</h2><form id="v8BookForm" class="grid" autocomplete="off"><label>Book name<input id="v8BookName" required autocomplete="off"></label><label>Category<select id="v8BookCat"><option>Academic</option><option>General Reading</option><option>International Relations</option><option>History</option><option>Religion</option><option>Fiction</option><option>Biography</option><option>Other</option></select></label><label>Total pages<input id="v8BookTotal" type="number" min="1" step="1" required placeholder="Total pages" autocomplete="off"></label><label>Current page (where you are now)<input id="v8BookStart" type="number" min="0" step="1" value="0" required placeholder="Starting page" autocomplete="off"></label><button class="primary">Add Book</button></form><h3>Currently Reading</h3><div id="v8BookList"></div><h3 style="margin-top:18px">Completed Books</h3><div id="v8CompletedBooks"></div></div>'+
+      '<div class="card v8page hide" id="v8religion"><h2>Religious Activities</h2><div class="quick" id="religionModes"><button type="button" data-rmode="morning" class="on">Morning</button><button type="button" data-rmode="before_sleep">Before Sleep</button></div><div id="religionSummary" class="info" style="margin-top:8px"></div><div id="religionSurahList"></div><div id="religionAdhkarList"></div><details class="religion-add-details"><summary>＋ Add Adhkar</summary><form id="religionAdhkarForm" class="grid"><label>Arabic<textarea id="religionAdhkarArabic" class="quran-arabic" dir="rtl" lang="ar" rows="3" required maxlength="5000"></textarea></label><label>বাংলা অর্থ<textarea id="religionAdhkarMeaning" rows="3" maxlength="5000"></textarea></label><label>Routine<select id="religionAdhkarSlot"><option value="morning">Morning</option><option value="before_sleep">Before Sleep</option></select></label><label>Repeat<select id="religionAdhkarRepeat"><option value="daily">Every day</option><option value="friday">Fridays only</option></select></label><button class="primary">Save Adhkar</button></form></details><h3 style="margin-top:14px">Hidden Adhkar</h3><div id="religionHiddenAdhkar"></div><p class="muted" style="font-size:11px;margin-top:10px">Quran text: QUL IndoPak Nastaleeq script. Matching QUL Nastaleeq font is loaded for the reader.</p></div>'+
       '';
       $("#app").insertBefore(sec,document.querySelector("nav.bottom-nav"));
-      const account=document.querySelector("#progress .card:last-child");
-      const openBtn=document.createElement("button");openBtn.type="button";openBtn.className="primary full";openBtn.textContent="Open Life Modules";openBtn.style.marginBottom="10px";openBtn.onclick=openModules;account.insertBefore(openBtn,account.firstChild);
-      function openModules(){["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8classes").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="classes"));renderAll();}
+      const classPage=document.createElement("section");classPage.id="classPage";classPage.className="hide";classPage.appendChild($("#v8classes"));$("#app").insertBefore(classPage,sec);
+      window.renderClassModule=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8classes").classList.remove("hide");renderClasses();};
+      const openBtn=$("#openLifeModules");openBtn.onclick=openModules;
+      function openModules(){if($("#v8religion")){$("#v8modules").appendChild($("#v8religion"));$("#v8religion").classList.add("hide");}["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));const cp=$("#classPage");if(cp)cp.classList.add("hide");sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8books").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="books"));renderBooks();}
       $("#v8Back").onclick=()=>switchTab("progress");
-      document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");});
+      document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.v8==="religion")renderReligion();});
+      /* Religious Activities — user-scoped completion + custom adhkar. Quran text is loaded from the supplied QUL IndoPak Nastaleeq ayah dataset. */
+      let religionMode="morning", quranLines=null, quranLoadPromise=null, religionReaderKey=null;
+      const defaultAdhkar=[
+        {id:"default_morning_hayyu",arabic:"يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ",meaning:"হে চিরঞ্জীব, হে চিরস্থায়ী! আপনার রহমতের মাধ্যমে আমি সাহায্য প্রার্থনা করছি।",slot:"morning"},
+        {id:"default_morning_raditu",arabic:"رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا",meaning:"আমি আল্লাহকে রব, ইসলামকে দ্বীন এবং মুহাম্মদ ﷺ-কে নবী হিসেবে মেনে সন্তুষ্ট।",slot:"morning"},
+        {id:"default_morning_hasbunallah",arabic:"حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ، نِعْمَ الْمَوْلَىٰ وَنِعْمَ النَّصِيرُ",meaning:"আল্লাহই আমাদের জন্য যথেষ্ট। তিনি কতই না উত্তম কর্মবিধায়ক, অভিভাবক ও সাহায্যকারী!",slot:"morning"},
+        {id:"default_morning_subhanallah100",arabic:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",meaning:"আল্লাহ পবিত্র এবং সমস্ত প্রশংসা তাঁরই। (১০০ বার)",slot:"morning"},
+        {id:"default_morning_subhanallah3",arabic:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ",meaning:"আল্লাহর পবিত্রতা ও প্রশংসা তাঁর সৃষ্টির সংখ্যার সমপরিমাণ, তাঁর সন্তুষ্টির পরিমাণ, তাঁর আরশের ওজনের সমপরিমাণ এবং তাঁর বাণীর কালির পরিমাণ।",slot:"morning"},
+        {id:"default_morning_bismillah",arabic:"بِسْمِ اللّٰهِ الَّذِيْ لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيْعُ الْعَلِيْمُ",meaning:"শুরু করছি সেই আল্লাহর নামে, যাঁর নামের বরকতে আসমান ও জমিনের কোনো কিছুই কোনো ক্ষতি করতে পারে না। আর তিনি সবকিছু শোনেন, সবকিছু জানেন।",slot:"morning",repeat:"3"},
+        {id:"default_morning_tahlil",arabic:"لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ",meaning:"আল্লাহ ছাড়া কোনো উপাস্য নেই। তিনি এক, তাঁর কোনো শরিক নেই। রাজত্ব তাঁরই, সমস্ত প্রশংসা তাঁরই এবং তিনি সবকিছুর ওপর ক্ষমতাবান।",slot:"morning"},
+        {id:"default_morning_sayyid",arabic:"اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَىٰ عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي، فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",meaning:"হে আল্লাহ! আপনি আমার রব, আপনি ছাড়া কোনো উপাস্য নেই। আপনি আমাকে সৃষ্টি করেছেন এবং আমি আপনার বান্দা। আমি যথাসাধ্য আপনার অঙ্গীকার ও প্রতিশ্রুতির ওপর অবিচল আছি। আমার কৃতকর্মের অনিষ্ট থেকে আপনার আশ্রয় চাই। আমার প্রতি আপনার নিয়ামত স্বীকার করছি এবং আমার গুনাহও স্বীকার করছি। অতএব আমাকে ক্ষমা করুন। নিশ্চয়ই আপনি ছাড়া কেউ গুনাহ ক্ষমা করতে পারে না।",slot:"morning"},
+        {id:"default_evening_bismika",arabic:"اللّٰهُمَّ بِاسْمِكَ أَمُوتُ وَأَحْيَا",meaning:"হে আল্লাহ! আপনার নামেই আমি মৃত্যুবরণ করি এবং জীবিত হই।",slot:"before_sleep"},
+        {id:"default_evening_sayyid",arabic:"اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَىٰ عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي، فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",meaning:"হে আল্লাহ! আপনি আমার রব, আপনি ছাড়া কোনো উপাস্য নেই। আপনি আমাকে সৃষ্টি করেছেন এবং আমি আপনার বান্দা। আমি যথাসাধ্য আপনার অঙ্গীকার ও প্রতিশ্রুতির ওপর অবিচল আছি। আমার কৃতকর্মের অনিষ্ট থেকে আপনার আশ্রয় চাই। আমার প্রতি আপনার নিয়ামত স্বীকার করছি এবং আমার গুনাহও স্বীকার করছি। অতএব আমাকে ক্ষমা করুন। নিশ্চয়ই আপনি ছাড়া কেউ গুনাহ ক্ষমা করতে পারে না।",slot:"before_sleep"},
+        {id:"default_evening_tasbih",arabic:"سُبْحَانَ اللَّهِ\nالْحَمْدُ لِلَّهِ\nاللَّهُ أَكْبَرُ",meaning:"سُبْحَانَ اللَّهِ — ৩৩ বার: আল্লাহ পবিত্র ও সকল ত্রুটি থেকে মুক্ত।\nالْحَمْدُ لِلَّهِ — ৩৩ বার: সমস্ত প্রশংসা আল্লাহর জন্য।\nاللَّهُ أَكْبَرُ — ৩৪ বার: আল্লাহ সর্বশ্রেষ্ঠ।",slot:"before_sleep"},
+        {id:"default_evening_qini",arabic:"اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ",meaning:"হে আল্লাহ! যেদিন আপনি আপনার বান্দাদের পুনরুত্থিত করবেন, সেদিন আমাকে আপনার শাস্তি থেকে রক্ষা করুন।",slot:"before_sleep"}
+      ];
+      function seedDefaultAdhkar(){
+        state.v8.religious=state.v8.religious||{};
+        state.v8.religious.done=state.v8.religious.done||{};
+        state.v8.religious.adhkar=Array.isArray(state.v8.religious.adhkar)?state.v8.religious.adhkar:[];
+        const religious=state.v8.religious;
+        if((religious.adhkarContentVersion||0)<5){
+          defaultAdhkar.forEach(item=>{
+            const existing=religious.adhkar.find(x=>x.id===item.id);
+            if(existing){Object.assign(existing,item,{default:true});}
+            else religious.adhkar.push({...item,hidden:false,default:true});
+          });
+          ["default_morning_hashr_taawwudh","default_evening_hasbunallah","default_morning_subhanallah100"].forEach(id=>{
+            const old=religious.adhkar.find(x=>x.id===id);
+            if(old&&old.default)old.hidden=true;
+          });
+          religious.adhkarContentVersion=5;
+          save();
+        }
+      }
+      const religionSurahs=[
+        {key:"rahman",name:"Surah Rahman",surah:55,count:78,slot:"morning"},
+        {key:"yasin",name:"Surah Yasin",surah:36,count:83,slot:"morning"},
+        {key:"kahf10",name:"Surah Kahf",surah:18,startAyah:1,count:110,slot:"morning",friday:true},
+        {key:"kursi_morning",name:"Ayatul Kursi",surah:2,startAyah:255,count:1,slot:"morning",excerpt:true},
+        {key:"hashr_last3",name:"Surah Hashr",surah:59,startAyah:22,count:3,slot:"morning",excerpt:true},
+        {key:"amana_morning",name:"Amanar Rasul",surah:2,startAyah:285,count:2,slot:"morning",excerpt:true},
+        {key:"three_quls",name:"Ikhlas · Falaq · Nas",segments:[{surah:112,count:4},{surah:113,count:5},{surah:114,count:6}],count:15,slot:"before_sleep",grouped:true},
+        {key:"mulk",name:"Surah Mulk",surah:67,count:30,slot:"before_sleep"},
+        {key:"waqiah",name:"Surah Waqiah",surah:56,count:96,slot:"before_sleep"},
+        {key:"kursi_evening",name:"Ayatul Kursi",surah:2,startAyah:255,count:1,slot:"before_sleep",excerpt:true},
+        {key:"amana_rasul",name:"Amanar Rasul",surah:2,startAyah:285,count:2,slot:"before_sleep",excerpt:true}
+      ];
+      function loadQuranText(){
+        if(quranLines)return Promise.resolve(quranLines);
+        if(!quranLoadPromise){
+          quranLoadPromise=fetch("./quran/indopak-nastaleeq.bin")
+            .then(response=>{if(!response.ok)throw new Error("QUL IndoPak Quran dataset unavailable");return response.arrayBuffer();})
+            .then(async buffer=>{
+              if(!window.pako||typeof window.pako.ungzip!=="function")throw new Error("Quran dataset decompressor unavailable");
+              const payload=JSON.parse(window.pako.ungzip(new Uint8Array(buffer),{to:"string"}));
+              if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Invalid QUL Quran dataset");
+              const kahfResponse=await fetch("./quran/kahf-remaining.json");
+              if(!kahfResponse.ok)throw new Error("Full Surah Al-Kahf dataset unavailable");
+              const kahfVerses=await kahfResponse.json();
+              Object.assign(payload,kahfVerses);
+              const data={};
+              Object.entries(payload).forEach(([key,value])=>{
+                const text=typeof value==="string"?value:value&&typeof value.text==="string"?value.text:"";
+                if(text.trim())data[key]=text.replace(/\uF61F/g,"\u0671");
+              });
+              const required=religionSurahs.flatMap(item=>item.segments?item.segments.flatMap(segment=>Array.from({length:segment.count},(_,i)=>segment.surah+":"+(i+1))):Array.from({length:item.count},(_,i)=>item.surah+":"+((item.startAyah||1)+i)));
+              const missing=required.filter(key=>typeof data[key]!=="string"||!data[key].trim());
+              if(missing.length)throw new Error("Missing QUL Quran ayat: "+missing.slice(0,8).join(", "));
+              if(data["36:79"])data["36:79"]=data["36:79"].replace("عَلِیْمُ","عَلِیْمٌ");
+              quranLines=data;
+              return quranLines;
+            }).catch(error=>{quranLoadPromise=null;throw error;});
+        }
+        return quranLoadPromise;
+      }
+      function religionTodayKey(){return $("#trackDate").value||today();}
+      window.getReligiousProgressReport=function(fromDate,toDate){
+        ensure();seedDefaultAdhkar();const done=state.v8.religious.done||{}, adhkar=state.v8.religious.adhkar||[];
+        const result={morning:{surahs:[],duaDone:0,duaTotal:0},before_sleep:{surahs:[],duaDone:0,duaTotal:0}};
+        const dates=[];for(let dt=new Date(fromDate+"T12:00:00");dt<=new Date(toDate+"T12:00:00");dt.setDate(dt.getDate()+1))dates.push(dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate()));
+        for(const slot of ["morning","before_sleep"]){const surahs=religionSurahs.filter(s=>s.slot===slot);const duas=adhkar.filter(a=>a.slot===slot&&!a.hidden);
+          for(const date of dates){const friday=new Date(date+"T12:00:00").getDay()===5;const todaysDuas=duas.filter(a=>!a.repeat||a.repeat!=="friday"||friday);result[slot].duaTotal+=todaysDuas.length;for(const s of surahs){if(s.friday&&!friday)continue;if(done[date+"_"+s.key]){let found=result[slot].surahs.find(x=>x.key===s.key);if(!found)result[slot].surahs.push({key:s.key,name:s.name,count:0});result[slot].surahs.find(x=>x.key===s.key).count++;}}
+            for(const a of todaysDuas)if(done[date+"_adhkar_"+a.id])result[slot].duaDone++;
+          }
+          if(fromDate===toDate)result[slot].surahs=result[slot].surahs.map(x=>({...x,count:1}));
+        }return result;
+      };
+      function religionDone(key){const day=religionTodayKey();const own=state.v8.religious.done[day+"_"+key];if(key==="three_quls"&&own===undefined)return ["ikhlas","falaq","nas"].every(k=>!!state.v8.religious.done[day+"_"+k]);return !!own;}
+      function renderReligion(){
+        ensure();seedDefaultAdhkar();
+        document.querySelectorAll("[data-rmode]").forEach(b=>b.classList.toggle("on",b.dataset.rmode===religionMode));
+        const dayIsFriday=new Date(religionTodayKey()+"T12:00:00").getDay()===5;
+        const surahs=religionSurahs.filter(x=>x.slot===religionMode&&(!x.friday||dayIsFriday));
+        const adhkar=state.v8.religious.adhkar.filter(x=>x.slot===religionMode&&!x.hidden&&(!x.repeat||x.repeat!=="friday"||dayIsFriday));const hiddenAdhkar=state.v8.religious.adhkar.filter(x=>x.slot===religionMode&&x.hidden);
+        const completed=surahs.filter(x=>!x.friday||dayIsFriday).filter(x=>religionDone(x.key)).length+adhkar.filter(x=>religionDone("adhkar_"+x.id)).length;
+        const total=surahs.filter(x=>!x.friday||dayIsFriday).length+adhkar.length;
+        $("#religionSummary").textContent=completed+" of "+total+" completed today";
+        $("#religionSurahList").innerHTML=surahs.map(x=>'<div class="religion-surah-row"><button type="button" class="religion-surah-open" data-surah="'+x.key+'"><span>'+safe(x.name)+(x.friday&&!dayIsFriday?' · Friday only':'')+'</span><span class="religion-status">'+(religionDone(x.key)?'✓ Done':'›')+'</span></button></div>').join("");
+        $("#religionAdhkarList").innerHTML=adhkar.map((x,i)=>'<article class="religion-adhkar"><div class="religion-adhkar-ar" dir="rtl" lang="ar">'+safe(x.arabic)+'</div>'+(x.meaning?'<p class="religion-adhkar-meaning">'+safe(x.meaning)+'</p>':'')+'<div class="religion-adhkar-actions"><button type="button" data-adhkar-done="'+x.id+'">'+(religionDone("adhkar_"+x.id)?"✓ Done":"Mark done")+'</button><button type="button" aria-label="Edit adhkar" data-adhkar-edit="'+x.id+'">✎</button><button type="button" aria-label="Hide adhkar" data-adhkar-hide="'+x.id+'">Hide</button><button type="button" aria-label="Delete adhkar" data-adhkar-delete="'+x.id+'">×</button></div></article>').join("");
+        const hiddenBox=$("#religionHiddenAdhkar");if(hiddenBox)hiddenBox.innerHTML=hiddenAdhkar.map(x=>'<div class="religion-adhkar"><span>'+safe(x.arabic.slice(0,70))+(x.arabic.length>70?"…":"")+'</span><button type="button" data-adhkar-restore="'+x.id+'">Restore</button></div>').join("")||'<p class="muted">No hidden Adhkar.</p>';
+        document.querySelectorAll("[data-rmode]").forEach(b=>b.onclick=()=>{religionMode=b.dataset.rmode;renderReligion();});
+        document.querySelectorAll("[data-surah]").forEach(b=>b.onclick=()=>openReligionReader(b.dataset.surah));
+        document.querySelectorAll("[data-adhkar-done]").forEach(b=>b.onclick=()=>{const k="adhkar_"+b.dataset.adhkarDone;state.v8.religious.done[religionTodayKey()+"_"+k]=!religionDone(k);persist();renderReligion();});
+        document.querySelectorAll("[data-adhkar-edit]").forEach(b=>b.onclick=async()=>{const x=state.v8.religious.adhkar.find(a=>a.id===b.dataset.adhkarEdit);if(!x)return;const a=await plannerPrompt("Arabic text:",x.arabic);if(a===null)return;const m=await plannerPrompt("বাংলা অর্থ:",x.meaning||"");if(m===null)return;x.arabic=a.trim();x.meaning=m.trim();persist();renderReligion();});
+        document.querySelectorAll("[data-adhkar-delete]").forEach(b=>b.onclick=async()=>{if(!(await plannerConfirm("Delete this adhkar?")))return;state.v8.religious.adhkar=state.v8.religious.adhkar.filter(x=>x.id!==b.dataset.adhkarDelete);persist();renderReligion();});
+        document.querySelectorAll("[data-adhkar-hide]").forEach(b=>b.onclick=()=>{const x=state.v8.religious.adhkar.find(a=>a.id===b.dataset.adhkarHide);if(x){x.hidden=true;persist();renderReligion();}});
+        document.querySelectorAll("[data-adhkar-restore]").forEach(b=>b.onclick=()=>{const x=state.v8.religious.adhkar.find(a=>a.id===b.dataset.adhkarRestore);if(x){x.hidden=false;persist();renderReligion();}});
+      }
+      document.querySelectorAll("[data-rmode]").forEach(b=>b.onclick=()=>{religionMode=b.dataset.rmode;renderReligion();});
+      $("#religionAdhkarForm").onsubmit=e=>{e.preventDefault();const arabic=$("#religionAdhkarArabic").value.trim();if(!arabic)return;state.v8.religious.adhkar.push({id:uid(),arabic,meaning:$("#religionAdhkarMeaning").value.trim(),slot:$("#religionAdhkarSlot").value,repeat:$("#religionAdhkarRepeat").value});$("#religionAdhkarForm").reset();persist();renderReligion();};
+      function ensureReligionReader(){
+        if($("#religionReaderOverlay"))return;
+        const style=document.createElement("style");
+        style.textContent=`
+          @font-face{font-family:"IndopakNastaleeq";src:url("https://static-cdn.tarteel.ai/qul/fonts/nastaleeq/Hanafi/normal-v4.2.2/with-waqf-lazmi/font.ttf") format("truetype");font-display:swap}
+          
+          #v8religion .religion-surah-row{border-bottom:1px solid var(--bd)}
+          #v8religion .religion-surah-open{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;background:transparent;border:0;padding:13px 4px;min-height:48px;font-weight:600}
+          #v8religion .religion-status{color:var(--ac);font-size:13px}
+          #v8religion .religion-adhkar{border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:9px}
+          #v8religion .religion-adhkar-ar,.religion-reader-text{font-family:"IndopakNastaleeq","Noto Naskh Arabic","Amiri",serif;direction:rtl;text-align:justify;font-size:25px;line-height:2.15}\n          #v8religion .religion-adhkar-ar{white-space:pre-line}
+          #v8religion .religion-adhkar-meaning{white-space:pre-wrap;color:var(--mu);margin:8px 0}
+          #v8religion .religion-adhkar-actions{display:flex;justify-content:flex-end;gap:5px}
+          #v8religion .religion-adhkar-actions button{min-height:32px;padding:4px 9px;font-size:12px}
+          #v8religion .religion-add-details{margin-top:12px;border:1px solid var(--bd);border-radius:10px;padding:0 10px}
+          #v8religion .religion-add-details summary{padding:10px 0;cursor:pointer;font-weight:600}
+          #religionReaderOverlay{position:fixed;inset:0;z-index:10000;background:#f8f5ed;color:#24211c;display:none;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));}
+          #religionReaderOverlay.open{display:block}
+          .religion-reader-top{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:780px;margin:0 auto 18px}
+          .religion-reader-top button{min-height:38px;padding:7px 12px}
+          .religion-reader-page{max-width:780px;margin:0 auto;background:#fffdf8;border:1px solid #e4ddce;border-radius:5px;padding:22px 18px 28px;box-shadow:0 3px 18px #332a1a0c}
+          .religion-reader-title{text-align:center;font-size:15px;font-weight:700;margin:0 0 18px;color:#554c3d}
+          .religion-reader-text{font-size:27px;line-height:2.25;text-align:justify;word-spacing:1px}
+          .religion-basmala{display:block;text-align:center;margin:0 0 12px;white-space:nowrap;font-size:1em;line-height:2.1}.religion-preface{display:block;text-align:center;margin:0 0 14px;font-size:0.92em;line-height:2}.religion-segment-gap{height:18px}.religion-verses{display:block}.religion-ayah{white-space:normal}.religion-wasl-alif{position:relative;display:inline-block}.religion-wasl-alif::after{content:"ن";position:absolute;left:50%;top:68%;transform:translateX(-50%);font-size:.42em;line-height:1;font-family:inherit}.religion-verses{font-feature-settings:"kern" 1,"liga" 1}.religion-reader-text{font-synthesis:none;text-rendering:optimizeLegibility}
+          .religion-ayah-marker{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;border:1px solid #b9a77e;border-radius:50%;font:12px/1.4 serif;width:25px;height:25px;margin:0 4px;color:#75613d}
+          .religion-reader-actions{max-width:780px;margin:14px auto;display:flex;justify-content:center;gap:10px}
+          .religion-reader-actions button{min-height:42px;padding:9px 18px}
+          @media(max-width:600px){#religionReaderOverlay{padding-left:10px;padding-right:10px}.religion-reader-page{padding:17px 12px 22px}.religion-reader-text{font-size:25px;line-height:2.2}}
+        `;
+        document.head.appendChild(style);
+        const overlay=document.createElement("div");overlay.id="religionReaderOverlay";overlay.innerHTML='<div class="religion-reader-top"><button type="button" id="religionReaderBack">← Back</button><span id="religionReaderCounter" class="muted"></span></div><div class="religion-reader-page"><h2 id="religionReaderTitle" class="religion-reader-title"></h2><div id="religionReaderText" class="religion-reader-text" dir="rtl" lang="ar"></div></div><div class="religion-reader-actions"><button type="button" id="religionReaderDone" class="primary">✓ Complete / Undo</button></div>';
+        document.body.appendChild(overlay);
+        $("#religionReaderBack").onclick=()=>overlay.classList.remove("open");
+        $("#religionReaderDone").onclick=()=>{if(!religionReaderKey)return;state.v8.religious.done[religionTodayKey()+"_"+religionReaderKey]=!religionDone(religionReaderKey);persist();overlay.classList.remove("open");renderReligion();};
+      }
+      function stripLeadingBasmala(text){
+        const normalizeArabic=value=>value.normalize("NFKD").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/ٱ/g,"ا").replace(/\s+/g," ").trim();
+        const target="بسم الله الرحمن الرحيم";
+        if(!normalizeArabic(text).startsWith(target))return text;
+        for(let i=1;i<=Math.min(text.length,90);i++)if(normalizeArabic(text.slice(0,i))===target)return text.slice(i).trim();
+        return text;
+      }
+      async function openReligionReader(key){
+        const item=religionSurahs.find(x=>x.key===key);if(!item)return;
+        if(item.friday&&new Date(religionTodayKey()+"T12:00:00").getDay()!==5){plannerAlert("This reading is scheduled for Friday.");return;}
+        ensureReligionReader();religionReaderKey=key;
+        $("#religionReaderOverlay").classList.add("open");
+        $("#religionReaderTitle").textContent=item.name;
+        $("#religionReaderCounter").textContent="";
+        $("#religionReaderText").textContent="Loading Quran text…";
+        $("#religionReaderDone").disabled=true;
+        try{
+          const data=await loadQuranText();
+          const renderSegment=(surah,start,count,showBasmala)=>{const verses=Array.from({length:count},(_,i)=>data[surah+":"+(start+i)]);if(verses.length!==count||verses.some(v=>typeof v!=="string"||!v.trim()))throw new Error("Verse count mismatch");if(showBasmala)verses[0]=stripLeadingBasmala(verses[0]);return (showBasmala?'<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>':'')+'<div class="religion-verses">'+verses.map((v,i)=>{let html=safe(v);if(surah===18&&start+i===77)html=html.replace("ٱسْتَطْعَمَا",'<span class="religion-wasl-alif">ٱ</span>سْتَطْعَمَا');return '<span class="religion-ayah">'+html+'</span> ';}).join("")+'</div>';};
+          let readerHtml="";
+          if(item.segments){readerHtml=item.segments.map(segment=>renderSegment(segment.surah,1,segment.count,true)).join('<div class="religion-segment-gap"></div>');}
+          else {const start=item.startAyah||1;const basmala=item.surah!==9;readerHtml=(item.key==="hashr_last3"?'<div class="religion-preface" dir="rtl" lang="ar">أَعُوذُ بِاللَّهِ السَّمِيعِ الْعَلِيمِ مِنَ الشَّيْطَانِ الرَّجِيمِ</div>':'')+renderSegment(item.surah,start,item.count,basmala);}
+          $("#religionReaderText").innerHTML=readerHtml;
+          $("#religionReaderDone").disabled=false;
+        }catch(err){console.error("Quran text loading failed:",err);$("#religionReaderText").textContent="Quran text could not be loaded. Please reload and try again.";plannerAlert("Quran text source unavailable.");}
+      }
+      ensureReligionReader();
+
+      state.v8=state.v8||{};
+      if(typeof state.v8.religiousActivitiesEnabled!=="boolean")state.v8.religiousActivitiesEnabled=false;
+      const trackReligiousToggle=$("#trackReligiousToggle");
+      const trackReligiousContent=$("#trackReligiousContent");
+      const religionPage=$("#v8religion");
+      const religionTab=$("#v8ReligionTab");
+      const todaySalatCard=document.querySelector(".today-salat-card");
+      function applyReligiousVisibility(){
+        state.v8=state.v8||{};
+        const enabled=state.v8.religiousActivitiesEnabled===true;
+        if(trackReligiousToggle)trackReligiousToggle.checked=enabled;
+        if(trackReligiousContent)trackReligiousContent.classList.toggle("hide",!enabled);
+        if(todaySalatCard)todaySalatCard.classList.toggle("hide",!enabled);
+        if(religionTab)religionTab.classList.toggle("hide",!enabled);
+        if(religionPage&&!enabled)religionPage.classList.add("hide");
+        renderProgressGroups();
+        if($("#progress")&&!$("#progress").classList.contains("hide"))stats();
+        if(enabled&&religionPage&&!$("#v8modules").classList.contains("hide")&&!religionPage.classList.contains("hide"))renderReligion();
+      }
+      window.syncTrackReligionPlacement=applyReligiousVisibility;
+      applyReligiousVisibility();
+      if(trackReligiousToggle&&trackReligiousContent&&religionPage){
+        trackReligiousToggle.onchange=()=>{
+          const wasReligionOpen=!$("#v8modules").classList.contains("hide")&&!religionPage.classList.contains("hide");
+          state.v8=state.v8||{};
+          state.v8.religiousActivitiesEnabled=trackReligiousToggle.checked;
+          save();
+          applyReligiousVisibility();
+          if(trackReligiousToggle.checked&&wasReligionOpen)renderReligion();
+        };
+      }
       let editClass=null;
       function renderClasses(){
         ensure();$("#v8Enabled").checked=state.v8.routineEnabled;
-        const cs=state.v8.classes.slice().sort((a,b)=>a.day-b.day||String(a.start).localeCompare(String(b.start)));
+        const cs=state.v8.classes.slice().sort((a,b)=>classWeekdayNumber(a.day)-classWeekdayNumber(b.day)||String(a.start).localeCompare(String(b.start)));
         const validTime=c=>/^(0[8-9]|1[0-6]):00$/.test(String(c.start||""))&&/^(09|1[0-7]):00$/.test(String(c.end||""))&&c.end>c.start;
         const inGrid=cs.filter(validTime),outside=cs.filter(c=>!validTime(c));
         const hourLabels=["8–9 AM","9–10 AM","10–11 AM","11 AM–12 PM","12–1 PM","1–2 PM","2–3 PM","3–4 PM","4–5 PM"];
         const formatTime=value=>{const h=Number(String(value).slice(0,2));return ((h%12)||12)+":00 "+(h<12?"AM":"PM");};
         const classCard=c=>{const start=Number(c.start.slice(0,2)),end=Number(c.end.slice(0,2)),span=end-start,col=start-7;return '<div class="v8-class-cell" style="grid-column:'+col+' / span '+span+'"><strong>'+safe(c.course)+'</strong>'+(c.code?'<span>'+safe(c.code)+'</span>':'')+(c.teacher?'<small>'+safe(c.teacher)+'</small>':'')+'<small>'+formatTime(c.start)+'–'+formatTime(c.end)+'</small><div class="v8-cell-actions"><button type="button" data-v8edit="'+c.id+'">Edit</button><button type="button" data-v8del="'+c.id+'">×</button></div></div>';};
-        const grid=inGrid.length?'<div class="v8-grid-wrap"><div class="v8-grid-inner"><div class="v8-grid-head"><strong>Day</strong><div class="v8-grid-hours">'+hourLabels.map(x=>'<span>'+x+'</span>').join("")+'</div></div>'+days.map(d=>'<div class="v8-day-row"><strong class="v8-day-name">'+d[0]+'</strong><div class="v8-day-grid">'+inGrid.filter(c=>Number(c.day)===d[1]).map(classCard).join("")+'</div></div>').join("")+'</div></div>':'<p class="muted">No classes added. Add your first class above.</p>';
+        const grid=inGrid.length?'<div class="v8-grid-wrap"><div class="v8-grid-inner"><div class="v8-grid-head"><strong>Day</strong><div class="v8-grid-hours">'+hourLabels.map(x=>'<span>'+x+'</span>').join("")+'</div></div>'+days.map(d=>'<div class="v8-day-row"><strong class="v8-day-name">'+d[0]+'</strong><div class="v8-day-grid">'+inGrid.filter(c=>classWeekdayNumber(c.day)===d[1]).map(classCard).join("")+'</div></div>').join("")+'</div></div>':'<p class="muted">No classes added. Add your first class above.</p>';
         const outsideHtml=outside.length?'<div class="v8-outside-list"><strong>Previously saved times outside 8 AM–5 PM</strong>'+outside.map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+safe(c.start)+'–'+safe(c.end)+'</span><span><button type="button" data-v8edit="'+c.id+'">Edit</button> <button type="button" data-v8del="'+c.id+'">×</button></span></div>').join("")+'</div>':'';
         $("#v8Routine").innerHTML=grid+outsideHtml;
         document.querySelectorAll("[data-v8edit]").forEach(b=>b.onclick=()=>{let c=state.v8.classes.find(x=>x.id===b.dataset.v8edit);if(!c)return;editClass=c.id;$("#v8Course").value=c.course;$("#v8Code").value=c.code||"";$("#v8Teacher").value=c.teacher||"";$("#v8Day").value=c.day;$("#v8Start").value=validTime(c)?c.start:"";$("#v8End").value=validTime(c)?c.end:"";$("#v8ClassForm").querySelector("button.primary").textContent="Update class";$("#v8Course").focus();});
         document.querySelectorAll("[data-v8del]").forEach(b=>b.onclick=async()=>{if(await plannerConfirm("Delete this class?")){state.v8.classes=state.v8.classes.filter(x=>x.id!==b.dataset.v8del);persist();renderClasses();}});
-        const now=new Date(),t=pad(now.getHours())+":"+pad(now.getMinutes()),current=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&c.day===now.getDay()&&c.start<=t&&c.end>t):[];
-        const todayClasses=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&c.day===now.getDay()):[];
+        const now=new Date(),t=pad(now.getHours())+":"+pad(now.getMinutes()),current=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&classWeekdayNumber(c.day)===now.getDay()&&c.start<=t&&c.end>t):[];
+        const todayClasses=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&classWeekdayNumber(c.day)===now.getDay()):[];
         $("#v8Today").innerHTML=todayClasses.map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+formatTime(c.start)+'–'+formatTime(c.end)+'</span><button data-v8done="'+c.id+'">'+(state.v8.classDone[today()+"_"+c.id]?"✓ Done":"Mark Done")+'</button></div>').join("")||'<p class="muted">No classes today.</p>';
         document.querySelectorAll("[data-v8done]").forEach(b=>b.onclick=()=>{let k=today()+"_"+b.dataset.v8done;state.v8.classDone[k]=!state.v8.classDone[k];persist();renderClasses();});
         const prior=$("#v8CurrentClass");if(prior)prior.remove();if(current.length){let el=document.createElement("div");el.id="v8CurrentClass";el.className="info";el.style.marginTop="6px";el.innerHTML="<small>Class in progress</small><b>"+safe(current[0].course)+"</b><small class=sub>"+safe(current[0].teacher)+" · "+formatTime(current[0].start)+"–"+formatTime(current[0].end)+"</small>";$("#next").appendChild(el);}
+        renderTodayDashboard();
       }
       $("#v8Enabled").onchange=()=>{state.v8.routineEnabled=$("#v8Enabled").checked;persist();renderClasses();};
       $("#v8ClassForm").onsubmit=e=>{e.preventDefault();let c={id:editClass||uid(),course:$("#v8Course").value.trim(),code:$("#v8Code").value.trim(),teacher:$("#v8Teacher").value.trim(),day:Number($("#v8Day").value),start:$("#v8Start").value,end:$("#v8End").value};if(c.end<=c.start){plannerAlert("End time must be later than start time.");return;}if(editClass){let i=state.v8.classes.findIndex(x=>x.id===editClass);if(i>=0)state.v8.classes[i]=c;}else state.v8.classes.push(c);editClass=null;$("#v8ClassForm").reset();$("#v8ClassForm").querySelector("button.primary").textContent="Add class";persist();renderClasses();};
@@ -2814,41 +3114,63 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       $("#v8ShopForm").onsubmit=e=>{e.preventDefault();let name=$("#v8Item").value.trim();if(!name)return;state.v8.shopping.push({id:uid(),name,purchased:false});$("#v8Item").value="";persist();renderShop();};
 function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       const oldTrack2=renderTracking;
-      renderTracking=function(){oldTrack2();ensure();const qDate=$("#trackDate").value||today();state.tracking.quran=state.tracking.quran||{};state.tracking.quran[qDate]=state.tracking.quran[qDate]||{};const friday=new Date(qDate+"T12:00:00").getDay()===5;const qItems=[["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];if(friday)qItems.push(["kahf10","Surah Al-Kahf · First 10 verses"]);$("#dailyQuranChecks").innerHTML=qItems.map(x=>'<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");document.querySelectorAll("[data-daily-quran]").forEach(b=>b.onchange=()=>{state.tracking.quran[qDate][b.dataset.dailyQuran]=b.checked;persist();});let r=dayRecord();r.fitness=r.fitness||{};let groups=[["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];$("#exerciseChoices").innerHTML=groups.map(g=>'<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(r.fitness[g[0]]===v?"selected":"")+'">'+(v>=60?v/60+" hour"+(v>60?"s":""):v+" min")+'</button>').join("")+'</div></div>').join("");document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{let x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();});$("#exerciseValue").textContent=Object.entries(r.fitness).filter(x=>x[1]).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ")||"Nothing recorded yet";};
+      renderTracking=function(){oldTrack2();ensure();let r=dayRecord();r.fitness=r.fitness||{};let groups=[["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];$("#exerciseChoices").innerHTML=groups.map(g=>'<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(r.fitness[g[0]]===v?"selected":"")+'">'+(v>=60?v/60+" hour"+(v>60?"s":""):v+" min")+'</button>').join("")+'</div></div>').join("");document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{let x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();});$("#exerciseValue").textContent=Object.entries(r.fitness).filter(x=>x[1]).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ")||"Nothing recorded yet";};
       const oldRender=render;render=function(){ensure();oldRender();const dl=$("#savedBookOptions");if(dl)dl.innerHTML=state.v8.books.filter(b=>!b.done).map(b=>'<option value="'+safe(b.name)+'"></option>').join("");if(!sec.classList.contains("hide"))renderAll();else renderClasses();};
-      function renderDailyQuran(){const qDate=$("#trackDate").value||today();state.tracking.quran=state.tracking.quran||{};state.tracking.quran[qDate]=state.tracking.quran[qDate]||{};const items=[["yasin","Surah Yasin"],["rahman","Surah Ar-Rahman"]];if(new Date(qDate+"T12:00:00").getDay()===5)items.push(["kahf10","Surah Al-Kahf · First 10 verses"]);const box=$("#dailyQuranChecks");if(!box)return;box.innerHTML=items.map(x=>'<label class="prayerline"><span>'+x[1]+'</span><input type="checkbox" data-daily-quran="'+x[0]+'" '+(state.tracking.quran[qDate][x[0]]?"checked":"")+' style="width:auto"></label>').join("");box.querySelectorAll("[data-daily-quran]").forEach(b=>b.onchange=()=>{state.tracking.quran[qDate][b.dataset.dailyQuran]=b.checked;persist();});}
       const renderTrackBeforeQuran=renderTracking;
       let diaryActiveDate=$("#trackDate").value||today();
       let diaryDraftDirty=false;
+      let diarySaveTimer=null;
+      function normalizeDiaryEntries(){
+        state.tracking=state.tracking||{};
+        const raw=state.tracking.diary;
+        if(raw&&typeof raw==="object"&&!Array.isArray(raw)) return raw;
+        if(typeof raw==="string"){
+          state.tracking.diary=raw?{[today()]:raw}:{};
+        }else if(Array.isArray(raw)){
+          const entries={};
+          raw.forEach(item=>{
+            if(item&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
+          });
+          state.tracking.diary=entries;
+        }else{
+          state.tracking.diary={};
+        }
+        return state.tracking.diary;
+      }
+      function commitDiaryEntry(date){
+        if(!diaryDraftDirty||!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))) return;
+        const entries=normalizeDiaryEntries();
+        entries[date]=$("#diaryEntry").value;
+        diaryDraftDirty=false;
+        persist();
+      }
       function renderDiary(){
+        if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
         const date=$("#trackDate").value||today();
-        const dateChanged=date!==diaryActiveDate;
-        if(dateChanged) diaryDraftDirty=false;
         diaryActiveDate=date;
-        state.tracking.diary=state.tracking.diary||{};
+        const entries=normalizeDiaryEntries();
         $("#diaryDateLabel").textContent=new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-        if(dateChanged||!diaryDraftDirty) $("#diaryEntry").value=state.tracking.diary[date]||"";
-        const editable=date===today();
-        $("#diaryEntry").readOnly=!editable;
-        $("#diaryEntry").placeholder=editable?"What's on your mind today?":"Past entries are read-only";
-        $("#diarySave").classList.toggle("hide",!editable);
+        $("#diaryEntry").value=entries[date]||"";
+        $("#diaryEntry").readOnly=false;
+        $("#diaryEntry").placeholder="Write your diary entry for this date…";
+        $("#diarySave").classList.toggle("hide",!/^\d{4}-\d{2}-\d{2}$/.test(date));
         const font=state.tracking.diaryFont||"simple";
         $("#diaryFont").value=font;
         $("#diaryEntry").classList.toggle("font-serif",font==="serif");
         $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
+        diaryDraftDirty=false;
       }
       renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
       $("#diaryEntry").addEventListener("input",()=>{
         diaryDraftDirty=true;
+        clearTimeout(diarySaveTimer);
+        const draftDate=diaryActiveDate;
+        diarySaveTimer=setTimeout(()=>commitDiaryEntry(draftDate),700);
       });
       $("#diarySave").addEventListener("click",()=>{
-        const date=$("#trackDate").value||today();
-        if(date!==today()) return;
-        ensure();
-        state.tracking.diary=state.tracking.diary||{};
-        state.tracking.diary[date]=$("#diaryEntry").value;
-        diaryDraftDirty=false;
-        persist();
+        clearTimeout(diarySaveTimer);
+        diaryDraftDirty=true;
+        commitDiaryEntry($("#trackDate").value||today());
       });
       $("#diaryFont").addEventListener("change",()=>{
         ensure();
@@ -2857,11 +3179,14 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         $("#diaryEntry").classList.toggle("font-handwritten",state.tracking.diaryFont==="handwritten");
         persist();
       });
-      $("#trackDate").onchange=()=>{
-        diaryDraftDirty=false;
+      $("#trackDate").onchange=null;
+      $("#trackDate").addEventListener("change",()=>{
+        clearTimeout(diarySaveTimer);
+        commitDiaryEntry(diaryActiveDate);
         diaryActiveDate=$("#trackDate").value||today();
+        diaryDraftDirty=false;
         renderTracking();
-      };
+      });
       const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
       ensure();
       defaultPlannerState = JSON.parse(JSON.stringify(state));
