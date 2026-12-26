@@ -2217,6 +2217,8 @@
         local();
         render();
         renderTracking();
+        const classPage=document.querySelector("#classPage");
+        if(classPage&&!classPage.classList.contains("hide")&&window.renderClassModule)window.renderClassModule();
         status("✓ Synced");
       } else {
         // Create an empty cloud row for this account. Legacy device data remains
@@ -2315,7 +2317,7 @@
           if(!setPendingLocal(false)) { status("Cloud synced · local pending marker could not be cleared"); return false; }
           syncConflict=false; retryDelay=1000;
           status(overlapCount ? "✓ Synced · this device's edits kept in "+overlapCount+" overlapping field(s)" : "✓ Synced");
-          if(mergedDuringSave){render();renderTracking();}
+          if(mergedDuringSave){render();renderTracking();const classPage=document.querySelector("#classPage");if(classPage&&!classPage.classList.contains("hide")&&window.renderClassModule)window.renderClassModule();}
           return true;
         }
         if(hasPendingLocal() && attempts>=6) {
@@ -2378,6 +2380,8 @@
           local();
           render();
           renderTracking();
+          const classPage=document.querySelector("#classPage");
+          if(classPage&&!classPage.classList.contains("hide")&&window.renderClassModule)window.renderClassModule();
           status("✓ Updated");
         })
         .subscribe((subscriptionStatus) => {
