@@ -1572,17 +1572,11 @@
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0] || open[0];
       const classDay = now.getDay();
       const classDoneMap = state.v8 && state.v8.classDone || {};
-      const classToday = state.v8 && state.v8.routineEnabled !== false
-        ? (state.v8.classes || []).filter(c =>
-            (window.plannerClassDayNumber ? window.plannerClassDayNumber(c.day) : Number(c.day)) === classDay &&
-            /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(c.start || "")) &&
-            /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(c.end || "")) &&
-            String(c.end) > String(c.start) &&
-            !classDoneMap[td + "_" + c.id])
-          .map(c => ({...c, startAt:new Date(td + "T" + c.start), endAt:new Date(td + "T" + c.end)}))
-          .filter(c => c.endAt > now)
-          .sort((a,b)=>a.startAt-b.startAt)
-        : [];
+      const classToday = (window.plannerGetTodayClasses ? window.plannerGetTodayClasses() : [])
+        .filter(c => !classDoneMap[td + "_" + c.id])
+        .map(c => ({...c, startAt:new Date(td + "T" + c.start), endAt:new Date(td + "T" + c.end)}))
+        .filter(c => c.endAt > now)
+        .sort((a,b)=>a.startAt-b.startAt);
       const nextClass = classToday[0] || null;
       const taskAt = upcomingTask && upcomingTask.time
         ? new Date((upcomingTask.date || td) + "T" + upcomingTask.time)
@@ -1647,7 +1641,7 @@
       Object.entries(fitness).filter(x=>Number(x[1])>0).forEach(x=>summary.push(x[0]+" "+x[1]+"m"));
       $("#todayTrackSummary").textContent=summary.join(" · ");
       const now=new Date(), mins=now.getHours()*60+now.getMinutes();
-      const classes=state.v8&&state.v8.routineEnabled!==false?((state.v8.classes)||[]).filter(c=>(window.plannerClassDayNumber?window.plannerClassDayNumber(c.day):Number(c.day))===now.getDay()).sort((a,b)=>String(a.start).localeCompare(String(b.start))):[];
+      const classes=window.plannerGetTodayClasses?window.plannerGetTodayClasses():[];
       $("#todayClasses").innerHTML=classes.length?classes.map(c=>{
         const a=String(c.start||"").split(":").map(Number),z=String(c.end||"").split(":").map(Number);
         const current=a.length===2&&z.length===2&&mins>=a[0]*60+a[1]&&mins<z[0]*60+z[1];
@@ -2787,6 +2781,8 @@
       const days=[["Saturday",6],["Sunday",0],["Monday",1],["Tuesday",2],["Wednesday",3],["Thursday",4],["Friday",5]];
       const classDayNumber=value=>{if(value===null||value===undefined||String(value).trim()==="")return -1;const raw=String(value).trim();if(/^\d+$/.test(raw)){const n=Number(raw);return n===7?0:(n>=0&&n<=6?n:-1);}const key=raw.toLowerCase().replace(/[^a-z]/g,"");const names={sun:0,sunday:0,mon:1,monday:1,tue:2,tues:2,tuesday:2,wed:3,wednesday:3,thu:4,thur:4,thurs:4,thursday:4,fri:5,friday:5,sat:6,saturday:6};return Object.prototype.hasOwnProperty.call(names,key)?names[key]:-1;};
       window.plannerClassDayNumber=classDayNumber;
+      const getTodayClasses=()=>{const now=new Date();if(!state.v8||state.v8.routineEnabled!==true)return [];return (Array.isArray(state.v8.classes)?state.v8.classes:[]).filter(c=>classDayNumber(c.day)===now.getDay()&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(c.start||""))&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(c.end||""))&&String(c.end)>String(c.start)).sort((a,b)=>String(a.start).localeCompare(String(b.start)));};
+      window.plannerGetTodayClasses=getTodayClasses;
       const uid=()=>crypto.randomUUID?crypto.randomUUID():"v8-"+Date.now()+"-"+Math.random();
       const safe=s=>esc(String(s==null?"":s));
       function ensure(){
@@ -3120,7 +3116,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         document.querySelectorAll("[data-v8edit]").forEach(b=>b.onclick=()=>{let c=state.v8.classes.find(x=>x.id===b.dataset.v8edit);if(!c)return;editClass=c.id;$("#v8Course").value=c.course;$("#v8Code").value=c.code||"";$("#v8Teacher").value=c.teacher||"";$("#v8Day").value=c.day;$("#v8Start").value=validTime(c)?c.start:"";$("#v8End").value=validTime(c)?c.end:"";$("#v8ClassForm").querySelector("button.primary").textContent="Update class";$("#v8Course").focus();});
         document.querySelectorAll("[data-v8del]").forEach(b=>b.onclick=async()=>{if(await plannerConfirm("Delete this class?")){state.v8.classes=state.v8.classes.filter(x=>x.id!==b.dataset.v8del);persist();renderClasses();}});
         const now=new Date(),t=pad(now.getHours())+":"+pad(now.getMinutes());
-        const todayClasses=state.v8.routineEnabled?cs.filter(c=>classDayNumber(c.day)===now.getDay()&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(c.start||""))&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(c.end||""))&&String(c.end)>String(c.start)):[];
+        const todayClasses=window.plannerGetTodayClasses?window.plannerGetTodayClasses():[];
         $("#v8Today").innerHTML=todayClasses.map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+formatTime(c.start)+'–'+formatTime(c.end)+'</span><button data-v8done="'+c.id+'">'+(state.v8.classDone[today()+"_"+c.id]?"✓ Done":"Mark Done")+'</button></div>').join("")||'<p class="muted">No classes today.</p>';
         document.querySelectorAll("[data-v8done]").forEach(b=>b.onclick=()=>{
           const key=today()+"_"+b.dataset.v8done;
@@ -3142,7 +3138,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
 function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       const oldTrack2=renderTracking;
       renderTracking=function(){oldTrack2();ensure();let r=dayRecord();r.fitness=r.fitness||{};let groups=[["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];$("#exerciseChoices").innerHTML=groups.map(g=>'<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(r.fitness[g[0]]===v?"selected":"")+'">'+(v>=60?v/60+" hour"+(v>60?"s":""):v+" min")+'</button>').join("")+'</div></div>').join("");document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{let x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();});$("#exerciseValue").textContent=Object.entries(r.fitness).filter(x=>x[1]).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ")||"Nothing recorded yet";};
-      const oldRender=render;render=function(){ensure();oldRender();const dl=$("#savedBookOptions");if(dl)dl.innerHTML=state.v8.books.filter(b=>!b.done).map(b=>'<option value="'+safe(b.name)+'"></option>').join("");if(!sec.classList.contains("hide"))renderAll();else if(!$("#classPage").classList.contains("hide"))renderClasses();};
+      const oldRender=render;render=function(){ensure();oldRender();const dl=$("#savedBookOptions");if(dl)dl.innerHTML=state.v8.books.filter(b=>!b.done).map(b=>'<option value="'+safe(b.name)+'"></option>').join("");if(!sec.classList.contains("hide"))renderAll();};
       const renderTrackBeforeQuran=renderTracking;
       let diaryActiveDate=$("#trackDate").value||today();
       let diaryDraftDirty=false;
