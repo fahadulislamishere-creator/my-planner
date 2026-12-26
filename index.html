@@ -1594,6 +1594,23 @@
       if(window.syncTrackReligionPlacement)window.syncTrackReligionPlacement();
     }
 
+    function classWeekdayNumber(value) {
+      if (typeof value === "number" || /^\d+$/.test(String(value == null ? "" : value).trim())) {
+        const number = Number(value);
+        return Number.isInteger(number) && number >= 0 && number <= 6 ? number : -1;
+      }
+      const name = String(value == null ? "" : value).trim().toLowerCase();
+      const weekdays = {sun:0,sunday:0,mon:1,monday:1,tue:2,tues:2,tuesday:2,wed:3,wednesday:3,thu:4,thur:4,thurs:4,thursday:4,fri:5,friday:5,sat:6,saturday:6};
+      return Object.prototype.hasOwnProperty.call(weekdays, name) ? weekdays[name] : -1;
+    }
+
+    function getTodayClasses(date = new Date()) {
+      if (!state.v8 || state.v8.routineEnabled === false || !Array.isArray(state.v8.classes)) return [];
+      return state.v8.classes
+        .filter(c => classWeekdayNumber(c.day) === date.getDay())
+        .sort((a, b) => String(a.start || "").localeCompare(String(b.start || "")));
+    }
+
     function renderTodayDashboard() {
       const td=today(), record=(state.tracking&&state.tracking.days&&state.tracking.days[td])||{};
       const status=record.prayerStatus||{}, prayers=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
@@ -1613,7 +1630,7 @@
       Object.entries(fitness).filter(x=>Number(x[1])>0).forEach(x=>summary.push(x[0]+" "+x[1]+"m"));
       $("#todayTrackSummary").textContent=summary.join(" · ");
       const now=new Date(), mins=now.getHours()*60+now.getMinutes();
-      const classes=state.v8&&state.v8.routineEnabled!==false?((state.v8.classes)||[]).filter(c=>Number(c.day)===now.getDay()).sort((a,b)=>String(a.start).localeCompare(String(b.start))):[];
+      const classes=getTodayClasses(now);
       $("#todayClasses").innerHTML=classes.length?classes.map(c=>{
         const a=String(c.start||"").split(":").map(Number),z=String(c.end||"").split(":").map(Number);
         const current=a.length===2&&z.length===2&&mins>=a[0]*60+a[1]&&mins<z[0]*60+z[1];
@@ -3060,22 +3077,23 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       let editClass=null;
       function renderClasses(){
         ensure();$("#v8Enabled").checked=state.v8.routineEnabled;
-        const cs=state.v8.classes.slice().sort((a,b)=>a.day-b.day||String(a.start).localeCompare(String(b.start)));
+        const cs=state.v8.classes.slice().sort((a,b)=>classWeekdayNumber(a.day)-classWeekdayNumber(b.day)||String(a.start).localeCompare(String(b.start)));
         const validTime=c=>/^(0[8-9]|1[0-6]):00$/.test(String(c.start||""))&&/^(09|1[0-7]):00$/.test(String(c.end||""))&&c.end>c.start;
         const inGrid=cs.filter(validTime),outside=cs.filter(c=>!validTime(c));
         const hourLabels=["8–9 AM","9–10 AM","10–11 AM","11 AM–12 PM","12–1 PM","1–2 PM","2–3 PM","3–4 PM","4–5 PM"];
         const formatTime=value=>{const h=Number(String(value).slice(0,2));return ((h%12)||12)+":00 "+(h<12?"AM":"PM");};
         const classCard=c=>{const start=Number(c.start.slice(0,2)),end=Number(c.end.slice(0,2)),span=end-start,col=start-7;return '<div class="v8-class-cell" style="grid-column:'+col+' / span '+span+'"><strong>'+safe(c.course)+'</strong>'+(c.code?'<span>'+safe(c.code)+'</span>':'')+(c.teacher?'<small>'+safe(c.teacher)+'</small>':'')+'<small>'+formatTime(c.start)+'–'+formatTime(c.end)+'</small><div class="v8-cell-actions"><button type="button" data-v8edit="'+c.id+'">Edit</button><button type="button" data-v8del="'+c.id+'">×</button></div></div>';};
-        const grid=inGrid.length?'<div class="v8-grid-wrap"><div class="v8-grid-inner"><div class="v8-grid-head"><strong>Day</strong><div class="v8-grid-hours">'+hourLabels.map(x=>'<span>'+x+'</span>').join("")+'</div></div>'+days.map(d=>'<div class="v8-day-row"><strong class="v8-day-name">'+d[0]+'</strong><div class="v8-day-grid">'+inGrid.filter(c=>Number(c.day)===d[1]).map(classCard).join("")+'</div></div>').join("")+'</div></div>':'<p class="muted">No classes added. Add your first class above.</p>';
+        const grid=inGrid.length?'<div class="v8-grid-wrap"><div class="v8-grid-inner"><div class="v8-grid-head"><strong>Day</strong><div class="v8-grid-hours">'+hourLabels.map(x=>'<span>'+x+'</span>').join("")+'</div></div>'+days.map(d=>'<div class="v8-day-row"><strong class="v8-day-name">'+d[0]+'</strong><div class="v8-day-grid">'+inGrid.filter(c=>classWeekdayNumber(c.day)===d[1]).map(classCard).join("")+'</div></div>').join("")+'</div></div>':'<p class="muted">No classes added. Add your first class above.</p>';
         const outsideHtml=outside.length?'<div class="v8-outside-list"><strong>Previously saved times outside 8 AM–5 PM</strong>'+outside.map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+safe(c.start)+'–'+safe(c.end)+'</span><span><button type="button" data-v8edit="'+c.id+'">Edit</button> <button type="button" data-v8del="'+c.id+'">×</button></span></div>').join("")+'</div>':'';
         $("#v8Routine").innerHTML=grid+outsideHtml;
         document.querySelectorAll("[data-v8edit]").forEach(b=>b.onclick=()=>{let c=state.v8.classes.find(x=>x.id===b.dataset.v8edit);if(!c)return;editClass=c.id;$("#v8Course").value=c.course;$("#v8Code").value=c.code||"";$("#v8Teacher").value=c.teacher||"";$("#v8Day").value=c.day;$("#v8Start").value=validTime(c)?c.start:"";$("#v8End").value=validTime(c)?c.end:"";$("#v8ClassForm").querySelector("button.primary").textContent="Update class";$("#v8Course").focus();});
         document.querySelectorAll("[data-v8del]").forEach(b=>b.onclick=async()=>{if(await plannerConfirm("Delete this class?")){state.v8.classes=state.v8.classes.filter(x=>x.id!==b.dataset.v8del);persist();renderClasses();}});
-        const now=new Date(),t=pad(now.getHours())+":"+pad(now.getMinutes()),current=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&c.day===now.getDay()&&c.start<=t&&c.end>t):[];
-        const todayClasses=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&c.day===now.getDay()):[];
+        const now=new Date(),t=pad(now.getHours())+":"+pad(now.getMinutes()),current=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&classWeekdayNumber(c.day)===now.getDay()&&c.start<=t&&c.end>t):[];
+        const todayClasses=state.v8.routineEnabled?cs.filter(c=>validTime(c)&&classWeekdayNumber(c.day)===now.getDay()):[];
         $("#v8Today").innerHTML=todayClasses.map(c=>'<div class="prayerline"><span>'+safe(c.course)+' · '+formatTime(c.start)+'–'+formatTime(c.end)+'</span><button data-v8done="'+c.id+'">'+(state.v8.classDone[today()+"_"+c.id]?"✓ Done":"Mark Done")+'</button></div>').join("")||'<p class="muted">No classes today.</p>';
         document.querySelectorAll("[data-v8done]").forEach(b=>b.onclick=()=>{let k=today()+"_"+b.dataset.v8done;state.v8.classDone[k]=!state.v8.classDone[k];persist();renderClasses();});
         const prior=$("#v8CurrentClass");if(prior)prior.remove();if(current.length){let el=document.createElement("div");el.id="v8CurrentClass";el.className="info";el.style.marginTop="6px";el.innerHTML="<small>Class in progress</small><b>"+safe(current[0].course)+"</b><small class=sub>"+safe(current[0].teacher)+" · "+formatTime(current[0].start)+"–"+formatTime(current[0].end)+"</small>";$("#next").appendChild(el);}
+        renderTodayDashboard();
       }
       $("#v8Enabled").onchange=()=>{state.v8.routineEnabled=$("#v8Enabled").checked;persist();renderClasses();};
       $("#v8ClassForm").onsubmit=e=>{e.preventDefault();let c={id:editClass||uid(),course:$("#v8Course").value.trim(),code:$("#v8Code").value.trim(),teacher:$("#v8Teacher").value.trim(),day:Number($("#v8Day").value),start:$("#v8Start").value,end:$("#v8End").value};if(c.end<=c.start){plannerAlert("End time must be later than start time.");return;}if(editClass){let i=state.v8.classes.findIndex(x=>x.id===editClass);if(i>=0)state.v8.classes[i]=c;}else state.v8.classes.push(c);editClass=null;$("#v8ClassForm").reset();$("#v8ClassForm").querySelector("button.primary").textContent="Add class";persist();renderClasses();};
@@ -3099,9 +3117,9 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         state.tracking.diary=state.tracking.diary||{};
         $("#diaryDateLabel").textContent=new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
         if(dateChanged||!diaryDraftDirty) $("#diaryEntry").value=state.tracking.diary[date]||"";
-        const editable=date===today();
+        const editable=/^\d{4}-\d{2}-\d{2}$/.test(date);
         $("#diaryEntry").readOnly=!editable;
-        $("#diaryEntry").placeholder=editable?"What's on your mind today?":"Past entries are read-only";
+        $("#diaryEntry").placeholder="Write your diary entry for this date…";
         $("#diarySave").classList.toggle("hide",!editable);
         const font=state.tracking.diaryFont||"simple";
         $("#diaryFont").value=font;
@@ -3114,7 +3132,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       });
       $("#diarySave").addEventListener("click",()=>{
         const date=$("#trackDate").value||today();
-        if(date!==today()) return;
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
         ensure();
         state.tracking.diary=state.tracking.diary||{};
         state.tracking.diary[date]=$("#diaryEntry").value;
