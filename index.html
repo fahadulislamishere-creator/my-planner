@@ -3041,6 +3041,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         document.head.appendChild(style);
         const overlay=document.createElement("div");overlay.id="religionReaderOverlay";overlay.innerHTML='<div class="religion-reader-top"><button type="button" id="religionReaderBack">← Back</button><span id="religionReaderCounter" class="muted"></span></div><div class="religion-reader-page"><h2 id="religionReaderTitle" class="religion-reader-title"></h2><div id="religionReaderText" class="religion-reader-text" dir="rtl" lang="ar"></div></div><div class="religion-reader-actions"><button type="button" id="religionReaderDone" class="primary">✓ Complete / Undo</button></div>';
         document.body.appendChild(overlay);
+        loadReligionFont().catch(error=>console.error("Local IndoPak font loading failed:",error));
         $("#religionReaderBack").onclick=()=>overlay.classList.remove("open");
         $("#religionReaderDone").onclick=()=>{if(!religionReaderKey)return;state.v8.religious.done[religionTodayKey()+"_"+religionReaderKey]=!religionDone(religionReaderKey);persist();overlay.classList.remove("open");renderReligion();};
       }
