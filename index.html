@@ -2133,6 +2133,13 @@
       });
     }
 
+    function refreshPlannerAfterSync() {
+      let failed = false;
+      try { render(); } catch (e) { failed = true; console.error("Planner render after sync failed", e); }
+      try { renderTracking(); } catch (e) { failed = true; console.error("Tracking render after sync failed", e); }
+      return !failed;
+    }
+
     async function cloudLoad() {
       if (!user || !db || !navigator.onLine) throw new Error("Cloud unavailable");
       const syncUserId = user.id;
@@ -2187,8 +2194,7 @@
             local();
             legacyRecoveryRequired = true;
             status("Older unassigned local data found · export Backup before merging");
-            render();
-            renderTracking();
+            refreshPlannerAfterSync();
             return;
           }
         }
@@ -2206,8 +2212,7 @@
         setCloudVersion(data.updated_at);
         setCloudBase(data.data);
         local();
-        render();
-        renderTracking();
+        refreshPlannerAfterSync();
         status("✓ Synced");
       } else {
         // Create an empty cloud row for this account. Legacy device data remains
@@ -2300,8 +2305,7 @@
           status(overlapCount
             ? "✓ Synced · this device's edits kept in "+overlapCount+" overlapping field(s)"
             : "✓ Synced");
-          render();
-          renderTracking();
+          refreshPlannerAfterSync();
           return true;
         }
         if(hasPendingLocal() && attempts>=6) {
@@ -2332,10 +2336,10 @@
       saveRevision++;
       const stored = local();
       setPendingLocal(true);
-      render();
       if (!stored) status("Local save failed · trying cloud sync");
       clearTimeout(window.st);
       window.st = setTimeout(cloudSave, 450);
+      try { render(); } catch (e) { console.error("Planner render after local save failed", e); }
     }
 
     function subscribe() {
