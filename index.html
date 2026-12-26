@@ -3120,19 +3120,27 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       const oldTrack2=renderTracking;
       renderTracking=function(){oldTrack2();ensure();let r=dayRecord();r.fitness=r.fitness||{};let groups=[["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];$("#exerciseChoices").innerHTML=groups.map(g=>'<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(r.fitness[g[0]]===v?"selected":"")+'">'+(v>=60?v/60+" hour"+(v>60?"s":""):v+" min")+'</button>').join("")+'</div></div>').join("");document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{let x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();});$("#exerciseValue").textContent=Object.entries(r.fitness).filter(x=>x[1]).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ")||"Nothing recorded yet";};
       const oldRender=render;render=function(){ensure();oldRender();const dl=$("#savedBookOptions");if(dl)dl.innerHTML=state.v8.books.filter(b=>!b.done).map(b=>'<option value="'+safe(b.name)+'"></option>').join("");if(!sec.classList.contains("hide"))renderAll();else renderClasses();};
+      // Diary is keyed strictly by local calendar date. Only the current
+      // local day is writable; every other date is read-only.
       const renderTrackBeforeQuran=renderTracking;
       let diaryActiveDate=$("#trackDate").value||today();
       let diaryDraftDirty=false;
+      let diaryObservedToday=today();
       function normalizeDiaryEntries(){
         state.tracking=state.tracking||{};
         const raw=state.tracking.diary;
-        if(raw&&typeof raw==="object"&&!Array.isArray(raw)) return raw;
-        if(typeof raw==="string"){
+        if(raw&&typeof raw==="object"&&!Array.isArray(raw)){
+          const clean={};
+          Object.keys(raw).forEach(date=>{
+            if(/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) clean[date]=String(raw[date]??"");
+          });
+          state.tracking.diary=clean;
+        }else if(typeof raw==="string"){
           state.tracking.diary=raw?{[today()]:raw}:{};
         }else if(Array.isArray(raw)){
           const entries={};
           raw.forEach(item=>{
-            if(item&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
+            if(item&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
           });
           state.tracking.diary=entries;
         }else{
@@ -3140,42 +3148,46 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         }
         return state.tracking.diary;
       }
-      function saveDiaryEntry(date){
-        if(date!==today()||date!==diaryActiveDate||!diaryDraftDirty) return;
-        const entries=normalizeDiaryEntries();
-        entries[date]=$("#diaryEntry").value;
-        diaryDraftDirty=false;
-        $("#diarySave").disabled=true;
-        persist();
-        plannerAlert("Diary saved");
-      }
       function renderDiary(){
         const date=$("#trackDate").value||today();
-        const keepDraft=diaryDraftDirty&&date===diaryActiveDate;
         diaryActiveDate=date;
         const entries=normalizeDiaryEntries();
         const isToday=date===today();
-        $("#diaryDateLabel").textContent=new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-        if(!keepDraft){
-          $("#diaryEntry").value=entries[date]||"";
-          diaryDraftDirty=false;
-        }
+        const labelDate=new Date(date+"T12:00:00");
+        $("#diaryDateLabel").textContent=Number.isNaN(labelDate.getTime())?"":labelDate.toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+        $("#diaryEntry").value=entries[date]||"";
+        diaryDraftDirty=false;
         $("#diaryEntry").readOnly=!isToday;
-        $("#diaryEntry").placeholder=isToday?"Write your diary entry for today…":"Past entries are read-only";
+        $("#diaryEntry").setAttribute("aria-readonly",String(!isToday));
+        $("#diaryEntry").placeholder=isToday?"Write your diary entry for today…":date>today()?"This date is in the future. You can write on that day.":"Past entries are read-only";
         $("#diarySave").classList.toggle("hide",!isToday);
-        $("#diarySave").disabled=!diaryDraftDirty;
+        $("#diarySave").disabled=true;
         const font=state.tracking.diaryFont||"simple";
         $("#diaryFont").value=font;
         $("#diaryEntry").classList.toggle("font-serif",font==="serif");
         $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
       }
+      function saveDiaryEntry(){
+        const date=diaryActiveDate;
+        if(date!==today()||$("#trackDate").value!==date||!diaryDraftDirty) return;
+        const entries=normalizeDiaryEntries();
+        entries[date]=$("#diaryEntry").value;
+        if(!local()){
+          plannerAlert("Diary could not be saved locally. Please try again.");
+          return;
+        }
+        persist();
+        diaryDraftDirty=false;
+        $("#diarySave").disabled=true;
+        plannerAlert("Diary saved");
+      }
       renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
       $("#diaryEntry").addEventListener("input",()=>{
-        if(diaryActiveDate!==today()) return;
+        if(diaryActiveDate!==today()||$("#trackDate").value!==today()||$("#diaryEntry").readOnly) return;
         diaryDraftDirty=true;
         $("#diarySave").disabled=false;
       });
-      $("#diarySave").addEventListener("click",()=>saveDiaryEntry(diaryActiveDate));
+      $("#diarySave").addEventListener("click",saveDiaryEntry);
       $("#diaryFont").addEventListener("change",()=>{
         ensure();
         state.tracking.diaryFont=$("#diaryFont").value;
@@ -3192,13 +3204,34 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
           return;
         }
         diaryDraftDirty=false;
-        diaryActiveDate=nextDate;
         renderTracking();
       });
-      const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
+      const refreshDiaryDayBoundary=()=>{
+        const current=today();
+        if(current===diaryObservedToday) return;
+        const previous=diaryObservedToday;
+        diaryObservedToday=current;
+        if(diaryActiveDate===previous){
+          if(diaryDraftDirty){
+            $("#diaryEntry").value="";
+            diaryDraftDirty=false;
+            plannerAlert("The day has ended. Unsaved diary text was not saved.");
+          }
+          $("#trackDate").value=current;
+          renderTracking();
+        }else{
+          renderDiary();
+        }
+      };
+      setInterval(refreshDiaryDayBoundary,15000);
+      document.addEventListener("visibilitychange",()=>{
+        if(document.visibilityState==="visible") refreshDiaryDayBoundary();
+      });
+      const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();renderDiary();}};
       ensure();
       defaultPlannerState = JSON.parse(JSON.stringify(state));
-      renderDiary();setInterval(()=>{if(user&&state.v8&&state.v8.routineEnabled){let n=new Date(),t=pad(n.getHours())+":"+pad(n.getMinutes()),c=state.v8.classes.filter(x=>x.day===n.getDay()&&x.start<=t&&x.end>t);let el=$("#v8CurrentClass");if(!c.length&&el)el.remove();else if(c.length&&!el)renderClasses();}},30000);
+      renderDiary();
+setInterval(()=>{if(user&&state.v8&&state.v8.routineEnabled){let n=new Date(),t=pad(n.getHours())+":"+pad(n.getMinutes()),c=state.v8.classes.filter(x=>x.day===n.getDay()&&x.start<=t&&x.end>t);let el=$("#v8CurrentClass");if(!c.length&&el)el.remove();else if(c.length&&!el)renderClasses();}},30000);
     })();
 
     start();
