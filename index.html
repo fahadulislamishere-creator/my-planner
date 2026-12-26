@@ -3119,7 +3119,6 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       const renderTrackBeforeQuran=renderTracking;
       let diaryActiveDate=$("#trackDate").value||today();
       let diaryDraftDirty=false;
-      let diarySaveTimer=null;
       function normalizeDiaryEntries(){
         state.tracking=state.tracking||{};
         const raw=state.tracking.diary;
@@ -3137,41 +3136,42 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         }
         return state.tracking.diary;
       }
-      function commitDiaryEntry(date){
-        if(!diaryDraftDirty||!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))) return;
+      function saveDiaryEntry(date){
+        if(date!==today()||date!==diaryActiveDate||!diaryDraftDirty) return;
         const entries=normalizeDiaryEntries();
         entries[date]=$("#diaryEntry").value;
         diaryDraftDirty=false;
+        $("#diarySave").disabled=true;
         persist();
+        plannerAlert("Diary saved");
       }
       function renderDiary(){
-        if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
         const date=$("#trackDate").value||today();
+        const keepDraft=diaryDraftDirty&&date===diaryActiveDate;
         diaryActiveDate=date;
         const entries=normalizeDiaryEntries();
+        const isToday=date===today();
         $("#diaryDateLabel").textContent=new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-        $("#diaryEntry").value=entries[date]||"";
-        $("#diaryEntry").readOnly=false;
-        $("#diaryEntry").placeholder="Write your diary entry for this date…";
-        $("#diarySave").classList.toggle("hide",!/^\d{4}-\d{2}-\d{2}$/.test(date));
+        if(!keepDraft){
+          $("#diaryEntry").value=entries[date]||"";
+          diaryDraftDirty=false;
+        }
+        $("#diaryEntry").readOnly=!isToday;
+        $("#diaryEntry").placeholder=isToday?"Write your diary entry for today…":"Past entries are read-only";
+        $("#diarySave").classList.toggle("hide",!isToday);
+        $("#diarySave").disabled=!diaryDraftDirty;
         const font=state.tracking.diaryFont||"simple";
         $("#diaryFont").value=font;
         $("#diaryEntry").classList.toggle("font-serif",font==="serif");
         $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
-        diaryDraftDirty=false;
       }
       renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
       $("#diaryEntry").addEventListener("input",()=>{
+        if(diaryActiveDate!==today()) return;
         diaryDraftDirty=true;
-        clearTimeout(diarySaveTimer);
-        const draftDate=diaryActiveDate;
-        diarySaveTimer=setTimeout(()=>commitDiaryEntry(draftDate),700);
+        $("#diarySave").disabled=false;
       });
-      $("#diarySave").addEventListener("click",()=>{
-        clearTimeout(diarySaveTimer);
-        diaryDraftDirty=true;
-        commitDiaryEntry($("#trackDate").value||today());
-      });
+      $("#diarySave").addEventListener("click",()=>saveDiaryEntry(diaryActiveDate));
       $("#diaryFont").addEventListener("change",()=>{
         ensure();
         state.tracking.diaryFont=$("#diaryFont").value;
@@ -3181,10 +3181,14 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       });
       $("#trackDate").onchange=null;
       $("#trackDate").addEventListener("change",()=>{
-        clearTimeout(diarySaveTimer);
-        commitDiaryEntry(diaryActiveDate);
-        diaryActiveDate=$("#trackDate").value||today();
+        const nextDate=$("#trackDate").value||today();
+        if(nextDate===diaryActiveDate) return;
+        if(diaryDraftDirty&&!confirm("You have an unsaved diary draft. Discard it and change the date?")){
+          $("#trackDate").value=diaryActiveDate;
+          return;
+        }
         diaryDraftDirty=false;
+        diaryActiveDate=nextDate;
         renderTracking();
       });
       const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
