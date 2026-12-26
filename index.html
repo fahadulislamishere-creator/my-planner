@@ -3175,11 +3175,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         if(date!==today()||$("#trackDate").value!==date||!diaryDraftDirty) return;
         const entries=normalizeDiaryEntries();
         entries[date]=$("#diaryEntry").value;
-        if(!local()){
-          plannerAlert("Diary could not be saved locally. Please try again.");
-          return;
-        }
-        persist();
+        save();
         diaryDraftDirty=false;
         $("#diarySave").disabled=true;
         plannerAlert("Diary saved");
@@ -3196,10 +3192,9 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         state.tracking.diaryFont=$("#diaryFont").value;
         $("#diaryEntry").classList.toggle("font-serif",state.tracking.diaryFont==="serif");
         $("#diaryEntry").classList.toggle("font-handwritten",state.tracking.diaryFont==="handwritten");
-        persist();
+        save();
       });
-      $("#trackDate").onchange=null;
-      $("#trackDate").addEventListener("change",async()=>{
+      $("#trackDate").onchange=async()=>{
         const nextDate=$("#trackDate").value||today();
         if(nextDate===diaryActiveDate) return;
         if(diaryDraftDirty&&!(await plannerConfirm("You have an unsaved diary draft. Discard it and change the date?"))){
@@ -3208,7 +3203,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         }
         diaryDraftDirty=false;
         renderTracking();
-      });
+      };
       const refreshDiaryDayBoundary=()=>{
         const current=today();
         if(current===diaryObservedToday) return;
