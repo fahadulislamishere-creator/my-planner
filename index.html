@@ -3056,7 +3056,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
           else {const start=item.startAyah||1;const basmala=item.surah!==9;readerHtml=(item.key==="hashr_last3"?'<div class="religion-preface" dir="rtl" lang="ar">أَعُوذُ بِاللَّهِ السَّمِيعِ الْعَلِيمِ مِنَ الشَّيْطَانِ الرَّجِيمِ</div>':'')+renderSegment(item.surah,start,item.count,basmala);}
           $("#religionReaderText").innerHTML=readerHtml;
           $("#religionReaderDone").disabled=false;
-        }catch(err){console.error("Quran text loading failed:",err);$("#religionReaderText").textContent="Quran text could not be loaded. Please reload and try again.";plannerAlert("Quran text source unavailable.");}
+        }catch(err){console.error("Quran text loading failed:",err);const detail=err&&err.message?String(err.message):String(err||"Unknown error");$("#religionReaderText").textContent="Quran text could not be loaded. Details: "+detail;plannerAlert("Quran text source unavailable: "+detail);}
       }
       ensureReligionReader();
 
