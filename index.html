@@ -3119,9 +3119,6 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
           const key=today()+"_"+b.dataset.v8done;
           state.v8.classDone[key]=!state.v8.classDone[key];
           persist();
-          renderClasses();
-          renderTodayDashboard();
-          render();
         });
         renderTodayDashboard();
       }
