@@ -2930,15 +2930,22 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       function loadQuranText(){
         if(quranLines)return Promise.resolve(quranLines);
         if(!quranLoadPromise){
-          quranLoadPromise=fetch("./quran/indopak-nastaleeq.bin")
-            .then(response=>{if(!response.ok)throw new Error("QUL IndoPak Quran dataset unavailable");return response.arrayBuffer();})
-            .then(async buffer=>{
+          quranLoadPromise=fetch("./data/quran-indopak-nastaleeq.json.gz.b64")
+            .then(response=>{if(!response.ok)throw new Error("QUL IndoPak Quran dataset unavailable");return response.text();})
+            .then(async encoded=>{
               if(!window.pako||typeof window.pako.ungzip!=="function")throw new Error("Quran dataset decompressor unavailable");
-              const payload=JSON.parse(window.pako.ungzip(new Uint8Array(buffer),{to:"string"}));
+              const binary=atob(encoded.trim());
+              const compressed=new Uint8Array(binary.length);
+              for(let i=0;i<binary.length;i++)compressed[i]=binary.charCodeAt(i);
+              const payload=JSON.parse(window.pako.ungzip(compressed,{to:"string"}));
               if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Invalid QUL Quran dataset");
-              const kahfResponse=await fetch("./quran/kahf-remaining.json");
+              const kahfResponse=await fetch("./quran/kahf-remaining.json.gz.b64");
               if(!kahfResponse.ok)throw new Error("Full Surah Al-Kahf dataset unavailable");
-              const kahfVerses=await kahfResponse.json();
+              const kahfEncoded=await kahfResponse.text();
+              const kahfBinary=atob(kahfEncoded.trim());
+              const kahfCompressed=new Uint8Array(kahfBinary.length);
+              for(let i=0;i<kahfBinary.length;i++)kahfCompressed[i]=kahfBinary.charCodeAt(i);
+              const kahfVerses=JSON.parse(window.pako.ungzip(kahfCompressed,{to:"string"}));
               Object.assign(payload,kahfVerses);
               const data={};
               Object.entries(payload).forEach(([key,value])=>{
