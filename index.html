@@ -849,7 +849,6 @@
       nav.bottom-nav button { font-size: 10px; }
     }
   </style>
-<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
 </head>
 <body>
   <main>
@@ -2880,7 +2879,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       $("#v8Back").onclick=()=>switchTab("progress");
       document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.v8==="religion")renderReligion();});
       /* Religious Activities — user-scoped completion + custom adhkar. Quran text is loaded from the supplied QUL IndoPak Nastaleeq ayah dataset. */
-      let religionMode="morning", quranLines=null, quranLoadPromise=null, religionReaderKey=null;
+      let religionMode="morning", quranLines=null, quranLoadPromise=null, religionReaderKey=null, religionFontPromise=null;
       const defaultAdhkar=[
         {id:"default_morning_hayyu",arabic:"يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ",meaning:"হে চিরঞ্জীব, হে চিরস্থায়ী! আপনার রহমতের মাধ্যমে আমি সাহায্য প্রার্থনা করছি।",slot:"morning"},
         {id:"default_morning_raditu",arabic:"رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا",meaning:"আমি আল্লাহকে রব, ইসলামকে দ্বীন এবং মুহাম্মদ ﷺ-কে নবী হিসেবে মেনে সন্তুষ্ট।",slot:"morning"},
@@ -2930,24 +2929,31 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       function loadQuranText(){
         if(quranLines)return Promise.resolve(quranLines);
         if(!quranLoadPromise){
-          quranLoadPromise=fetch("./quran/indopak-nastaleeq.bin")
-            .then(response=>{if(!response.ok)throw new Error("QUL IndoPak Quran dataset unavailable");return response.arrayBuffer();})
-            .then(async buffer=>{
-              if(!window.pako||typeof window.pako.ungzip!=="function")throw new Error("Quran dataset decompressor unavailable");
-              const payload=JSON.parse(window.pako.ungzip(new Uint8Array(buffer),{to:"string"}));
-              if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Invalid QUL Quran dataset");
-              const kahfResponse=await fetch("./quran/kahf-remaining.json");
-              if(!kahfResponse.ok)throw new Error("Full Surah Al-Kahf dataset unavailable");
-              const kahfVerses=await kahfResponse.json();
-              Object.assign(payload,kahfVerses);
+          quranLoadPromise=fetch("./quran/religion-quran.json.gz.b64",{cache:"force-cache"})
+            .then(async response=>{
+              if(!response.ok)throw new Error("Arabic Quran dataset unavailable (HTTP "+response.status+")");
+              const encoded=(await response.text()).replace(/\s+/g,"");
+              let binary;
+              try{binary=atob(encoded);}catch(_){throw new Error("Arabic Quran dataset is not valid base64");}
+              const compressed=new Uint8Array(binary.length);
+              for(let i=0;i<binary.length;i++)compressed[i]=binary.charCodeAt(i);
+              if(typeof DecompressionStream==="undefined")throw new Error("This browser does not support local gzip decompression; please update the browser.");
+              let jsonText;
+              try{
+                const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+                jsonText=await new Response(stream).text();
+              }catch(_){throw new Error("Arabic Quran dataset could not be decompressed");}
+              let payload;
+              try{payload=JSON.parse(jsonText);}catch(_){throw new Error("Arabic Quran dataset contains invalid JSON");}
+              if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Arabic Quran dataset has an invalid structure");
               const data={};
               Object.entries(payload).forEach(([key,value])=>{
                 const text=typeof value==="string"?value:value&&typeof value.text==="string"?value.text:"";
-                if(text.trim())data[key]=text.replace(/\uF61F/g,"\u0671");
+                if(text.trim())data[key]=text; // Keep IndoPak private-use glyphs; U+F61F is the font’s Alif-with-small-Nun form.
               });
-              const required=religionSurahs.flatMap(item=>item.segments?item.segments.flatMap(segment=>Array.from({length:segment.count},(_,i)=>segment.surah+":"+(i+1))):Array.from({length:item.count},(_,i)=>item.surah+":"+((item.startAyah||1)+i)));
+              const required=Array.from(new Set(religionSurahs.flatMap(item=>item.segments?item.segments.flatMap(segment=>Array.from({length:segment.count},(_,i)=>segment.surah+":"+(i+1))):Array.from({length:item.count},(_,i)=>item.surah+":"+((item.startAyah||1)+i)))));
               const missing=required.filter(key=>typeof data[key]!=="string"||!data[key].trim());
-              if(missing.length)throw new Error("Missing QUL Quran ayat: "+missing.slice(0,8).join(", "));
+              if(missing.length)throw new Error("Missing Arabic ayat: "+missing.slice(0,12).join(", "));
               if(data["36:79"])data["36:79"]=data["36:79"].replace("عَلِیْمُ","عَلِیْمٌ");
               quranLines=data;
               return quranLines;
@@ -2990,11 +2996,24 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       }
       document.querySelectorAll("[data-rmode]").forEach(b=>b.onclick=()=>{religionMode=b.dataset.rmode;renderReligion();});
       $("#religionAdhkarForm").onsubmit=e=>{e.preventDefault();const arabic=$("#religionAdhkarArabic").value.trim();if(!arabic)return;state.v8.religious.adhkar.push({id:uid(),arabic,meaning:$("#religionAdhkarMeaning").value.trim(),slot:$("#religionAdhkarSlot").value,repeat:$("#religionAdhkarRepeat").value});$("#religionAdhkarForm").reset();persist();renderReligion();};
+      function loadReligionFont(){
+        if(religionFontPromise)return religionFontPromise;
+        religionFontPromise=fetch("./quran/indopak-religion.woff2.b64",{cache:"force-cache"})
+          .then(response=>{if(!response.ok)throw new Error("Local IndoPak font unavailable (HTTP "+response.status+")");return response.text();})
+          .then(encoded=>{
+            let binary;
+            try{binary=atob(encoded.replace(/\s+/g,""));}catch(_){throw new Error("Local IndoPak font file is invalid base64");}
+            const bytes=new Uint8Array(binary.length);
+            for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+            const face=new FontFace("IndopakNastaleeq",bytes.buffer,{style:"normal",weight:"400"});
+            return face.load().then(loaded=>{document.fonts.add(loaded);return loaded;});
+          }).catch(error=>{religionFontPromise=null;throw error;});
+        return religionFontPromise;
+      }
       function ensureReligionReader(){
         if($("#religionReaderOverlay"))return;
         const style=document.createElement("style");
         style.textContent=`
-          @font-face{font-family:"IndopakNastaleeq";src:url("https://static-cdn.tarteel.ai/qul/fonts/nastaleeq/Hanafi/normal-v4.2.2/with-waqf-lazmi/font.ttf") format("truetype");font-display:swap}
           
           #v8religion .religion-surah-row{border-bottom:1px solid var(--bd)}
           #v8religion .religion-surah-open{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;background:transparent;border:0;padding:13px 4px;min-height:48px;font-weight:600}
@@ -3022,6 +3041,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         document.head.appendChild(style);
         const overlay=document.createElement("div");overlay.id="religionReaderOverlay";overlay.innerHTML='<div class="religion-reader-top"><button type="button" id="religionReaderBack">← Back</button><span id="religionReaderCounter" class="muted"></span></div><div class="religion-reader-page"><h2 id="religionReaderTitle" class="religion-reader-title"></h2><div id="religionReaderText" class="religion-reader-text" dir="rtl" lang="ar"></div></div><div class="religion-reader-actions"><button type="button" id="religionReaderDone" class="primary">✓ Complete / Undo</button></div>';
         document.body.appendChild(overlay);
+        loadReligionFont().catch(error=>console.error("Local IndoPak font loading failed:",error));
         $("#religionReaderBack").onclick=()=>overlay.classList.remove("open");
         $("#religionReaderDone").onclick=()=>{if(!religionReaderKey)return;state.v8.religious.done[religionTodayKey()+"_"+religionReaderKey]=!religionDone(religionReaderKey);persist();overlay.classList.remove("open");renderReligion();};
       }
@@ -3042,14 +3062,16 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         $("#religionReaderText").textContent="Loading Quran text…";
         $("#religionReaderDone").disabled=true;
         try{
+          // Quran text must never wait for the web font. Render the verified local dataset first.
           const data=await loadQuranText();
-          const renderSegment=(surah,start,count,showBasmala)=>{const verses=Array.from({length:count},(_,i)=>data[surah+":"+(start+i)]);if(verses.length!==count||verses.some(v=>typeof v!=="string"||!v.trim()))throw new Error("Verse count mismatch");if(showBasmala)verses[0]=stripLeadingBasmala(verses[0]);return (showBasmala?'<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>':'')+'<div class="religion-verses">'+verses.map((v,i)=>{let html=safe(v);if(surah===18&&start+i===77)html=html.replace("ٱسْتَطْعَمَا",'<span class="religion-wasl-alif">ٱ</span>سْتَطْعَمَا');return '<span class="religion-ayah">'+html+'</span> ';}).join("")+'</div>';};
+          loadReligionFont().catch(fontError=>console.error("Local IndoPak font loading failed:",fontError));
+          const renderSegment=(surah,start,count,showBasmala)=>{const verses=Array.from({length:count},(_,i)=>data[surah+":"+(start+i)]);if(verses.length!==count||verses.some(v=>typeof v!=="string"||!v.trim()))throw new Error("Verse count mismatch");if(showBasmala)verses[0]=stripLeadingBasmala(verses[0]);return (showBasmala?'<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>':'')+'<div class="religion-verses">'+verses.map((v,i)=>{const html=safe(v);return '<span class="religion-ayah">'+html+'</span> ';}).join("")+'</div>';};
           let readerHtml="";
           if(item.segments){readerHtml=item.segments.map(segment=>renderSegment(segment.surah,1,segment.count,true)).join('<div class="religion-segment-gap"></div>');}
           else {const start=item.startAyah||1;const basmala=item.surah!==9;readerHtml=(item.key==="hashr_last3"?'<div class="religion-preface" dir="rtl" lang="ar">أَعُوذُ بِاللَّهِ السَّمِيعِ الْعَلِيمِ مِنَ الشَّيْطَانِ الرَّجِيمِ</div>':'')+renderSegment(item.surah,start,item.count,basmala);}
           $("#religionReaderText").innerHTML=readerHtml;
           $("#religionReaderDone").disabled=false;
-        }catch(err){console.error("Quran text loading failed:",err);$("#religionReaderText").textContent="Quran text could not be loaded. Please reload and try again.";plannerAlert("Quran text source unavailable.");}
+        }catch(err){console.error("Quran text loading failed:",err);const detail=err&&err.message?String(err.message):String(err||"Unknown error");$("#religionReaderText").textContent="Quran text could not be loaded. Details: "+detail;plannerAlert("Quran text source unavailable: "+detail);}
       }
       ensureReligionReader();
 
