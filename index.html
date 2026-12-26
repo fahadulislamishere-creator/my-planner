@@ -3062,8 +3062,9 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         $("#religionReaderText").textContent="Loading Quran text…";
         $("#religionReaderDone").disabled=true;
         try{
-          try{await loadReligionFont();}catch(fontError){console.error("Local IndoPak font loading failed:",fontError);}
+          // Quran text must never wait for the web font. Render the verified local dataset first.
           const data=await loadQuranText();
+          loadReligionFont().catch(fontError=>console.error("Local IndoPak font loading failed:",fontError));
           const renderSegment=(surah,start,count,showBasmala)=>{const verses=Array.from({length:count},(_,i)=>data[surah+":"+(start+i)]);if(verses.length!==count||verses.some(v=>typeof v!=="string"||!v.trim()))throw new Error("Verse count mismatch");if(showBasmala)verses[0]=stripLeadingBasmala(verses[0]);return (showBasmala?'<div class="religion-basmala" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>':'')+'<div class="religion-verses">'+verses.map((v,i)=>{const html=safe(v);return '<span class="religion-ayah">'+html+'</span> ';}).join("")+'</div>';};
           let readerHtml="";
           if(item.segments){readerHtml=item.segments.map(segment=>renderSegment(segment.surah,1,segment.count,true)).join('<div class="religion-segment-gap"></div>');}
