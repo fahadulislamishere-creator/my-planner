@@ -3149,10 +3149,11 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         return state.tracking.diary;
       }
       function renderDiary(){
+        const previousActiveDate=diaryActiveDate;
         const date=$("#trackDate").value||today();
+        const keepDraft=diaryDraftDirty&&date===previousActiveDate;
         diaryActiveDate=date;
         const entries=normalizeDiaryEntries();
-        const keepDraft=diaryDraftDirty&&date===diaryActiveDate;
         const isToday=date===today();
         const labelDate=new Date(date+"T12:00:00");
         $("#diaryDateLabel").textContent=Number.isNaN(labelDate.getTime())?"":labelDate.toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
@@ -3194,16 +3195,29 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         $("#diaryEntry").classList.toggle("font-handwritten",state.tracking.diaryFont==="handwritten");
         save();
       });
-      $("#trackDate").onchange=async()=>{
+      // The native date input can emit both input and change (especially on mobile).
+      // Handle both once, without allowing the old onchange renderer to run first.
+      $("#trackDate").onchange=null;
+      let diaryDateChangePending=false;
+      const handleDiaryDateChange=async()=>{
+        if(diaryDateChangePending) return;
         const nextDate=$("#trackDate").value||today();
         if(nextDate===diaryActiveDate) return;
-        if(diaryDraftDirty&&!(await plannerConfirm("You have an unsaved diary draft. Discard it and change the date?"))){
-          $("#trackDate").value=diaryActiveDate;
-          return;
+        diaryDateChangePending=true;
+        try{
+          if(diaryDraftDirty&&!(await plannerConfirm("You have an unsaved diary draft. Discard it and change the date?"))){
+            $("#trackDate").value=diaryActiveDate;
+            renderTracking();
+            return;
+          }
+          diaryDraftDirty=false;
+          renderTracking();
+        }finally{
+          diaryDateChangePending=false;
         }
-        diaryDraftDirty=false;
-        renderTracking();
       };
+      $("#trackDate").addEventListener("input",handleDiaryDateChange);
+      $("#trackDate").addEventListener("change",handleDiaryDateChange);
       const refreshDiaryDayBoundary=()=>{
         const current=today();
         if(current===diaryObservedToday) return;
