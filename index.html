@@ -1605,9 +1605,10 @@
     }
 
     function getTodayClasses(date = new Date()) {
-      if (!state.v8 || state.v8.routineEnabled === false || !Array.isArray(state.v8.classes)) return [];
-      return state.v8.classes
-        .filter(c => classWeekdayNumber(c.day) === date.getDay())
+      if (!state.v8 || state.v8.routineEnabled === false) return [];
+      const classes = Array.isArray(state.v8.classes) ? state.v8.classes : [];
+      return classes
+        .filter(c => classWeekdayNumber(c.day ?? c.weekday ?? c.dayOfWeek) === date.getDay())
         .sort((a, b) => String(a.start || "").localeCompare(String(b.start || "")));
     }
 
@@ -3109,35 +3110,56 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       const renderTrackBeforeQuran=renderTracking;
       let diaryActiveDate=$("#trackDate").value||today();
       let diaryDraftDirty=false;
+      let diarySaveTimer=null;
+      function normalizeDiaryEntries(){
+        state.tracking=state.tracking||{};
+        const raw=state.tracking.diary;
+        if(raw&&typeof raw==="object"&&!Array.isArray(raw)) return raw;
+        if(typeof raw==="string"){
+          state.tracking.diary=raw?{[today()]:raw}:{};
+        }else if(Array.isArray(raw)){
+          const entries={};
+          raw.forEach(item=>{
+            if(item&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
+          });
+          state.tracking.diary=entries;
+        }else{
+          state.tracking.diary={};
+        }
+        return state.tracking.diary;
+      }
+      function commitDiaryEntry(date){
+        if(!diaryDraftDirty||!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))) return;
+        const entries=normalizeDiaryEntries();
+        entries[date]=$("#diaryEntry").value;
+        diaryDraftDirty=false;
+        persist();
+      }
       function renderDiary(){
         const date=$("#trackDate").value||today();
-        const dateChanged=date!==diaryActiveDate;
-        if(dateChanged) diaryDraftDirty=false;
         diaryActiveDate=date;
-        state.tracking.diary=state.tracking.diary||{};
+        const entries=normalizeDiaryEntries();
         $("#diaryDateLabel").textContent=new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-        if(dateChanged||!diaryDraftDirty) $("#diaryEntry").value=state.tracking.diary[date]||"";
-        const editable=/^\d{4}-\d{2}-\d{2}$/.test(date);
-        $("#diaryEntry").readOnly=!editable;
+        $("#diaryEntry").value=entries[date]||"";
+        $("#diaryEntry").readOnly=false;
         $("#diaryEntry").placeholder="Write your diary entry for this date…";
-        $("#diarySave").classList.toggle("hide",!editable);
+        $("#diarySave").classList.toggle("hide",!/^\d{4}-\d{2}-\d{2}$/.test(date));
         const font=state.tracking.diaryFont||"simple";
         $("#diaryFont").value=font;
         $("#diaryEntry").classList.toggle("font-serif",font==="serif");
         $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
+        diaryDraftDirty=false;
       }
       renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
       $("#diaryEntry").addEventListener("input",()=>{
         diaryDraftDirty=true;
+        clearTimeout(diarySaveTimer);
+        diarySaveTimer=setTimeout(()=>commitDiaryEntry(diaryActiveDate),700);
       });
       $("#diarySave").addEventListener("click",()=>{
-        const date=$("#trackDate").value||today();
-        if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-        ensure();
-        state.tracking.diary=state.tracking.diary||{};
-        state.tracking.diary[date]=$("#diaryEntry").value;
-        diaryDraftDirty=false;
-        persist();
+        clearTimeout(diarySaveTimer);
+        diaryDraftDirty=true;
+        commitDiaryEntry($("#trackDate").value||today());
       });
       $("#diaryFont").addEventListener("change",()=>{
         ensure();
@@ -3147,8 +3169,10 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         persist();
       });
       $("#trackDate").onchange=()=>{
-        diaryDraftDirty=false;
+        clearTimeout(diarySaveTimer);
+        commitDiaryEntry(diaryActiveDate);
         diaryActiveDate=$("#trackDate").value||today();
+        diaryDraftDirty=false;
         renderTracking();
       };
       const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
