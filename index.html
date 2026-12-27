@@ -853,6 +853,14 @@
       #progressMonthSelect { min-height: 46px; }
       nav.bottom-nav button { font-size: 10px; }
     }
+  
+    /* Compact Track date and water cards; keep controls and tracking logic unchanged. */
+    #trackDateCard { padding: 8px 12px; margin: 7px 0; }
+    #trackDateCard label { gap: 3px; }
+    #trackDateCard input { padding: 7px 10px; }
+    #waterIntakeCard { padding: 9px 12px; margin: 8px 0; }
+    #waterIntakeCard .quick { gap: 6px; margin-top: 5px; }
+    #waterIntakeCard .quick button { min-height: 40px; padding: 7px 9px; }
   </style>
 </head>
 <body>
@@ -925,9 +933,7 @@
 
       <!-- Tab 3: Daily Tracking -->
       <section id="track" class="hide">
-        <div class="card">
-          <h2>Daily tracking</h2>
-          <p class="muted">Log what you actually did today.</p>
+        <div class="card" id="trackDateCard">
           <label>Date
             <input id="trackDate" type="date">
           </label>
@@ -943,7 +949,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="waterIntakeCard">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <h2>💧 Water intake</h2>
             <span id="waterValue" class="muted" style="font-weight: 600; color: var(--ac);">0 L</span>
