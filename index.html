@@ -854,10 +854,10 @@
       nav.bottom-nav button { font-size: 10px; }
     }
   
-    /* Compact Track date and water cards; keep controls and tracking logic unchanged. */
-    #trackDateCard { padding: 8px 12px; margin: 7px 0; }
-    #trackDateCard label { gap: 3px; }
-    #trackDateCard input { padding: 7px 10px; }
+    /* Compact horizontal Track date row; preserve date control and tracking logic. */
+    #track>#trackDateCard { padding: 5px 10px; margin: 4px 0; }
+    #trackDateCard label { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
+    #trackDateCard input { width: auto; flex: 0 1 58%; min-width: 0; min-height: 34px; padding: 4px 8px; font-size: 13px; }
     #waterIntakeCard { padding: 9px 12px; margin: 8px 0; }
     #waterIntakeCard .quick { gap: 6px; margin-top: 5px; }
     #waterIntakeCard .quick button { min-height: 40px; padding: 7px 9px; }
