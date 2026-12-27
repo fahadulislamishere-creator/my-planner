@@ -1612,7 +1612,7 @@
           <div class="info">
             <small>Up Next</small>
             <b>${esc(upcoming.title)}</b>
-            <small class="sub">${upcoming.time ? (upcoming.date === td ? "Today at " + upcoming.time : upcoming.date + " " + upcoming.time) : "Flexible"}</small>
+            <small class="sub">${upcoming.time ? (upcoming.date === td ? "Today at " + formatClassTime(upcoming.time) : upcoming.date + " " + formatClassTime(upcoming.time)) : "Flexible"}</small>
           </div>
           <button type="button" class="next-done-btn" id="nextDoneBtn">✓ Done</button>
         `;
