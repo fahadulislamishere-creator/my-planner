@@ -884,6 +884,31 @@
       .today-class-info strong{display:block;min-width:0;max-width:100%;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .today-class-check{width:20px;height:20px;min-width:20px;flex:0 0 20px;border-width:1.5px;font-size:11px;padding:0}
     }
+
+
+    /* Keep app actions reachable while the mobile keyboard is open. */
+    :root{--visual-viewport-height:100vh;--keyboard-inset:0px}
+    @supports(height:100dvh){:root{--visual-viewport-height:100dvh}}
+    @media(max-width:600px){
+      body.keyboard-open nav.bottom-nav,
+      body.keyboard-open #addFab{display:none!important}
+      body.keyboard-open #quickAddCard:not(.hide){
+        bottom:var(--keyboard-inset)!important;
+        max-height:calc(var(--visual-viewport-height) - 8px)!important;
+        overflow-y:auto!important;
+        overscroll-behavior:contain;
+        padding-bottom:12px!important;
+      }
+      body.keyboard-open #taskform .primary.full{
+        position:sticky!important;
+        bottom:0!important;
+        z-index:3;
+        box-shadow:0 -6px 12px var(--card)!important;
+      }
+      body.keyboard-open .planner-overlay{padding-bottom:12px}
+      body.keyboard-open .planner-dialog{max-height:calc(var(--visual-viewport-height) - 24px)}
+      body.keyboard-open .planner-toast{bottom:calc(var(--keyboard-inset) + 12px)}
+    }
   </style>
 </head>
 <body>
@@ -1116,6 +1141,39 @@
   <div id="plannerToast" class="planner-toast hide" role="status" aria-live="polite"></div>
 
   <script>
+    // Adapt fixed UI to the visible viewport when a phone keyboard opens.
+    (function setupKeyboardAwareLayout(){
+      const vv=window.visualViewport;
+      if(!vv)return;
+      const root=document.documentElement;
+      let focusTimer=0;
+      const isTextEntry=el=>el instanceof HTMLElement && (el.isContentEditable || el.matches('textarea,input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]'));
+      const update=()=>{
+        const active=isTextEntry(document.activeElement);
+        const inset=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+        const keyboardOpen=active && inset>100;
+        root.style.setProperty("--visual-viewport-height",Math.max(0,vv.height)+"px");
+        root.style.setProperty("--keyboard-inset",(keyboardOpen?inset:0)+"px");
+        document.body.classList.toggle("keyboard-open",!!keyboardOpen);
+      };
+      const revealFocused=()=>{
+        clearTimeout(focusTimer);
+        focusTimer=setTimeout(()=>{
+          update();
+          const el=document.activeElement;
+          if(document.body.classList.contains("keyboard-open") && isTextEntry(el)){
+            el.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"});
+          }
+        },180);
+      };
+      vv.addEventListener("resize",update);
+      vv.addEventListener("scroll",update);
+      window.addEventListener("resize",update);
+      document.addEventListener("focusin",revealFocused);
+      document.addEventListener("focusout",()=>setTimeout(update,120));
+      update();
+    })();
+
     // Installable PWA support for Android and desktop Chromium browsers
     let deferredInstallPrompt = null;
     const installAppBtn = document.getElementById("installAppBtn");
