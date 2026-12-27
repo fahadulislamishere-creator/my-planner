@@ -854,6 +854,19 @@
       nav.bottom-nav button { font-size: 10px; }
     }
   
+    /* Compact top bar and its backup/sync controls without changing their behavior. */
+    @media (max-width: 600px) {
+      header.topbar { padding: 1px 2px 5px; gap: 6px; }
+      header.topbar > div { gap: 5px !important; }
+      #backupDataBtn, #mergeLegacyBtn, #installAppBtn {
+        min-height: 28px;
+        padding: 4px 7px !important;
+        font-size: 11px !important;
+        line-height: 1.2;
+      }
+      header.topbar .sync-pill { padding: 3px 7px; font-size: 10px; }
+    }
+
     /* Compact horizontal Track date row; preserve date control and tracking logic. */
     #track>#trackDateCard { padding: 5px 10px; margin: 4px 0; }
     #trackDateCard label { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
