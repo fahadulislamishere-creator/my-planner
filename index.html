@@ -1708,7 +1708,7 @@
     }
 
     function formatClassTime(value) {
-      const match = /^(\\d{1,2}):(\\d{2})$/.exec(String(value || "").trim());
+      const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || "").trim());
       if (!match) return String(value || "");
       const hour = Number(match[1]);
       const minute = Number(match[2]);
