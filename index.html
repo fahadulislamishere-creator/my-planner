@@ -673,10 +673,17 @@
 
       .quick { gap: 7px; }
       .quick button { min-height: 42px; padding: 9px 9px; }
-      #sleepChoices button, #napChoices button {
-        min-height: 42px;
-        font-size: clamp(10px, 3vw, 13px);
-      }
+      #sleepChoices button,#napChoices button{min-height:36px}
+      .duration-row{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;padding:6px 0;border-bottom:1px solid var(--bd)}
+      .duration-title{font-size:12px;white-space:nowrap;flex:0 0 auto}
+      .duration-controls{display:flex;align-items:center;justify-content:flex-end;gap:3px;min-width:0;flex:1;flex-wrap:nowrap}
+      .duration-controls button{min-width:0;min-height:36px;padding:5px 5px;font-size:11px;white-space:nowrap;flex:0 1 auto}
+      .duration-controls button.selected{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+      .duration-input{width:45px!important;min-width:38px;padding:5px 2px!important;text-align:center;font-size:11px!important;min-height:36px}
+      .duration-select{width:50px;min-width:47px;padding:5px 1px;font-size:10px;min-height:36px}
+      #exerciseChoices .duration-row{border:0;padding:5px 0}
+      #exerciseChoices .quick{display:flex;align-items:center;gap:3px;flex-wrap:nowrap;min-width:0}
+      #exerciseChoices .quick button{min-width:0;padding:5px 4px;font-size:10px;white-space:nowrap;flex:0 1 auto;min-height:36px}
 
       .prayerline { gap: 8px; flex-wrap: wrap; }
       .prayerline > span { min-width: 0; overflow-wrap: anywhere; }
@@ -947,25 +954,15 @@
         </div>
 
         <div class="card">
-          <h2>😴 Sleep</h2>
-          <p class="muted">Select your total overnight sleep.</p>
-          <div class="quick" id="sleepChoices" style="display:flex;flex-wrap:nowrap;gap:5px">
-            <button type="button" data-sleep-hours="4">4 hours</button>
-            <button type="button" data-sleep-hours="5">5 hours</button>
-            <button type="button" data-sleep-hours="6">6 hours</button>
-            <button type="button" data-sleep-hours="7">7 hours</button>
-          </div>
+          <div class="duration-row"><strong class="duration-title">😴 Sleep (hour)</strong><div class="duration-controls" id="sleepChoices">
+            <button type="button" data-sleep-hours="3">3</button><button type="button" data-sleep-hours="4">4</button><button type="button" data-sleep-hours="5">5</button><button type="button" data-sleep-hours="6">6</button><button type="button" data-sleep-hours="7">7</button><button type="button" data-sleep-other>Other</button><select id="sleepOtherSelect" class="duration-select hide" aria-label="Sleep duration 8 to 12 hours"><option value="">8–12</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select>
+          </div></div>
         </div>
 
         <div class="card">
-          <h2>🌙 Nap</h2>
-          <p class="muted">Select how long you napped.</p>
-          <div class="quick" id="napChoices" style="display:flex;flex-wrap:nowrap;gap:5px">
-            <button type="button" data-nap-hours="0.5">0.5 hour</button>
-            <button type="button" data-nap-hours="1">1 hour</button>
-            <button type="button" data-nap-hours="1.5">1.5 hours</button>
-            <button type="button" data-nap-hours="2">2 hours</button>
-          </div>
+          <div class="duration-row"><strong class="duration-title">🌙 Nap (min)</strong><div class="duration-controls" id="napChoices">
+            <button type="button" data-nap-minutes="10">10</button><button type="button" data-nap-minutes="15">15</button><button type="button" data-nap-minutes="20">20</button><button type="button" data-nap-minutes="25">25</button><button type="button" data-nap-minutes="30">30</button><input id="napCustomMinutes" class="duration-input" type="number" min="1" step="1" inputmode="numeric" placeholder="Other" aria-label="Custom nap minutes"><button type="button" data-save-nap-custom>+</button>
+          </div></div>
         </div>
 
         <div class="card">
@@ -2006,7 +2003,7 @@
         const activityNames = ["Morning Walk", "Exercise", "Sports"];
         const waterValues = records.map(r => Number(r.water) || 0).filter(v => v > 0);
         const sleepValues = sleepEntries.map(x => Number(x.hours) || 0).filter(v => v > 0);
-        const napValues = napEntries.map(x => Number(x.hours) || 0).filter(v => v > 0);
+        const napValues = napEntries.map(x => Number(x.minutes) || (Number(x.hours)||0)*60).filter(v=>v>0);
         const activityStats = Object.fromEntries(activityNames.map(name => {
           const byDay = records.map(r => Number(r.fitness && r.fitness[name]) || 0);
           const total = byDay.reduce((n, v) => n + v, 0);
@@ -2024,12 +2021,12 @@
         const healthItems = range === "d" ? [
           metric("Water", waterToday ? waterToday.toFixed(1) + " L" : "—"),
           metric("Sleep", sleepToday && Number(sleepToday.hours) ? Number(sleepToday.hours).toFixed(1) + " h" : "—"),
-          metric("Nap", napToday && Number(napToday.hours) ? Number(napToday.hours).toFixed(1) + " h" : "—"),
+          metric("Nap", napToday && (Number(napToday.minutes)||Number(napToday.hours)*60) ? (Number(napToday.minutes)||Math.round(Number(napToday.hours)*60))+" min" : "—"),
           ...activityNames.map(name => metric(name, activityStats[name].today ? activityStats[name].today + " min" : "—"))
         ] : [
           metric("Avg water", fmt(average(waterValues), " L"), waterValues.length + " logged days"),
           metric("Avg sleep", fmt(average(sleepValues), " h"), sleepValues.length + " logged days"),
-          metric("Avg nap", fmt(average(napValues), " h"), napValues.length + " logged days"),
+          metric("Avg nap", fmt(average(napValues), " min"), napValues.length + " logged days"),
           ...activityNames.map(name => metric("Avg " + name.toLowerCase(), activityStats[name].activeDays ? activityStats[name].avg.toFixed(0) + " min" : "—", activityStats[name].activeDays + " active days"))
         ];
         summary = `<div class="health-summary">${healthItems.join("")}</div>`;
@@ -2707,10 +2704,9 @@
 
       r.fitness = r.fitness || {};
       const durationGroups = [["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];
-      $("#exerciseChoices").innerHTML = durationGroups.map(g => '<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-basefit="'+g[0]+'" data-min="'+v+'" class="'+(Number(r.fitness[g[0]])===v?"selected":"")+'">'+(v>=60?(v/60)+' hour'+(v>60?'s':''):v+' min')+'</button>').join("")+'</div></div>').join("");
-      document.querySelectorAll("[data-basefit]").forEach(b=>b.onclick=()=>{
-        const x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.basefit]=Number(b.dataset.min);save();renderTracking();
-      });
+      $("#exerciseChoices").innerHTML = durationGroups.map(g => '<div class="duration-row"><strong class="duration-title">'+g[0]+' (min)</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-basefit="'+g[0]+'" data-min="'+v+'" class="'+(Number(r.fitness[g[0]])===v?"selected":"")+'">'+v+'</button>').join("")+'<input class="duration-input" type="number" min="1" step="1" inputmode="numeric" data-custom-fit="'+g[0]+'" placeholder="Other" value="'+(r.fitness[g[0]]&&!g[1].includes(Number(r.fitness[g[0]]))?Number(r.fitness[g[0]]):"")+'"><button type="button" data-save-fit="'+g[0]+'">+</button></div></div>').join("");
+      document.querySelectorAll("[data-basefit]").forEach(b=>b.onclick=()=>{const x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.basefit]=Number(b.dataset.min);save();renderTracking();});
+      document.querySelectorAll("[data-save-fit]").forEach(b=>b.onclick=()=>{const input=document.querySelector('[data-custom-fit="'+b.dataset.saveFit+'"]'),v=Math.floor(Number(input&&input.value));const x=dayRecord();x.fitness=x.fitness||{};if(v>0&&Number.isFinite(v))x.fitness[b.dataset.saveFit]=v;save();renderTracking();});
       $("#exerciseValue").textContent = Object.entries(r.fitness).filter(x=>Number(x[1])>0).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ") || "Nothing recorded yet";
 
       // Legacy Quran checklist data is intentionally retained for historical records.
@@ -2735,29 +2731,20 @@
       return Math.floor(mins / 60) + "h " + (mins % 60) + "m";
     }
 
-    function renderSleepNap() {
-      state.tracking = state.tracking || {};
-      state.tracking.sleep = Array.isArray(state.tracking.sleep) ? state.tracking.sleep : [];
-      state.tracking.naps = Array.isArray(state.tracking.naps) ? state.tracking.naps : [];
-      const selected = $("#trackDate").value || today();
-      const sleep = state.tracking.sleep.find(x=>x.date===selected);
-      const nap = state.tracking.naps.find(x=>x.date===selected);
-      document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.sleepHours)===Number(sleep?.hours)));
-      document.querySelectorAll("[data-nap-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.napHours)===Number(nap?.hours)));
+    function setSleepDuration(hours){const date=$("#trackDate").value||today();state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep.filter(x=>x.date!==date):[];state.tracking.sleep.push({id:"sleep-"+date,date,hours});save();renderTracking();}
+    function setNapDuration(minutes){const date=$("#trackDate").value||today();state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps.filter(x=>x.date!==date):[];state.tracking.naps.push({id:"nap-"+date,date,hours:minutes/60,minutes});save();renderTracking();}
+    function renderSleepNap(){
+      state.tracking=state.tracking||{};state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep:[];state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps:[];
+      const d=$("#trackDate").value||today(),sleep=state.tracking.sleep.find(x=>x.date===d),nap=state.tracking.naps.find(x=>x.date===d),sh=Number(sleep?.hours)||0,nm=Number(nap?.minutes)||Math.round((Number(nap?.hours)||0)*60);
+      document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.sleepHours)===sh));
+      const other=$("#sleepOtherSelect"),ob=document.querySelector("[data-sleep-other]");if(other){other.value=sh>=8&&sh<=12?String(sh):"";other.classList.toggle("hide",!(sh>=8&&sh<=12));}if(ob)ob.classList.toggle("selected",sh>=8&&sh<=12);
+      document.querySelectorAll("[data-nap-minutes]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.napMinutes)===nm));
+      const custom=$("#napCustomMinutes");if(custom)custom.value=nm&&!([10,15,20,25,30].includes(nm))?String(nm):"";
+      document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.onclick=()=>setSleepDuration(Number(b.dataset.sleepHours)));
+      if(ob)ob.onclick=()=>{if(other){other.classList.remove("hide");other.focus();}};if(other)other.onchange=()=>{const v=Number(other.value);if(v>=8&&v<=12)setSleepDuration(v);};
+      document.querySelectorAll("[data-nap-minutes]").forEach(b=>b.onclick=()=>setNapDuration(Number(b.dataset.napMinutes)));
+      const saveNap=$("#napChoices [data-save-nap-custom]");if(saveNap)saveNap.onclick=()=>{const v=Math.floor(Number($("#napCustomMinutes")?.value));if(v>0&&Number.isFinite(v))setNapDuration(v);};
     }
-
-    document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.onclick=()=>{
-      const date=$("#trackDate").value||today(), hours=Number(b.dataset.sleepHours);
-      state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep.filter(x=>x.date!==date):[];
-      state.tracking.sleep.push({id:"sleep-"+date,date,hours});
-      save();renderTracking();
-    });
-    document.querySelectorAll("[data-nap-hours]").forEach(b=>b.onclick=()=>{
-      const date=$("#trackDate").value||today(), hours=Number(b.dataset.napHours);
-      state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps.filter(x=>x.date!==date):[];
-      state.tracking.naps.push({id:"nap-"+date,date,hours});
-      save();renderTracking();
-    });
 
     $("#trackDate").value = today();
     $("#trackDate").onchange = renderTracking;
