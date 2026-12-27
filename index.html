@@ -2939,6 +2939,51 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
 .v8-book-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
 .v8-book-actions button{min-width:0;padding:7px 9px;}
 .v8-book-actions .danger{color:var(--danger);border-color:var(--danger);}
+
+/* Compact Today, Progress and Class Routine layouts; behavior and data remain unchanged. */
+.today-classes-card,.today-salat-card,.today-tasks-card{padding:9px 11px;margin:5px 0}
+.today-class-row{min-height:40px;gap:8px}
+.today-class-time{width:40px;font-size:11px}
+.today-class-info strong{font-size:13px;line-height:1.25}
+.today-class-info small{font-size:10px;line-height:1.25}
+.today-class-check{width:28px;height:28px}
+.today-prayers{margin-top:4px}
+.today-prayer{padding:3px 0;gap:3px;font-size:10px}
+.today-prayer-dot{width:26px;height:26px}
+.today-track-summary{margin-top:3px;font-size:10px}
+.today-tasks-card .task-wrap{padding:3px 0}
+.today-tasks-card .task{gap:8px}
+.today-tasks-card .task .name{font-size:13px;line-height:1.3}
+.today-tasks-card .circle-hit{width:36px;height:36px}
+.today-completed-card summary{min-height:34px}
+#today .next-sticky{padding:9px 12px;margin:3px 0 7px;gap:8px}
+#today .next-sticky b{font-size:16px;margin:1px 0}
+#today .next-done-btn{padding:7px 9px;font-size:12px}
+#progress>.card{padding:8px 10px!important;margin:5px 0}
+#progress h2{margin-bottom:3px}
+#progress .h-scroll{gap:5px;padding-bottom:2px}
+#progress .h-scroll button{padding:6px 10px;font-size:12px;min-height:36px}
+#progress #progressMonthWrap{margin-top:6px!important}
+#progress #progressMonthWrap select{min-height:38px;padding:6px 9px}
+#progress .stat{margin:6px 0;gap:6px}
+#progress .bar{height:6px}
+#progress #groupSummary>.muted{margin:3px 0 5px}
+#v8ClassForm{gap:7px}
+#v8ClassForm label{gap:3px}
+#v8ClassForm input,#v8ClassForm select{min-height:40px;padding:6px 9px}
+.v8-routine-toggle{margin:1px 0 7px;padding:5px 8px}
+@media(max-width:600px){
+  #v8ClassForm{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #v8ClassForm>label:nth-child(3){grid-column:1/-1}
+  #v8ClassForm .row-2{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #v8ClassForm label{font-size:11px}
+  #v8ClassForm input,#v8ClassForm select{min-height:40px!important;padding:5px 7px!important;font-size:16px!important}
+  #v8ClassForm>button{min-height:40px;padding:6px 8px;font-size:13px}
+  #v8classes>h3{margin:10px 0 4px}
+  .today-classes-card,.today-salat-card,.today-tasks-card{padding:8px 10px;margin:4px 0}
+  .today-tasks-card .task .name{font-size:13px}
+  #progress>.card{padding:7px 9px!important;margin:4px 0}
+}
 `;document.head.appendChild(routineStyle);
       const sec=document.createElement("section");sec.id="v8modules";sec.className="hide";
       sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="books">📚 Library</button><button data-v8="religion" id="v8ReligionTab">🤲 Religious Activities</button></div></div>'+
