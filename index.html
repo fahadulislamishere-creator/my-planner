@@ -3385,3 +3385,14 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
 </html>
 
 <!-- Browser smoke test checkpoint: rerun -->
+
+
+/* Refine Today class rows: fixed time column, flexible course code, compact done control. */
+@media(max-width:600px){
+  .today-classes-card{padding:7px 9px;margin:4px 0}
+  .today-class-row{display:flex;align-items:center;gap:6px;min-height:32px;padding:2px 0}
+  .today-class-time{display:block;width:76px;min-width:76px;flex:0 0 76px;white-space:nowrap;font-size:10px;line-height:1.2;font-variant-numeric:tabular-nums}
+  .today-class-info{display:block;flex:1 1 auto;min-width:0;overflow:hidden}
+  .today-class-info strong{display:block;min-width:0;max-width:100%;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .today-class-check{width:23px;height:23px;min-width:23px;flex:0 0 23px;border-width:1.5px;font-size:12px;padding:0}
+}
