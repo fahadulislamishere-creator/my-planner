@@ -791,7 +791,7 @@
     }
 
     @media(max-width:600px){
-      #quickAddCard:not(.hide){left:0!important;right:0!important;bottom:0!important;max-width:none!important;border-radius:20px 20px 0 0!important;max-height:calc(100dvh - 12px)!important;padding:10px 16px max(20px,env(safe-area-inset-bottom))!important}
+      #quickAddCard:not(.hide){left:0!important;right:0!important;bottom:var(--quick-vv-bottom-gap,0px)!important;max-width:none!important;border-radius:20px 20px 0 0!important;max-height:calc(var(--quick-vv-height,100dvh) - 8px)!important;padding:10px 16px max(14px,env(safe-area-inset-bottom))!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
     }
 
     .diary-module-title{text-align:center;margin:2px 0 14px}
@@ -934,7 +934,7 @@
               <label>Time<input id="time" type="time" autocomplete="off"></label>
             </div></details>
             <details class="optional-fields" id="quickRepeatFields"><summary>Repeat options</summary><label>Repeat<select id="repeat"><option value="">Does not repeat</option><option value="d">Daily</option><option value="w">Weekly</option><option value="wd">Selected weekdays</option><option value="m">Monthly</option></select></label><div id="weekdayBox" class="hide"><div id="weekdayChoices"></div></div></details>
-            <button class="primary full" id="submitTask">Add</button>
+            <button type="submit" class="primary full" id="submitTask">Add</button>
             <div class="hide">
               <select id="cat"><option value="other" selected>Other</option></select>
               <label id="bookNameWrap"><input id="bookName" list="savedBookOptions" maxlength="120"></label>
@@ -1612,7 +1612,7 @@
           <div class="info">
             <small>Up Next</small>
             <b>${esc(upcoming.title)}</b>
-            <small class="sub">${upcoming.time ? (upcoming.date === td ? "Today at " + upcoming.time : upcoming.date + " " + upcoming.time) : "Flexible"}</small>
+            <small class="sub">${upcoming.time ? (upcoming.date === td ? "Today at " + formatClassTime(upcoming.time) : upcoming.date + " " + formatClassTime(upcoming.time)) : "Flexible"}</small>
           </div>
           <button type="button" class="next-done-btn" id="nextDoneBtn">✓ Done</button>
         `;
@@ -1953,7 +1953,7 @@
           try{
             if (user) localStorage.setItem(userStorageKey("myplanner_notified"),JSON.stringify([...notifiedKeys].slice(-50)));
             if(document.visibilityState==="visible")playReminderSound();
-            const notice={body:remindMins>0?"Starts in "+remindMins+" min ("+t.time+")":"Starting now ("+t.time+")",tag:key,icon:"./icon.svg",badge:"./icon.svg",silent:false,vibrate:[250,100,250]};
+            const notice={body:remindMins>0?"Starts in "+remindMins+" min ("+formatClassTime(t.time)+")":"Starting now ("+formatClassTime(t.time)+")",tag:key,icon:"./icon.svg",badge:"./icon.svg",silent:false,vibrate:[250,100,250]};
             if("serviceWorker"in navigator)navigator.serviceWorker.ready.then(reg=>reg.showNotification("Up Next: "+t.title,notice)).catch(()=>new Notification("Up Next: "+t.title,notice));
             else new Notification("Up Next: "+t.title,notice);
           }catch(e){}
@@ -2594,23 +2594,46 @@
     }
 
     let quickAddHistoryOpen=false;
+    function syncQuickAddViewport(){
+      const viewport=window.visualViewport;
+      const height=viewport?viewport.height:window.innerHeight;
+      const bottomGap=viewport?Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop):0;
+      document.documentElement.style.setProperty("--quick-vv-height",Math.round(height)+"px");
+      document.documentElement.style.setProperty("--quick-vv-bottom-gap",Math.round(bottomGap)+"px");
+    }
     function openQuickAdd(){
       const card=$("#quickAddCard");
       if(!card.classList.contains("hide"))return;
       card.classList.remove("hide");
       if(!quickAddHistoryOpen){history.pushState({quickAddOpen:true},"","#quick-add");quickAddHistoryOpen=true;}
-      window.scrollTo({top:0,behavior:"smooth"});
-      setTimeout(()=>$("#title").focus(),100);
+      syncQuickAddViewport();
+      setTimeout(()=>{$("#title").focus({preventScroll:true});syncQuickAddViewport();},120);
     }
     function closeQuickAdd(){
       const card=$("#quickAddCard");
       if(card.classList.contains("hide"))return;
       card.classList.add("hide");
-      if(quickAddHistoryOpen){quickAddHistoryOpen=false;history.back();}
+      if(quickAddHistoryOpen){
+        quickAddHistoryOpen=false;
+        history.replaceState(history.state,"",location.pathname+location.search);
+      }
     }
     window.addEventListener("popstate",()=>{
       if(!$("#quickAddCard").classList.contains("hide"))$("#quickAddCard").classList.add("hide");
       quickAddHistoryOpen=false;
+    });
+    if(window.visualViewport){
+      window.visualViewport.addEventListener("resize",syncQuickAddViewport);
+      window.visualViewport.addEventListener("scroll",syncQuickAddViewport);
+    }
+    window.addEventListener("resize",syncQuickAddViewport);
+    document.addEventListener("focusin",event=>{
+      if(event.target&&$("#quickAddCard").contains(event.target)){
+        setTimeout(()=>{
+          syncQuickAddViewport();
+          event.target.scrollIntoView({block:"nearest",behavior:"smooth"});
+        },140);
+      }
     });
     document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
     $("#addFab").onclick=()=>{
@@ -2719,8 +2742,8 @@
 
       resetTaskForm();
       closeQuickAdd();
-      save();
       switchTab("today");
+      save();
     };
 
     // Daily Tracking
@@ -2928,7 +2951,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
   button{min-height:44px;touch-action:manipulation;}
   nav.bottom-nav button{min-height:64px;padding:7px 2px;}
   nav.bottom-nav button .ico{font-size:21px;}
-  #addFab{width:58px;height:58px;right:16px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 12px);}
+  #addFab{width:52px;height:52px;right:16px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 12px);font-size:30px;}
   .row-2{grid-template-columns:minmax(0,1fr);gap:8px;}
   .prayerline{gap:8px;align-items:flex-start;flex-wrap:wrap;}
   .prayerline>span{min-width:0;flex:1 1 100%;}
