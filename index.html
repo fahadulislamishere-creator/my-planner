@@ -517,11 +517,11 @@
       padding: 10px 12px;
     }
 
-    #sleepChoices button,#napChoices button{min-width:0;flex:1 1 0;padding:9px 3px;font-size:clamp(11px,3.1vw,14px);white-space:nowrap}
-    #sleepChoices button{flex:1 1 22%}
-    #sleepChoices #sleepCustomToggle{flex:1.4 1 22%}
-    #sleepCustomChoices button{min-width:0;flex:1 1 0;padding:9px 3px;font-size:clamp(11px,3.1vw,14px);white-space:nowrap}
-    #napChoices #napCustomToggle{flex:1.3 1 0}
+    .duration-options{display:flex;flex-wrap:nowrap;gap:4px;margin-top:8px}
+    .duration-options button{min-width:0;flex:1 1 0;padding:8px 2px;font-size:clamp(10px,3.15vw,13px);white-space:nowrap}
+    #sleepChoices #sleepCustomToggle,#napChoices #napCustomToggle{flex:1.35 1 0}
+    #exerciseChoices .quick{display:flex;flex-wrap:nowrap;gap:4px;margin-top:5px}
+    #exerciseChoices .quick button{min-width:0;flex:1 1 0;padding:8px 2px;font-size:clamp(10px,3.1vw,13px);white-space:nowrap}
     #prayerChecks .prayerline button{min-width:0!important;flex:0 1 auto;padding:7px 5px;font-size:clamp(10px,2.8vw,12px);white-space:nowrap}
     .quick button.selected {
       background: var(--ac);
@@ -953,43 +953,33 @@
         <div class="card">
           <h2>😴 Sleep</h2>
           <p class="muted">Select your total overnight sleep.</p>
-          <div class="quick" id="sleepChoices" style="display:flex;flex-wrap:wrap;gap:5px">
-            <button type="button" data-sleep-hours="3">3 hours</button>
-            <button type="button" data-sleep-hours="4">4 hours</button>
-            <button type="button" data-sleep-hours="5">5 hours</button>
-            <button type="button" data-sleep-hours="6">6 hours</button>
-            <button type="button" data-sleep-hours="7">7 hours</button>
-            <button type="button" data-sleep-hours="8">8 hours</button>
+          <div class="quick duration-options" id="sleepChoices">
+            <button type="button" data-sleep-hours="3">3h</button>
+            <button type="button" data-sleep-hours="4">4h</button>
+            <button type="button" data-sleep-hours="5">5h</button>
+            <button type="button" data-sleep-hours="6">6h</button>
+            <button type="button" data-sleep-hours="7">7h</button>
+            <button type="button" data-sleep-hours="8">8h</button>
             <button type="button" id="sleepCustomToggle">Custom</button>
-          </div>
-          <div class="quick hide" id="sleepCustomChoices" style="display:flex;flex-wrap:nowrap;gap:5px">
-            <button type="button" data-sleep-hours="9">9 hours</button>
-            <button type="button" data-sleep-hours="10">10 hours</button>
-            <button type="button" data-sleep-hours="11">11 hours</button>
-            <button type="button" data-sleep-hours="12">12 hours</button>
           </div>
         </div>
 
         <div class="card">
           <h2>🌙 Nap</h2>
           <p class="muted">Select how long you napped.</p>
-          <div class="quick" id="napChoices" style="display:flex;flex-wrap:nowrap;gap:5px">
-            <button type="button" data-nap-minutes="10">10 min</button>
-            <button type="button" data-nap-minutes="15">15 min</button>
-            <button type="button" data-nap-minutes="20">20 min</button>
-            <button type="button" data-nap-minutes="30">30 min</button>
+          <div class="quick duration-options" id="napChoices">
+            <button type="button" data-nap-minutes="10">10m</button>
+            <button type="button" data-nap-minutes="15">15m</button>
+            <button type="button" data-nap-minutes="20">20m</button>
+            <button type="button" data-nap-minutes="30">30m</button>
             <button type="button" id="napCustomToggle">Custom</button>
-          </div>
-          <div class="quick hide" id="napCustomEditor" style="display:flex;flex-wrap:nowrap;gap:5px">
-            <input type="number" id="napCustomMinutes" min="1" step="1" inputmode="numeric" placeholder="Minutes" aria-label="Custom nap duration in minutes" style="width:110px;min-width:0;flex:1;padding:9px 8px;font-size:14px">
-            <button type="button" id="napCustomSave">Save</button>
           </div>
         </div>
 
         <div class="card">
           <h2>🏃 Exercise & movement</h2>
           <div class="quick" id="exerciseChoices"></div>
-          <p id="exerciseValue" class="muted" style="margin-top: 8px; margin-bottom: 0;">Nothing recorded yet</p>
+
         </div>
 
         <div class="card" id="diaryCard">
@@ -2753,8 +2743,7 @@
       return Math.floor(mins / 60) + "h " + (mins % 60) + "m";
     }
 
-    let sleepCustomOpen=false,sleepCustomDate="";
-    let napCustomOpen=false,napCustomDate="";
+    let sleepCustomDate="";
     function loggedNapMinutes(entry){
       if(!entry)return 0;
       const exact=Number(entry.minutes);
@@ -2770,31 +2759,28 @@
       const selected=$("#trackDate").value||today();
       const sleep=state.tracking.sleep.find(x=>x.date===selected);
       const nap=state.tracking.naps.find(x=>x.date===selected);
-      if(sleepCustomDate!==selected){
-        sleepCustomDate=selected;
-        sleepCustomOpen=!!(sleep&&Number(sleep.hours)>=9&&Number(sleep.hours)<=12);
-      }
-      if(napCustomDate!==selected){napCustomDate=selected;napCustomOpen=false;}
-      document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.sleepHours)===Number(sleep?.hours)));
-      $("#sleepCustomChoices").classList.toggle("hide",!sleepCustomOpen);
+      sleepCustomDate=selected;
+      const sleepHours=Number(sleep&&sleep.hours)||0;
+      document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.sleepHours)===sleepHours));
+      $("#sleepCustomToggle").classList.toggle("selected",!!sleepHours&&![3,4,5,6,7,8].includes(sleepHours));
       const napMinutes=loggedNapMinutes(nap);
       document.querySelectorAll("[data-nap-minutes]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.napMinutes)===napMinutes));
-      const customButton=$("#napCustomToggle");
-      const isPreset=[10,15,20,30].includes(napMinutes);
-      customButton.textContent=napMinutes&&!isPreset?napMinutes+" min":"Custom";
-      customButton.classList.toggle("selected",!!napMinutes&&!isPreset);
-      $("#napCustomEditor").classList.toggle("hide",!napCustomOpen);
-      const napInput=$("#napCustomMinutes");
-      if(document.activeElement!==napInput)napInput.value=napMinutes||"";
+      $("#napCustomToggle").classList.toggle("selected",!!napMinutes&&![10,15,20,30].includes(napMinutes));
     }
 
-    $("#sleepCustomToggle").onclick=()=>{
-      sleepCustomOpen=!sleepCustomOpen;
-      renderSleepNap();
+    $("#sleepCustomToggle").onclick=async()=>{
+      const date=$("#trackDate").value||today();
+      const current=state.tracking.sleep.find(x=>x.date===date);
+      const raw=await plannerPrompt("Custom sleep duration (hours):",String(current&&current.hours||""));
+      if(raw===null)return;
+      const hours=Number(raw);
+      if(!Number.isFinite(hours)||hours<=0||hours>24){plannerAlert("Enter a duration greater than 0 and up to 24 hours.");return;}
+      state.tracking.sleep=state.tracking.sleep.filter(x=>x.date!==date);
+      state.tracking.sleep.push({id:"sleep-"+date,date,hours});
+      save();renderTracking();
     };
     document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.onclick=()=>{
       const date=$("#trackDate").value||today(),hours=Number(b.dataset.sleepHours);
-      sleepCustomOpen=hours>=9;
       sleepCustomDate=date;
       state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep.filter(x=>x.date!==date):[];
       state.tracking.sleep.push({id:"sleep-"+date,date,hours});
@@ -2807,19 +2793,15 @@
       napCustomOpen=false;
       save();renderTracking();
     });
-    $("#napCustomToggle").onclick=()=>{
-      napCustomOpen=true;
-      renderSleepNap();
-      $("#napCustomMinutes").focus();
-    };
-    $("#napCustomSave").onclick=()=>{
-      const input=$("#napCustomMinutes");
-      const minutes=Number(input.value);
-      if(!Number.isInteger(minutes)||minutes<1){input.focus();return;}
+    $("#napCustomToggle").onclick=async()=>{
       const date=$("#trackDate").value||today();
-      state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps.filter(x=>x.date!==date):[];
+      const current=state.tracking.naps.find(x=>x.date===date);
+      const raw=await plannerPrompt("Custom nap duration (minutes):",String(loggedNapMinutes(current)||""));
+      if(raw===null)return;
+      const minutes=Number(raw);
+      if(!Number.isInteger(minutes)||minutes<1){plannerAlert("Enter a whole number of minutes greater than 0.");return;}
+      state.tracking.naps=state.tracking.naps.filter(x=>x.date!==date);
       state.tracking.naps.push({id:"nap-"+date,date,hours:minutes/60,minutes});
-      napCustomOpen=false;
       save();renderTracking();
     };
 
@@ -3205,39 +3187,34 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         ensure();
         let r=dayRecord();
         r.fitness=r.fitness||{};
-        const groups=[["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];
+        const groups=[["Morning Walk",[10,20,30],"minutes"],["Exercise",[5,10,15,20,30],"minutes"],["Sports",[30,60,90],"hours"]];
         $("#exerciseChoices").innerHTML=groups.map(g=>{
           const current=Number(r.fitness[g[0]])||0;
           const custom=current>0&&!g[1].includes(current);
           const presetButtons=g[1].map(v=>{
-            const label=v>=60?(v/60)+" hour"+(v>60?"s":""):v+" min";
+            const label=g[2]==="hours"?(v/60).toString()+"h":v+"m";
             return '<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(current===v?"selected":"")+'">'+label+'</button>';
           }).join("");
-          const customLabel=custom?current+" min":"Custom";
-          return '<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+presetButtons+'<button type="button" data-v8customfit="'+g[0]+'" class="'+(custom?"selected":"")+'">'+customLabel+'</button></div><div class="quick hide" data-v8fit-editor="'+g[0]+'"><input type="number" min="1" step="1" inputmode="numeric" placeholder="Minutes" aria-label="Custom '+g[0]+' duration" data-v8fit-input="'+g[0]+'" style="width:110px;min-width:0;flex:1;padding:9px 8px;font-size:14px"><button type="button" data-v8fit-save="'+g[0]+'">Save</button></div></div>';
+          return '<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+presetButtons+'<button type="button" data-v8customfit="'+g[0]+'" class="'+(custom?"selected":"")+'">Custom</button></div></div>';
         }).join("");
         document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{
           const x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();
         });
-        document.querySelectorAll("[data-v8customfit]").forEach(b=>b.onclick=()=>{
+        document.querySelectorAll("[data-v8customfit]").forEach(b=>b.onclick=async()=>{
           const name=b.dataset.v8customfit;
-          const editor=Array.from(document.querySelectorAll("[data-v8fit-editor]")).find(el=>el.dataset.v8fitEditor===name);
-          const input=editor&&editor.querySelector("input");
-          if(!editor||!input)return;
-          editor.classList.remove("hide");
+          const group=groups.find(g=>g[0]===name);
           const current=Number(dayRecord().fitness&&dayRecord().fitness[name])||0;
-          input.value=current>0&&!groups.find(g=>g[0]===name)[1].includes(current)?current:"";
-          input.focus();
+          const unit=group&&group[2]==="hours"?"hours":"minutes";
+          const initial=current?(unit==="hours"?String(current/60):String(current)):"";
+          const raw=await plannerPrompt("Custom "+name+" duration ("+unit+"):",initial);
+          if(raw===null)return;
+          const value=Number(raw);
+          if(!Number.isFinite(value)||value<=0||(unit==="minutes"&&!Number.isInteger(value))||(unit==="hours"&&value>24)){
+            plannerAlert(unit==="hours"?"Enter a valid duration greater than 0 and up to 24 hours.":"Enter a whole number of minutes greater than 0.");
+            return;
+          }
+          const x=dayRecord();x.fitness=x.fitness||{};x.fitness[name]=unit==="hours"?Math.round(value*60):value;persist();renderTracking();
         });
-        document.querySelectorAll("[data-v8fit-save]").forEach(b=>b.onclick=()=>{
-          const name=b.dataset.v8fitSave;
-          const editor=Array.from(document.querySelectorAll("[data-v8fit-editor]")).find(el=>el.dataset.v8fitEditor===name);
-          const input=editor&&editor.querySelector("input");
-          const minutes=Number(input&&input.value);
-          if(!input||!Number.isInteger(minutes)||minutes<1){if(input)input.focus();return;}
-          const x=dayRecord();x.fitness=x.fitness||{};x.fitness[name]=minutes;persist();renderTracking();
-        });
-        $("#exerciseValue").textContent=Object.entries(r.fitness).filter(x=>Number(x[1])>0).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ")||"Nothing recorded yet";
       };
       const oldRender=render;render=function(){ensure();oldRender();const dl=$("#savedBookOptions");if(dl)dl.innerHTML=state.v8.books.filter(b=>!b.done).map(b=>'<option value="'+safe(b.name)+'"></option>').join("");if(!sec.classList.contains("hide"))renderAll();else renderClasses();};
       const renderTrackBeforeQuran=renderTracking;
