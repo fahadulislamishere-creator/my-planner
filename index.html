@@ -2942,7 +2942,17 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
 
 /* Compact Today, Progress and Class Routine layouts; behavior and data remain unchanged. */
 .today-classes-card,.today-salat-card,.today-tasks-card{padding:9px 11px;margin:5px 0}
-.today-class-row{min-height:40px;gap:8px}
+.today-class-row{min-height:36px;gap:8px}
+.today-class-time{width:auto;white-space:nowrap;font-size:11px}
+.today-class-info{display:flex;align-items:center;gap:8px}
+.today-class-info strong{display:inline;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today-class-info small{display:none}
+#next>.info:not(#v8CurrentClass){display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;column-gap:8px;row-gap:1px}
+#next>.info:not(#v8CurrentClass)>small:first-child{grid-column:1;grid-row:1;font-size:10px}
+#next>.info:not(#v8CurrentClass)>small.sub{grid-column:2;grid-row:1;justify-self:end;text-align:right;font-size:11px;white-space:nowrap}
+#next>.info:not(#v8CurrentClass)>b{grid-column:1 / -1;grid-row:2;font-size:15px;line-height:1.2;margin:0}
+#next.next-sticky{padding:9px 12px;margin:3px 0 7px;gap:8px}
+#next .next-done-btn{padding:7px 9px;font-size:12px;min-height:34px}
 .today-class-time{width:40px;font-size:11px}
 .today-class-info strong{font-size:13px;line-height:1.25}
 .today-class-info small{font-size:10px;line-height:1.25}
