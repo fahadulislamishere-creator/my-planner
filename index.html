@@ -609,7 +609,7 @@
     }
 
     #addFab{position:fixed;right:18px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 14px);z-index:60;width:54px;height:54px;border:0;border-radius:50%;background:var(--ac);color:#fff;font-size:32px;line-height:1;padding:0;box-shadow:0 5px 18px rgba(15,118,110,.28)}
-    #quickAddCard{margin-top:4px}
+    #quickAddCard{margin-top:4px}.quick-add-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.quick-add-head h2{margin:0}.quick-add-head button{width:38px;height:38px;min-height:38px;border:0;border-radius:50%;background:var(--bg);color:var(--tx);font-size:24px;line-height:1;padding:0}
     .today-heading{display:flex;align-items:baseline;justify-content:space-between;padding:8px 2px 5px}.today-heading h1{font-size:22px}.today-date{font-size:12px;color:var(--mu)}
     .today-section-label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);margin:0 0 4px}.today-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.today-card-head .today-section-label{margin:0}.today-card-head .today-section-label span{color:var(--ac);margin-left:4px}.text-link{border:0;background:none;color:var(--mu);padding:4px;font-size:12px}
     .today-class-row{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--bd)}.today-class-row:last-child{border:0}.today-class-time{width:44px;flex:none;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}.today-class-info{flex:1;min-width:0}.today-class-info strong{display:block;font-size:14px}.today-class-info small{display:block;color:var(--mu);font-size:11px}.today-class-row.current{background:var(--ac-soft);border-radius:10px;padding:0 7px}.today-class-check{width:30px;height:30px;flex:none;border:2px solid var(--bd);border-radius:50%;background:transparent;color:white;display:grid;place-items:center;padding:0;font-size:15px;font-weight:700}.today-class-check.done{background:var(--ac);border-color:var(--ac)}
@@ -791,7 +791,7 @@
     }
 
     @media(max-width:600px){
-      #quickAddCard:not(.hide){left:0!important;right:0!important;bottom:0!important;max-width:none!important;border-radius:20px 20px 0 0!important;max-height:calc(100dvh - 12px)!important;padding:10px 16px max(20px,env(safe-area-inset-bottom))!important}
+      #quickAddCard:not(.hide){left:0!important;right:0!important;bottom:var(--quick-vv-bottom-gap,0px)!important;max-width:none!important;border-radius:20px 20px 0 0!important;max-height:calc(var(--quick-vv-height,100dvh) - 8px)!important;padding:10px 16px max(14px,env(safe-area-inset-bottom))!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
     }
 
     .diary-module-title{text-align:center;margin:2px 0 14px}
@@ -924,7 +924,7 @@
         <div class="today-heading"><h1>Today</h1><span class="today-date" id="todayDateLabel"></span></div>
         <div class="card hide" id="quickAddCard">
           <div class="sheet-handle"></div>
-          <h2 id="formhead">Add activity</h2>
+          <div class="quick-add-head"><h2 id="formhead">Add activity</h2><button type="button" id="closeQuickAdd" aria-label="Close Quick Add">×</button></div>
           <form id="taskform" class="grid">
             <label class="activity-label">Activity<input id="title" required maxlength="120" placeholder="What do you need to do?"></label>
             <div class="quick-add-chips"><button type="button" class="quick-chip active" id="quickDateToday">Today</button><button type="button" class="quick-chip" id="quickTimeToggle">Time</button><button type="button" class="quick-chip" id="quickRepeatToggle">Repeat</button></div>
@@ -934,7 +934,7 @@
               <label>Time<input id="time" type="time" autocomplete="off"></label>
             </div></details>
             <details class="optional-fields" id="quickRepeatFields"><summary>Repeat options</summary><label>Repeat<select id="repeat"><option value="">Does not repeat</option><option value="d">Daily</option><option value="w">Weekly</option><option value="wd">Selected weekdays</option><option value="m">Monthly</option></select></label><div id="weekdayBox" class="hide"><div id="weekdayChoices"></div></div></details>
-            <button class="primary full" id="submitTask">Add</button>
+            <button type="submit" class="primary full" id="submitTask">Add</button>
             <div class="hide">
               <select id="cat"><option value="other" selected>Other</option></select>
               <label id="bookNameWrap"><input id="bookName" list="savedBookOptions" maxlength="120"></label>
@@ -1612,7 +1612,7 @@
           <div class="info">
             <small>Up Next</small>
             <b>${esc(upcoming.title)}</b>
-            <small class="sub">${upcoming.time ? (upcoming.date === td ? "Today at " + upcoming.time : upcoming.date + " " + upcoming.time) : "Flexible"}</small>
+            <small class="sub">${upcoming.time ? (upcoming.date === td ? "Today at " + formatClassTime(upcoming.time) : upcoming.date + " " + formatClassTime(upcoming.time)) : "Flexible"}</small>
           </div>
           <button type="button" class="next-done-btn" id="nextDoneBtn">✓ Done</button>
         `;
@@ -1953,7 +1953,7 @@
           try{
             if (user) localStorage.setItem(userStorageKey("myplanner_notified"),JSON.stringify([...notifiedKeys].slice(-50)));
             if(document.visibilityState==="visible")playReminderSound();
-            const notice={body:remindMins>0?"Starts in "+remindMins+" min ("+t.time+")":"Starting now ("+t.time+")",tag:key,icon:"./icon.svg",badge:"./icon.svg",silent:false,vibrate:[250,100,250]};
+            const notice={body:remindMins>0?"Starts in "+remindMins+" min ("+formatClassTime(t.time)+")":"Starting now ("+formatClassTime(t.time)+")",tag:key,icon:"./icon.svg",badge:"./icon.svg",silent:false,vibrate:[250,100,250]};
             if("serviceWorker"in navigator)navigator.serviceWorker.ready.then(reg=>reg.showNotification("Up Next: "+t.title,notice)).catch(()=>new Notification("Up Next: "+t.title,notice));
             else new Notification("Up Next: "+t.title,notice);
           }catch(e){}
@@ -2584,6 +2584,7 @@
       ["today", "track", "shopping", "progress"].forEach(id => $("#" + id).classList.toggle("hide", id !== tabName));
       const classPage=$("#classPage"); if(classPage)classPage.classList.toggle("hide",tabName!=="class");
       const modules=$("#v8modules"); if(modules)modules.classList.add("hide");
+      $("#addFab").classList.toggle("hide",tabName!=="today");
       if(tabName==="class"&&window.renderClassModule)window.renderClassModule();
       window.scrollTo({ top: 0, behavior: "smooth" });
       if (tabName === "track") { if(window.syncTrackReligionPlacement)window.syncTrackReligionPlacement(); renderTracking(); }
@@ -2592,12 +2593,54 @@
       if (tabName === "class" && window.renderClassModule) window.renderClassModule();
     }
 
+    let quickAddHistoryOpen=false;
+    function syncQuickAddViewport(){
+      const viewport=window.visualViewport;
+      const height=viewport?viewport.height:window.innerHeight;
+      const bottomGap=viewport?Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop):0;
+      document.documentElement.style.setProperty("--quick-vv-height",Math.round(height)+"px");
+      document.documentElement.style.setProperty("--quick-vv-bottom-gap",Math.round(bottomGap)+"px");
+    }
+    function openQuickAdd(){
+      const card=$("#quickAddCard");
+      if(!card.classList.contains("hide"))return;
+      card.classList.remove("hide");
+      if(!quickAddHistoryOpen){history.pushState({quickAddOpen:true},"","#quick-add");quickAddHistoryOpen=true;}
+      syncQuickAddViewport();
+      setTimeout(()=>{$("#title").focus({preventScroll:true});syncQuickAddViewport();},120);
+    }
+    function closeQuickAdd(){
+      const card=$("#quickAddCard");
+      if(card.classList.contains("hide"))return;
+      card.classList.add("hide");
+      if(quickAddHistoryOpen){
+        quickAddHistoryOpen=false;
+        history.replaceState(history.state,"",location.pathname+location.search);
+      }
+    }
+    window.addEventListener("popstate",()=>{
+      if(!$("#quickAddCard").classList.contains("hide"))$("#quickAddCard").classList.add("hide");
+      quickAddHistoryOpen=false;
+    });
+    if(window.visualViewport){
+      window.visualViewport.addEventListener("resize",syncQuickAddViewport);
+      window.visualViewport.addEventListener("scroll",syncQuickAddViewport);
+    }
+    window.addEventListener("resize",syncQuickAddViewport);
+    document.addEventListener("focusin",event=>{
+      if(event.target&&$("#quickAddCard").contains(event.target)){
+        setTimeout(()=>{
+          syncQuickAddViewport();
+          event.target.scrollIntoView({block:"nearest",behavior:"smooth"});
+        },140);
+      }
+    });
     document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
     $("#addFab").onclick=()=>{
-      if($("#today").classList.contains("hide")) switchTab("today");
-      const card=$("#quickAddCard");card.classList.toggle("hide");
-      if(!card.classList.contains("hide")){window.scrollTo({top:0,behavior:"smooth"});setTimeout(()=>$("#title").focus(),100);}
+      if($("#today").classList.contains("hide"))switchTab("today");
+      if($("#quickAddCard").classList.contains("hide"))openQuickAdd();else closeQuickAdd();
     };
+    $("#closeQuickAdd").onclick=closeQuickAdd;
     $("#quickDateToday").onclick=()=>{$("#date").value=today();$("#quickDateToday").classList.add("active");$("#quickDateFields").open=false;};
     $("#quickTimeToggle").onclick=()=>{$("#quickDateFields").open=!$("#quickDateFields").open;$("#quickTimeToggle").classList.toggle("active",$("#quickDateFields").open);if($("#quickDateFields").open)$("#time").focus();};
     $("#quickRepeatToggle").onclick=()=>{$("#quickRepeatFields").open=!$("#quickRepeatFields").open;$("#quickRepeatToggle").classList.toggle("active",$("#quickRepeatFields").open);};
@@ -2698,9 +2741,9 @@
       }
 
       resetTaskForm();
-      $("#quickAddCard").classList.add("hide");
-      save();
+      closeQuickAdd();
       switchTab("today");
+      save();
     };
 
     // Daily Tracking
@@ -2908,7 +2951,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
   button{min-height:44px;touch-action:manipulation;}
   nav.bottom-nav button{min-height:64px;padding:7px 2px;}
   nav.bottom-nav button .ico{font-size:21px;}
-  #addFab{width:58px;height:58px;right:16px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 12px);}
+  #addFab{width:52px;height:52px;right:16px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 12px);font-size:30px;}
   .row-2{grid-template-columns:minmax(0,1fr);gap:8px;}
   .prayerline{gap:8px;align-items:flex-start;flex-wrap:wrap;}
   .prayerline>span{min-width:0;flex:1 1 100%;}
