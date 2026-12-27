@@ -953,7 +953,7 @@
 
         <div class="card">
           <h2>😴 Sleep</h2>
-          <p class="muted">Select your total overnight sleep.</p>
+          
           <div class="quick duration-options" id="sleepChoices">
             <button type="button" data-sleep-hours="3">3h</button>
             <button type="button" data-sleep-hours="4">4h</button>
@@ -967,7 +967,7 @@
 
         <div class="card">
           <h2>🌙 Nap</h2>
-          <p class="muted">Select how long you napped.</p>
+          
           <div class="quick duration-options" id="napChoices">
             <button type="button" data-nap-minutes="10">10m</button>
             <button type="button" data-nap-minutes="15">15m</button>
@@ -2898,6 +2898,10 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
   #dailyQuranChecks .prayerline{padding:5px 0;}
   #dailyQuranChecks input{min-height:24px;width:24px!important;}
   #sleepForm,#napForm{gap:7px!important;}
+  /* Compact Salat rows without changing prayer controls or behavior. */
+  #trackSalatCard{padding-top:8px;padding-bottom:8px;}
+  #prayerChecks .prayerline{padding:2px 0!important;}
+  #prayerChecks .prayerline button{min-height:32px!important;padding:3px 5px!important;}
   #sleepForm .row-2,#napForm .row-2{grid-template-columns:1fr 1fr;gap:7px;}
   #sleepForm label,#napForm label{font-size:11px;gap:3px;}
   #sleepForm input,#napForm input{padding:8px 7px;min-height:40px;}
