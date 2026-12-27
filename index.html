@@ -518,6 +518,9 @@
     }
 
     #sleepChoices button,#napChoices button{min-width:0;flex:1 1 0;padding:9px 3px;font-size:clamp(11px,3.1vw,14px);white-space:nowrap}
+    #sleepChoices #sleepCustomToggle{flex:1.4 1 0}
+    #sleepCustomChoices button{min-width:0;flex:1 1 0;padding:9px 3px;font-size:clamp(11px,3.1vw,14px);white-space:nowrap}
+    #napChoices #napCustomToggle{flex:1.3 1 0}
     #prayerChecks .prayerline button{min-width:0!important;flex:0 1 auto;padding:7px 5px;font-size:clamp(10px,2.8vw,12px);white-space:nowrap}
     .quick button.selected {
       background: var(--ac);
@@ -950,10 +953,19 @@
           <h2>😴 Sleep</h2>
           <p class="muted">Select your total overnight sleep.</p>
           <div class="quick" id="sleepChoices" style="display:flex;flex-wrap:nowrap;gap:5px">
+            <button type="button" data-sleep-hours="3">3 hours</button>
             <button type="button" data-sleep-hours="4">4 hours</button>
             <button type="button" data-sleep-hours="5">5 hours</button>
             <button type="button" data-sleep-hours="6">6 hours</button>
             <button type="button" data-sleep-hours="7">7 hours</button>
+            <button type="button" data-sleep-hours="8">8 hours</button>
+            <button type="button" id="sleepCustomToggle">Custom</button>
+          </div>
+          <div class="quick hide" id="sleepCustomChoices" style="display:flex;flex-wrap:nowrap;gap:5px">
+            <button type="button" data-sleep-hours="9">9 hours</button>
+            <button type="button" data-sleep-hours="10">10 hours</button>
+            <button type="button" data-sleep-hours="11">11 hours</button>
+            <button type="button" data-sleep-hours="12">12 hours</button>
           </div>
         </div>
 
@@ -961,10 +973,15 @@
           <h2>🌙 Nap</h2>
           <p class="muted">Select how long you napped.</p>
           <div class="quick" id="napChoices" style="display:flex;flex-wrap:nowrap;gap:5px">
-            <button type="button" data-nap-hours="0.5">0.5 hour</button>
-            <button type="button" data-nap-hours="1">1 hour</button>
-            <button type="button" data-nap-hours="1.5">1.5 hours</button>
-            <button type="button" data-nap-hours="2">2 hours</button>
+            <button type="button" data-nap-minutes="10">10 min</button>
+            <button type="button" data-nap-minutes="15">15 min</button>
+            <button type="button" data-nap-minutes="20">20 min</button>
+            <button type="button" data-nap-minutes="30">30 min</button>
+            <button type="button" id="napCustomToggle">Custom</button>
+          </div>
+          <div class="quick hide" id="napCustomEditor" style="display:flex;flex-wrap:nowrap;gap:5px">
+            <input type="number" id="napCustomMinutes" min="1" step="1" inputmode="numeric" placeholder="Minutes" aria-label="Custom nap duration in minutes" style="width:110px;min-width:0;flex:1;padding:9px 8px;font-size:14px">
+            <button type="button" id="napCustomSave">Save</button>
           </div>
         </div>
 
@@ -2006,7 +2023,7 @@
         const activityNames = ["Morning Walk", "Exercise", "Sports"];
         const waterValues = records.map(r => Number(r.water) || 0).filter(v => v > 0);
         const sleepValues = sleepEntries.map(x => Number(x.hours) || 0).filter(v => v > 0);
-        const napValues = napEntries.map(x => Number(x.hours) || 0).filter(v => v > 0);
+        const napValues = napEntries.map(x => Number(x.minutes) > 0 ? Number(x.minutes) : Math.round((Number(x.hours) || 0) * 60)).filter(v => v > 0);
         const activityStats = Object.fromEntries(activityNames.map(name => {
           const byDay = records.map(r => Number(r.fitness && r.fitness[name]) || 0);
           const total = byDay.reduce((n, v) => n + v, 0);
@@ -2024,12 +2041,12 @@
         const healthItems = range === "d" ? [
           metric("Water", waterToday ? waterToday.toFixed(1) + " L" : "—"),
           metric("Sleep", sleepToday && Number(sleepToday.hours) ? Number(sleepToday.hours).toFixed(1) + " h" : "—"),
-          metric("Nap", napToday && Number(napToday.hours) ? Number(napToday.hours).toFixed(1) + " h" : "—"),
+          metric("Nap", napToday && (Number(napToday.minutes) > 0 || Number(napToday.hours) > 0) ? (Number(napToday.minutes) > 0 ? Number(napToday.minutes) : Math.round(Number(napToday.hours) * 60)) + " min" : "—"),
           ...activityNames.map(name => metric(name, activityStats[name].today ? activityStats[name].today + " min" : "—"))
         ] : [
           metric("Avg water", fmt(average(waterValues), " L"), waterValues.length + " logged days"),
           metric("Avg sleep", fmt(average(sleepValues), " h"), sleepValues.length + " logged days"),
-          metric("Avg nap", fmt(average(napValues), " h"), napValues.length + " logged days"),
+          metric("Avg nap", fmt(average(napValues), " min"), napValues.length + " logged days"),
           ...activityNames.map(name => metric("Avg " + name.toLowerCase(), activityStats[name].activeDays ? activityStats[name].avg.toFixed(0) + " min" : "—", activityStats[name].activeDays + " active days"))
         ];
         summary = `<div class="health-summary">${healthItems.join("")}</div>`;
@@ -2735,29 +2752,75 @@
       return Math.floor(mins / 60) + "h " + (mins % 60) + "m";
     }
 
-    function renderSleepNap() {
-      state.tracking = state.tracking || {};
-      state.tracking.sleep = Array.isArray(state.tracking.sleep) ? state.tracking.sleep : [];
-      state.tracking.naps = Array.isArray(state.tracking.naps) ? state.tracking.naps : [];
-      const selected = $("#trackDate").value || today();
-      const sleep = state.tracking.sleep.find(x=>x.date===selected);
-      const nap = state.tracking.naps.find(x=>x.date===selected);
-      document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.sleepHours)===Number(sleep?.hours)));
-      document.querySelectorAll("[data-nap-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.napHours)===Number(nap?.hours)));
+    let sleepCustomOpen=false,sleepCustomDate="";
+    let napCustomOpen=false,napCustomDate="";
+    function loggedNapMinutes(entry){
+      if(!entry)return 0;
+      const exact=Number(entry.minutes);
+      if(Number.isFinite(exact)&&exact>0)return Math.round(exact);
+      const legacyHours=Number(entry.hours);
+      return Number.isFinite(legacyHours)&&legacyHours>0?Math.round(legacyHours*60):0;
     }
 
+    function renderSleepNap(){
+      state.tracking=state.tracking||{};
+      state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep:[];
+      state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps:[];
+      const selected=$("#trackDate").value||today();
+      const sleep=state.tracking.sleep.find(x=>x.date===selected);
+      const nap=state.tracking.naps.find(x=>x.date===selected);
+      if(sleepCustomDate!==selected){
+        sleepCustomDate=selected;
+        sleepCustomOpen=!!(sleep&&Number(sleep.hours)>=9&&Number(sleep.hours)<=12);
+      }
+      if(napCustomDate!==selected){napCustomDate=selected;napCustomOpen=false;}
+      document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.sleepHours)===Number(sleep?.hours)));
+      $("#sleepCustomChoices").classList.toggle("hide",!sleepCustomOpen);
+      const napMinutes=loggedNapMinutes(nap);
+      document.querySelectorAll("[data-nap-minutes]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.napMinutes)===napMinutes));
+      const customButton=$("#napCustomToggle");
+      const isPreset=[10,15,20,30].includes(napMinutes);
+      customButton.textContent=napMinutes&&!isPreset?napMinutes+" min":"Custom";
+      customButton.classList.toggle("selected",!!napMinutes&&!isPreset);
+      $("#napCustomEditor").classList.toggle("hide",!napCustomOpen);
+      const napInput=$("#napCustomMinutes");
+      if(document.activeElement!==napInput)napInput.value=napMinutes||"";
+    }
+
+    $("#sleepCustomToggle").onclick=()=>{
+      sleepCustomOpen=!sleepCustomOpen;
+      renderSleepNap();
+    };
     document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.onclick=()=>{
-      const date=$("#trackDate").value||today(), hours=Number(b.dataset.sleepHours);
+      const date=$("#trackDate").value||today(),hours=Number(b.dataset.sleepHours);
+      sleepCustomOpen=hours>=9;
+      sleepCustomDate=date;
       state.tracking.sleep=Array.isArray(state.tracking.sleep)?state.tracking.sleep.filter(x=>x.date!==date):[];
       state.tracking.sleep.push({id:"sleep-"+date,date,hours});
       save();renderTracking();
     });
-    document.querySelectorAll("[data-nap-hours]").forEach(b=>b.onclick=()=>{
-      const date=$("#trackDate").value||today(), hours=Number(b.dataset.napHours);
+    document.querySelectorAll("[data-nap-minutes]").forEach(b=>b.onclick=()=>{
+      const date=$("#trackDate").value||today(),minutes=Number(b.dataset.napMinutes);
       state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps.filter(x=>x.date!==date):[];
-      state.tracking.naps.push({id:"nap-"+date,date,hours});
+      state.tracking.naps.push({id:"nap-"+date,date,hours:minutes/60,minutes});
+      napCustomOpen=false;
       save();renderTracking();
     });
+    $("#napCustomToggle").onclick=()=>{
+      napCustomOpen=true;
+      renderSleepNap();
+      $("#napCustomMinutes").focus();
+    };
+    $("#napCustomSave").onclick=()=>{
+      const input=$("#napCustomMinutes");
+      const minutes=Number(input.value);
+      if(!Number.isInteger(minutes)||minutes<1){input.focus();return;}
+      const date=$("#trackDate").value||today();
+      state.tracking.naps=Array.isArray(state.tracking.naps)?state.tracking.naps.filter(x=>x.date!==date):[];
+      state.tracking.naps.push({id:"nap-"+date,date,hours:minutes/60,minutes});
+      napCustomOpen=false;
+      save();renderTracking();
+    };
 
     $("#trackDate").value = today();
     $("#trackDate").onchange = renderTracking;
@@ -3136,7 +3199,40 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       $("#v8ShopForm").onsubmit=e=>{e.preventDefault();let name=$("#v8Item").value.trim();if(!name)return;state.v8.shopping.push({id:uid(),name,purchased:false});$("#v8Item").value="";persist();renderShop();};
 function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       const oldTrack2=renderTracking;
-      renderTracking=function(){oldTrack2();ensure();let r=dayRecord();r.fitness=r.fitness||{};let groups=[["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];$("#exerciseChoices").innerHTML=groups.map(g=>'<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(r.fitness[g[0]]===v?"selected":"")+'">'+(v>=60?v/60+" hour"+(v>60?"s":""):v+" min")+'</button>').join("")+'</div></div>').join("");document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{let x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();});$("#exerciseValue").textContent=Object.entries(r.fitness).filter(x=>x[1]).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ")||"Nothing recorded yet";};
+      renderTracking=function(){
+        oldTrack2();
+        ensure();
+        let r=dayRecord();
+        r.fitness=r.fitness||{};
+        const groups=[["Morning Walk",[20,30,40]],["Exercise",[5,10,15,20]],["Sports",[30,60,90]]];
+        $("#exerciseChoices").innerHTML=groups.map(g=>{
+          const current=Number(r.fitness[g[0]])||0;
+          const custom=current>0&&!g[1].includes(current);
+          return '<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(current===v?"selected":"")+'">'+(v>=60?v/60+" hour"+(v>60?"s":""):v+" min")+'</button>'+'<button type="button" data-v8customfit="'+g[0]+'" class="'+(custom?"selected":"")+'">'+(custom?current+" min":"Custom")+'</button></div><div class="quick hide" data-v8fit-editor="'+g[0]+'"><input type="number" min="1" step="1" inputmode="numeric" placeholder="Minutes" aria-label="Custom '+g[0]+' duration" data-v8fit-input="'+g[0]+'" style="width:110px;min-width:0;flex:1;padding:9px 8px;font-size:14px"><button type="button" data-v8fit-save="'+g[0]+'">Save</button></div></div>';
+        }).join("");
+        document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{
+          const x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();
+        });
+        document.querySelectorAll("[data-v8customfit]").forEach(b=>b.onclick=()=>{
+          const name=b.dataset.v8customfit;
+          const editor=Array.from(document.querySelectorAll("[data-v8fit-editor]")).find(el=>el.dataset.v8fitEditor===name);
+          const input=editor&&editor.querySelector("input");
+          if(!editor||!input)return;
+          editor.classList.remove("hide");
+          const current=Number(dayRecord().fitness&&dayRecord().fitness[name])||0;
+          input.value=current>0&&!groups.find(g=>g[0]===name)[1].includes(current)?current:"";
+          input.focus();
+        });
+        document.querySelectorAll("[data-v8fit-save]").forEach(b=>b.onclick=()=>{
+          const name=b.dataset.v8fitSave;
+          const editor=Array.from(document.querySelectorAll("[data-v8fit-editor]")).find(el=>el.dataset.v8fitEditor===name);
+          const input=editor&&editor.querySelector("input");
+          const minutes=Number(input&&input.value);
+          if(!input||!Number.isInteger(minutes)||minutes<1){if(input)input.focus();return;}
+          const x=dayRecord();x.fitness=x.fitness||{};x.fitness[name]=minutes;persist();renderTracking();
+        });
+        $("#exerciseValue").textContent=Object.entries(r.fitness).filter(x=>Number(x[1])>0).map(x=>x[0]+": "+(x[1]>=60?x[1]/60+"h":x[1]+"m")).join(" · ")||"Nothing recorded yet";
+      };
       const oldRender=render;render=function(){ensure();oldRender();const dl=$("#savedBookOptions");if(dl)dl.innerHTML=state.v8.books.filter(b=>!b.done).map(b=>'<option value="'+safe(b.name)+'"></option>').join("");if(!sec.classList.contains("hide"))renderAll();else renderClasses();};
       const renderTrackBeforeQuran=renderTracking;
       let diaryActiveDate=$("#trackDate").value||today();
