@@ -609,7 +609,7 @@
     }
 
     #addFab{position:fixed;right:18px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 14px);z-index:60;width:54px;height:54px;border:0;border-radius:50%;background:var(--ac);color:#fff;font-size:32px;line-height:1;padding:0;box-shadow:0 5px 18px rgba(15,118,110,.28)}
-    #quickAddCard{margin-top:4px}
+    #quickAddCard{margin-top:4px}.quick-add-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.quick-add-head h2{margin:0}.quick-add-head button{width:38px;height:38px;min-height:38px;border:0;border-radius:50%;background:var(--bg);color:var(--tx);font-size:24px;line-height:1;padding:0}
     .today-heading{display:flex;align-items:baseline;justify-content:space-between;padding:8px 2px 5px}.today-heading h1{font-size:22px}.today-date{font-size:12px;color:var(--mu)}
     .today-section-label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);margin:0 0 4px}.today-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.today-card-head .today-section-label{margin:0}.today-card-head .today-section-label span{color:var(--ac);margin-left:4px}.text-link{border:0;background:none;color:var(--mu);padding:4px;font-size:12px}
     .today-class-row{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--bd)}.today-class-row:last-child{border:0}.today-class-time{width:44px;flex:none;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}.today-class-info{flex:1;min-width:0}.today-class-info strong{display:block;font-size:14px}.today-class-info small{display:block;color:var(--mu);font-size:11px}.today-class-row.current{background:var(--ac-soft);border-radius:10px;padding:0 7px}.today-class-check{width:30px;height:30px;flex:none;border:2px solid var(--bd);border-radius:50%;background:transparent;color:white;display:grid;place-items:center;padding:0;font-size:15px;font-weight:700}.today-class-check.done{background:var(--ac);border-color:var(--ac)}
@@ -924,7 +924,7 @@
         <div class="today-heading"><h1>Today</h1><span class="today-date" id="todayDateLabel"></span></div>
         <div class="card hide" id="quickAddCard">
           <div class="sheet-handle"></div>
-          <h2 id="formhead">Add activity</h2>
+          <div class="quick-add-head"><h2 id="formhead">Add activity</h2><button type="button" id="closeQuickAdd" aria-label="Close Quick Add">×</button></div>
           <form id="taskform" class="grid">
             <label class="activity-label">Activity<input id="title" required maxlength="120" placeholder="What do you need to do?"></label>
             <div class="quick-add-chips"><button type="button" class="quick-chip active" id="quickDateToday">Today</button><button type="button" class="quick-chip" id="quickTimeToggle">Time</button><button type="button" class="quick-chip" id="quickRepeatToggle">Repeat</button></div>
@@ -2584,6 +2584,7 @@
       ["today", "track", "shopping", "progress"].forEach(id => $("#" + id).classList.toggle("hide", id !== tabName));
       const classPage=$("#classPage"); if(classPage)classPage.classList.toggle("hide",tabName!=="class");
       const modules=$("#v8modules"); if(modules)modules.classList.add("hide");
+      $("#addFab").classList.toggle("hide",tabName!=="today");
       if(tabName==="class"&&window.renderClassModule)window.renderClassModule();
       window.scrollTo({ top: 0, behavior: "smooth" });
       if (tabName === "track") { if(window.syncTrackReligionPlacement)window.syncTrackReligionPlacement(); renderTracking(); }
@@ -2592,12 +2593,31 @@
       if (tabName === "class" && window.renderClassModule) window.renderClassModule();
     }
 
+    let quickAddHistoryOpen=false;
+    function openQuickAdd(){
+      const card=$("#quickAddCard");
+      if(!card.classList.contains("hide"))return;
+      card.classList.remove("hide");
+      if(!quickAddHistoryOpen){history.pushState({quickAddOpen:true},"","#quick-add");quickAddHistoryOpen=true;}
+      window.scrollTo({top:0,behavior:"smooth"});
+      setTimeout(()=>$("#title").focus(),100);
+    }
+    function closeQuickAdd(){
+      const card=$("#quickAddCard");
+      if(card.classList.contains("hide"))return;
+      card.classList.add("hide");
+      if(quickAddHistoryOpen){quickAddHistoryOpen=false;history.back();}
+    }
+    window.addEventListener("popstate",()=>{
+      if(!$("#quickAddCard").classList.contains("hide"))$("#quickAddCard").classList.add("hide");
+      quickAddHistoryOpen=false;
+    });
     document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
     $("#addFab").onclick=()=>{
-      if($("#today").classList.contains("hide")) switchTab("today");
-      const card=$("#quickAddCard");card.classList.toggle("hide");
-      if(!card.classList.contains("hide")){window.scrollTo({top:0,behavior:"smooth"});setTimeout(()=>$("#title").focus(),100);}
+      if($("#today").classList.contains("hide"))switchTab("today");
+      if($("#quickAddCard").classList.contains("hide"))openQuickAdd();else closeQuickAdd();
     };
+    $("#closeQuickAdd").onclick=closeQuickAdd;
     $("#quickDateToday").onclick=()=>{$("#date").value=today();$("#quickDateToday").classList.add("active");$("#quickDateFields").open=false;};
     $("#quickTimeToggle").onclick=()=>{$("#quickDateFields").open=!$("#quickDateFields").open;$("#quickTimeToggle").classList.toggle("active",$("#quickDateFields").open);if($("#quickDateFields").open)$("#time").focus();};
     $("#quickRepeatToggle").onclick=()=>{$("#quickRepeatFields").open=!$("#quickRepeatFields").open;$("#quickRepeatToggle").classList.toggle("active",$("#quickRepeatFields").open);};
@@ -2698,7 +2718,7 @@
       }
 
       resetTaskForm();
-      $("#quickAddCard").classList.add("hide");
+      closeQuickAdd();
       save();
       switchTab("today");
     };
