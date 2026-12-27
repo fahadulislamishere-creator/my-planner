@@ -1664,7 +1664,8 @@
       if(record.water)summary.push("Water "+record.water+" L");
       const sleep=(state.tracking.sleep||[]).find(x=>x.date===td), nap=(state.tracking.naps||[]).find(x=>x.date===td);
       if(sleep&&sleep.hours)summary.push("Sleep "+sleep.hours+" h");
-      if(nap&&nap.hours)summary.push("Nap "+nap.hours+" h");
+      const napMinutes=loggedNapMinutes(nap);
+      if(napMinutes>0)summary.push("Nap "+napMinutes+" min");
       Object.entries(fitness).filter(x=>Number(x[1])>0).forEach(x=>summary.push(x[0]+" "+x[1]+"m"));
       $("#todayTrackSummary").textContent=summary.join(" · ");
       const classes=getTodayClasses(new Date());
