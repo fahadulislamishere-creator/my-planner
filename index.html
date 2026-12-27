@@ -518,7 +518,8 @@
     }
 
     #sleepChoices button,#napChoices button{min-width:0;flex:1 1 0;padding:9px 3px;font-size:clamp(11px,3.1vw,14px);white-space:nowrap}
-    #sleepChoices #sleepCustomToggle{flex:1.4 1 0}
+    #sleepChoices button{flex:1 1 22%}
+    #sleepChoices #sleepCustomToggle{flex:1.4 1 22%}
     #sleepCustomChoices button{min-width:0;flex:1 1 0;padding:9px 3px;font-size:clamp(11px,3.1vw,14px);white-space:nowrap}
     #napChoices #napCustomToggle{flex:1.3 1 0}
     #prayerChecks .prayerline button{min-width:0!important;flex:0 1 auto;padding:7px 5px;font-size:clamp(10px,2.8vw,12px);white-space:nowrap}
@@ -952,7 +953,7 @@
         <div class="card">
           <h2>😴 Sleep</h2>
           <p class="muted">Select your total overnight sleep.</p>
-          <div class="quick" id="sleepChoices" style="display:flex;flex-wrap:nowrap;gap:5px">
+          <div class="quick" id="sleepChoices" style="display:flex;flex-wrap:wrap;gap:5px">
             <button type="button" data-sleep-hours="3">3 hours</button>
             <button type="button" data-sleep-hours="4">4 hours</button>
             <button type="button" data-sleep-hours="5">5 hours</button>
