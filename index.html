@@ -3208,7 +3208,12 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         $("#exerciseChoices").innerHTML=groups.map(g=>{
           const current=Number(r.fitness[g[0]])||0;
           const custom=current>0&&!g[1].includes(current);
-          return '<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+g[1].map(v=>'<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(current===v?"selected":"")+'">'+(v>=60?v/60+" hour"+(v>60?"s":""):v+" min")+'</button>'+'<button type="button" data-v8customfit="'+g[0]+'" class="'+(custom?"selected":"")+'">'+(custom?current+" min":"Custom")+'</button></div><div class="quick hide" data-v8fit-editor="'+g[0]+'"><input type="number" min="1" step="1" inputmode="numeric" placeholder="Minutes" aria-label="Custom '+g[0]+' duration" data-v8fit-input="'+g[0]+'" style="width:110px;min-width:0;flex:1;padding:9px 8px;font-size:14px"><button type="button" data-v8fit-save="'+g[0]+'">Save</button></div></div>';
+          const presetButtons=g[1].map(v=>{
+            const label=v>=60?(v/60)+" hour"+(v>60?"s":""):v+" min";
+            return '<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(current===v?"selected":"")+'">'+label+'</button>';
+          }).join("");
+          const customLabel=custom?current+" min":"Custom";
+          return '<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+presetButtons+'<button type="button" data-v8customfit="'+g[0]+'" class="'+(custom?"selected":"")+'">'+customLabel+'</button></div><div class="quick hide" data-v8fit-editor="'+g[0]+'"><input type="number" min="1" step="1" inputmode="numeric" placeholder="Minutes" aria-label="Custom '+g[0]+' duration" data-v8fit-input="'+g[0]+'" style="width:110px;min-width:0;flex:1;padding:9px 8px;font-size:14px"><button type="button" data-v8fit-save="'+g[0]+'">Save</button></div></div>';
         }).join("");
         document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{
           const x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();
