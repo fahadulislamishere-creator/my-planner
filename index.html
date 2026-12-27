@@ -926,7 +926,7 @@
           <div class="sheet-handle"></div>
           <div class="quick-add-head"><h2 id="formhead">Add activity</h2><button type="button" id="closeQuickAdd" aria-label="Close Quick Add">×</button></div>
           <form id="taskform" class="grid">
-            <label class="activity-label">Activity<input id="title" required maxlength="120" placeholder="What do you need to do?"></label>
+            <label class="activity-label">Activity<input id="title" maxlength="120" placeholder="What do you need to do?"></label>
             <div class="quick-add-chips"><button type="button" class="quick-chip active" id="quickDateToday">Today</button><button type="button" class="quick-chip" id="quickTimeToggle">Time</button><button type="button" class="quick-chip" id="quickRepeatToggle">Repeat</button></div>
             <label id="activeBookWrap" class="hide">Book<select id="activeBookSelect"></select></label>
             <details class="optional-fields" id="quickDateFields"><summary>Date &amp; time</summary><div class="optional-grid">
@@ -2743,6 +2743,13 @@
         rep: $("#date").value > today() ? "" : $("#repeat").value,
         weekdays: [...document.querySelectorAll(".weekday:checked")].map(c => Number(c.value))
       };
+
+      if (!fields.title) {
+        resetTaskForm();
+        closeQuickAdd();
+        switchTab("today");
+        return;
+      }
 
       if (fields.rep === "wd" && !fields.weekdays.length) {
         plannerAlert("Choose at least one weekday.");
