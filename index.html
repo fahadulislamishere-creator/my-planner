@@ -608,7 +608,7 @@
       background: transparent;
     }
 
-    #addFab{position:fixed;right:18px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 14px);z-index:60;width:54px;height:54px;border:0;border-radius:50%;background:var(--ac);color:#fff;font-size:32px;line-height:1;padding:0;box-shadow:0 5px 18px rgba(15,118,110,.28)}
+    #addFab{position:fixed;right:18px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 14px);z-index:60;width:50px;height:50px;border:0;border-radius:50%;background:var(--ac);color:#fff;font-size:29px;line-height:1;padding:0;box-shadow:0 5px 18px rgba(15,118,110,.28)}
     #quickAddCard{margin-top:4px}
     .today-heading{display:flex;align-items:baseline;justify-content:space-between;padding:8px 2px 5px}.today-heading h1{font-size:22px}.today-date{font-size:12px;color:var(--mu)}
     .today-section-label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);margin:0 0 4px}.today-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.today-card-head .today-section-label{margin:0}.today-card-head .today-section-label span{color:var(--ac);margin-left:4px}.text-link{border:0;background:none;color:var(--mu);padding:4px;font-size:12px}
@@ -710,7 +710,7 @@
       }
 
       nav.bottom-nav button .ico { font-size: 19px; }
-      #addFab { right: 14px; bottom: calc(var(--nav-h) + var(--safe-bottom) + 12px); width: 52px; height: 52px; }
+      #addFab { right: 14px; bottom: calc(var(--nav-h) + var(--safe-bottom) + 12px); width: 50px; height: 50px; }
 
       /* Quick Add becomes a scrollable bottom sheet on phones. */
       #quickAddCard:not(.hide) {
@@ -2580,6 +2580,7 @@
     // Bottom Tab Navigation
     function switchTab(tabName) {
       if(tabName==="add") tabName="today";
+      $("#addFab").classList.toggle("hide",tabName!=="today");
       document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x.dataset.tab === tabName));
       ["today", "track", "shopping", "progress"].forEach(id => $("#" + id).classList.toggle("hide", id !== tabName));
       const classPage=$("#classPage"); if(classPage)classPage.classList.toggle("hide",tabName!=="class");
@@ -2593,12 +2594,23 @@
     }
 
     document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
-    $("#addFab").onclick=()=>{
-      if($("#today").classList.contains("hide")) switchTab("today");
-      const card=$("#quickAddCard");card.classList.toggle("hide");
-      if(!card.classList.contains("hide")){window.scrollTo({top:0,behavior:"smooth"});setTimeout(()=>$("#title").focus(),100);}
+    let quickAddDirty=false;
+    $("#addFab").onclick=async()=>{
+      const card=$("#quickAddCard");
+      if(card.classList.contains("hide")){
+        card.classList.remove("hide");
+        window.scrollTo({top:0,behavior:"smooth"});
+        setTimeout(()=>$("#title").focus(),100);
+        return;
+      }
+      if(quickAddDirty){
+        const discard=await showPlannerDialog({title:"Discard task?",message:"Your entered details will be lost.",confirm:true,okText:"Discard",cancelText:"Keep editing"});
+        if(!discard)return;
+      }
+      resetTaskForm();
+      card.classList.add("hide");
     };
-    $("#quickDateToday").onclick=()=>{$("#date").value=today();$("#quickDateToday").classList.add("active");$("#quickDateFields").open=false;};
+    $("#quickDateToday").onclick=()=>{quickAddDirty=true;$("#date").value=today();$("#quickDateToday").classList.add("active");$("#quickDateFields").open=false;};
     $("#quickTimeToggle").onclick=()=>{$("#quickDateFields").open=!$("#quickDateFields").open;$("#quickTimeToggle").classList.toggle("active",$("#quickDateFields").open);if($("#quickDateFields").open)$("#time").focus();};
     $("#quickRepeatToggle").onclick=()=>{$("#quickRepeatFields").open=!$("#quickRepeatFields").open;$("#quickRepeatToggle").classList.toggle("active",$("#quickRepeatFields").open);};
 
@@ -2618,6 +2630,7 @@
     renderProgressGroups();
 
     function resetTaskForm() {
+      quickAddDirty=false;
       editingId = null;
       $("#formhead").textContent = "Add activity";
       $("#submitTask").textContent = "Add";
@@ -2641,6 +2654,7 @@
       let t = state.tasks.find(x => x.id === id);
       if (!t) return;
       editingId = id;
+      quickAddDirty=true;
       $("#title").value = t.title;
       $("#title").oninput();
       $("#cat").value = t.cat;
@@ -2670,6 +2684,8 @@
       switchTab("today");
     };
 
+    $("#taskform").addEventListener("input",()=>{quickAddDirty=true;});
+    $("#taskform").addEventListener("change",()=>{quickAddDirty=true;});
     $("#taskform").onsubmit = e => {
       e.preventDefault();
       let fields = {
@@ -2908,7 +2924,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
   button{min-height:44px;touch-action:manipulation;}
   nav.bottom-nav button{min-height:64px;padding:7px 2px;}
   nav.bottom-nav button .ico{font-size:21px;}
-  #addFab{width:58px;height:58px;right:16px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 12px);}
+  #addFab{width:50px;height:50px;right:16px;bottom:calc(var(--nav-h) + var(--safe-bottom) + 12px);}
   .row-2{grid-template-columns:minmax(0,1fr);gap:8px;}
   .prayerline{gap:8px;align-items:flex-start;flex-wrap:wrap;}
   .prayerline>span{min-width:0;flex:1 1 100%;}
@@ -3027,7 +3043,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       const classPage=document.createElement("section");classPage.id="classPage";classPage.className="hide";classPage.appendChild($("#v8classes"));$("#app").insertBefore(classPage,sec);
       window.renderClassModule=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8classes").classList.remove("hide");renderClasses();};
       const openBtn=$("#openLifeModules");openBtn.onclick=openModules;
-      function openModules(){if($("#v8religion")){$("#v8modules").appendChild($("#v8religion"));$("#v8religion").classList.add("hide");}["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));const cp=$("#classPage");if(cp)cp.classList.add("hide");sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8books").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="books"));renderBooks();}
+      function openModules(){$("#addFab").classList.add("hide");if($("#v8religion")){$("#v8modules").appendChild($("#v8religion"));$("#v8religion").classList.add("hide");}["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));const cp=$("#classPage");if(cp)cp.classList.add("hide");sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8books").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="books"));renderBooks();}
       $("#v8Back").onclick=()=>switchTab("progress");
       document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.v8==="religion")renderReligion();});
       /* Religious Activities — user-scoped completion + custom adhkar. Quran text is loaded from the supplied QUL IndoPak Nastaleeq ayah dataset. */
