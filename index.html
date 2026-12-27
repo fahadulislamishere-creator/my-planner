@@ -2763,10 +2763,14 @@
       sleepCustomDate=selected;
       const sleepHours=Number(sleep&&sleep.hours)||0;
       document.querySelectorAll("[data-sleep-hours]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.sleepHours)===sleepHours));
-      $("#sleepCustomToggle").classList.toggle("selected",!!sleepHours&&![3,4,5,6,7,8].includes(sleepHours));
+      const customSleep=!!sleepHours&&![3,4,5,6,7,8].includes(sleepHours);
+      $("#sleepCustomToggle").textContent=customSleep?sleepHours+"h":"Custom";
+      $("#sleepCustomToggle").classList.toggle("selected",customSleep);
       const napMinutes=loggedNapMinutes(nap);
       document.querySelectorAll("[data-nap-minutes]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.napMinutes)===napMinutes));
-      $("#napCustomToggle").classList.toggle("selected",!!napMinutes&&![10,15,20,30].includes(napMinutes));
+      const customNap=!!napMinutes&&![10,15,20,30].includes(napMinutes);
+      $("#napCustomToggle").textContent=customNap?napMinutes+"m":"Custom";
+      $("#napCustomToggle").classList.toggle("selected",customNap);
     }
 
     $("#sleepCustomToggle").onclick=async()=>{
@@ -3192,11 +3196,12 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         $("#exerciseChoices").innerHTML=groups.map(g=>{
           const current=Number(r.fitness[g[0]])||0;
           const custom=current>0&&!g[1].includes(current);
+          const customLabel=custom?(g[2]==="hours"?(current/60)+"h":current+"m"):"Custom";
           const presetButtons=g[1].map(v=>{
             const label=g[2]==="hours"?(v/60).toString()+"h":v+"m";
             return '<button type="button" data-v8fit="'+g[0]+'" data-v8min="'+v+'" class="'+(current===v?"selected":"")+'">'+label+'</button>';
           }).join("");
-          return '<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+presetButtons+'<button type="button" data-v8customfit="'+g[0]+'" class="'+(custom?"selected":"")+'">Custom</button></div></div>';
+          return '<div style="width:100%;margin-top:7px"><strong>'+g[0]+'</strong><div class="quick">'+presetButtons+'<button type="button" data-v8customfit="'+g[0]+'" class="'+(custom?"selected":"")+'">'+customLabel+'</button></div></div>';
         }).join("");
         document.querySelectorAll("[data-v8fit]").forEach(b=>b.onclick=()=>{
           const x=dayRecord();x.fitness=x.fitness||{};x.fitness[b.dataset.v8fit]=Number(b.dataset.v8min);persist();renderTracking();
