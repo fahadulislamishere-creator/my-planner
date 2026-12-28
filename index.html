@@ -3405,7 +3405,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         }else if(Array.isArray(raw)){
           const entries={};
           raw.forEach(item=>{
-            if(item&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
+            if(item&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
           });
           state.tracking.diary=entries;
         }else{
@@ -3426,7 +3426,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       }
 
       function commitDiaryEntry(date){
-        if(!diaryDraftDirty||date!==diaryActiveDate||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date||""))) return false;
+        if(!diaryDraftDirty||date!==diaryActiveDate||!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))) return false;
         const entries=normalizeDiaryEntries();
         entries[date]=$("#diaryEntry").value;
         diaryDraftDirty=false;
