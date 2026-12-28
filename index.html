@@ -3433,7 +3433,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         clearTimeout(diarySaveTimer);
         // Use the same save() path as every other planner feature so the entry
         // is written to the signed-in user's local key and queued for cloud sync.
-        persist();
+        save();
         return true;
       }
 
@@ -3492,7 +3492,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         state.tracking.diaryFont=$("#diaryFont").value;
         $("#diaryEntry").classList.toggle("font-serif",state.tracking.diaryFont==="serif");
         $("#diaryEntry").classList.toggle("font-handwritten",state.tracking.diaryFont==="handwritten");
-        persist();
+        save();
       });
       $("#trackDate").onchange=null;
       $("#trackDate").addEventListener("change",()=>{
