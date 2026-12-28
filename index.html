@@ -2192,10 +2192,17 @@
       const syncUserId = user.id;
       status("Checking sync…");
       const pending = hasPendingLocal();
+      const revisionAtStart = saveRevision;
       const { data, error } = await db.from("planner_data")
         .select("data, updated_at").eq("user_id", syncUserId).maybeSingle();
       if (user?.id !== syncUserId) return;
       if (error) throw error;
+      // A user may edit while the initial cloud read is in flight. Never let
+      // that older response overwrite a newer local edit.
+      if (!pending && (saveRevision !== revisionAtStart || hasPendingLocal())) {
+        status("Local changes kept · syncing…");
+        return;
+      }
 
       if (pending && data?.data?.tasks) {
         const conflicts={count:0};
@@ -2382,7 +2389,7 @@
     }
 
     function save() {
-      if (!user) return;
+      if (!user) return false;
       saveRevision++;
       const stored = local();
       setPendingLocal(true);
@@ -2390,6 +2397,7 @@
       if (!stored) status("Local save failed · trying cloud sync");
       clearTimeout(window.st);
       window.st = setTimeout(cloudSave, 450);
+      return stored;
     }
 
     function subscribe() {
@@ -3429,11 +3437,11 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         if(!diaryDraftDirty||!validDiaryDate(date)||date!==diaryActiveDate) return false;
         const entries=normalizeDiaryEntries();
         entries[date]=$("#diaryEntry").value;
+        // Keep the draft dirty unless the account-scoped local write succeeds.
+        // This prevents a failed save from silently discarding the textarea.
+        if(!save()) return false;
         diaryDraftDirty=false;
         clearTimeout(diarySaveTimer);
-        // Use the same save() path as every other planner feature so the entry
-        // is written to the signed-in user's local key and queued for cloud sync.
-        save();
         return true;
       }
 
@@ -3446,10 +3454,13 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       }
 
       function renderDiary(){
-        const selected=$("#trackDate").value||today();
+        let selected=$("#trackDate").value||today();
         if(!validDiaryDate(selected)) return;
         if(selected!==diaryActiveDate){
-          if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
+          if(diaryDraftDirty && !commitDiaryEntry(diaryActiveDate)){
+            $("#trackDate").value=diaryActiveDate;
+            return;
+          }
           diaryActiveDate=selected;
           diaryDraftDirty=false;
         }
@@ -3495,13 +3506,22 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         save();
       });
       $("#trackDate").onchange=null;
-      $("#trackDate").addEventListener("change",()=>{
+      const handleDiaryDateChange=()=>{
+        const nextDate=$("#trackDate").value;
+        if(!validDiaryDate(nextDate)) return;
+        if(nextDate===diaryActiveDate) return;
         clearTimeout(diarySaveTimer);
-        if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
-        diaryActiveDate=$("#trackDate").value||today();
+        if(diaryDraftDirty && !commitDiaryEntry(diaryActiveDate)){
+          $("#trackDate").value=diaryActiveDate;
+          return;
+        }
+        diaryActiveDate=nextDate;
         diaryDraftDirty=false;
         renderTracking();
-      });
+      };
+      // Date inputs emit input/change differently across mobile browsers.
+      $("#trackDate").addEventListener("input",handleDiaryDateChange);
+      $("#trackDate").addEventListener("change",handleDiaryDateChange);
       // pagehide is a final local-save safeguard if the tab closes before the
       // autosave debounce fires. Cloud sync will resume on the next app entry.
       window.addEventListener("pagehide",()=>{
