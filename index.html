@@ -900,6 +900,7 @@
         <label>Password
           <input id="password" type="password" minlength="6" autocomplete="current-password" required>
         </label>
+        <button type="button" id="forgot" style="width:100%;font-size:12px;padding:6px 8px">Forgot password?</button>
         <button class="primary full" type="submit">Sign in</button>
         <button type="button" id="signup" style="width: 100%;">Create account</button>
       </form>
@@ -2550,19 +2551,65 @@
       }
     });
 
+    async function newLoginPassword() {
+      const next = window.prompt("Enter your new login password (at least 6 characters).");
+      if (next === null) return;
+      if (next.length < 6) {
+        $("#authmsg").textContent = "Password must be at least 6 characters.";
+        return;
+      }
+      const confirm = window.prompt("Confirm your new login password.");
+      if (confirm === null) return;
+      if (next !== confirm) {
+        $("#authmsg").textContent = "The passwords did not match. Please request a new reset link if needed.";
+        return;
+      }
+      $("#authmsg").textContent = "Updating password…";
+      const { data, error } = await db.auth.updateUser({ password: next });
+      if (error) {
+        $("#authmsg").textContent = error.message;
+        return;
+      }
+      history.replaceState(null, "", location.pathname + location.search);
+      $("#authmsg").textContent = "Password updated successfully.";
+      if (data.user) await enter(data.user);
+    }
+
     async function start() {
       if (!window.supabase) {
         $("#authmsg").textContent = "Supabase library did not load. Check internet and reload.";
         return;
       }
+      const recovering = /type=recovery/.test(location.hash);
       db = window.supabase.createClient(SUPABASE_URL, KEY);
       let { data } = await db.auth.getSession();
-      if (data.session) await enter(data.session.user);
+      if (recovering) {
+        if (data.session) await newLoginPassword();
+        else $("#authmsg").textContent = "This password reset link is invalid or expired. Request a new one.";
+      } else if (data.session) {
+        await enter(data.session.user);
+      }
       db.auth.onAuthStateChange((ev, s) => {
         if (s?.user && user?.id !== s.user.id) enter(s.user);
         if (!s) resetUserSession();
       });
     }
+
+    $("#forgot").onclick = async () => {
+      const email = $("#email").value.trim();
+      if (!email) {
+        $("#authmsg").textContent = "Enter your email address first.";
+        $("#email").focus();
+        return;
+      }
+      $("#authmsg").textContent = "Sending password reset link…";
+      const { error } = await db.auth.resetPasswordForEmail(email, {
+        redirectTo: location.origin + location.pathname
+      });
+      $("#authmsg").textContent = error
+        ? error.message
+        : "If an account exists, a password reset link has been sent to your email.";
+    };
 
     $("#authform").onsubmit = async e => {
       e.preventDefault();
