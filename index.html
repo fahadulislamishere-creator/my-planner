@@ -795,7 +795,7 @@
     }
 
     .diary-module-title{text-align:center;margin:2px 0 14px}
-    .diary-page{--paper-ink:#49331d;position:relative;overflow:hidden;padding:20px 16px 16px;border:1px solid #c69b60;border-radius:14px;background-color:#e8c58e;background-image:radial-gradient(ellipse at 15% 12%,rgba(255,245,211,.42),transparent 42%),radial-gradient(ellipse at 85% 80%,rgba(151,94,42,.13),transparent 48%),radial-gradient(rgba(115,75,35,.08) .7px,transparent .9px),linear-gradient(115deg,#f0d4a4,#e5bd80 52%,#edcf9c);background-size:auto,auto,5px 5px,auto;box-shadow:inset 0 0 28px rgba(117,73,30,.14),0 2px 8px rgba(0,0,0,.08);color:var(--paper-ink)}
+    .diary-page{--paper-ink:#49331d;position:relative;overflow:visible;padding:20px 16px 16px;border:1px solid #c69b60;border-radius:14px;background-color:#e8c58e;background-image:radial-gradient(ellipse at 15% 12%,rgba(255,245,211,.42),transparent 42%),radial-gradient(ellipse at 85% 80%,rgba(151,94,42,.13),transparent 48%),radial-gradient(rgba(115,75,35,.08) .7px,transparent .9px),linear-gradient(115deg,#f0d4a4,#e5bd80 52%,#edcf9c);background-size:auto,auto,5px 5px,auto;box-shadow:inset 0 0 28px rgba(117,73,30,.14),0 2px 8px rgba(0,0,0,.08);color:var(--paper-ink)}
     .diary-date-label{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Georgia,"Times New Roman",serif;font-size:clamp(12px,3.8vw,16px);font-weight:600;color:#49331d;margin:0 0 16px;padding:0 0 12px;border-bottom:1px solid rgba(94,62,30,.48)}
     .diary-paper{display:block;width:100%;min-height:420px;resize:vertical;border:0;border-radius:0;padding:4px 2px 8px;background-color:transparent;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,rgba(105,76,43,.34) 30px);background-attachment:local;line-height:30px;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#382817;outline:none;white-space:pre-wrap}
     .diary-paper::placeholder{color:rgba(76,55,33,.62);opacity:1;font-style:italic}
@@ -3436,10 +3436,15 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         diaryDraftDirty=false;
         setDiarySaveLabel("Saving…",true);
         persist(); // Immediate account-scoped Local Storage save + queued cloud sync.
+        let localSaved=false;
+        try{
+          const localSnapshot=JSON.parse(localStorage.getItem(userStorageKey("myplanner"))||"null");
+          localSaved=localSnapshot?.tracking?.diary?.[date]===value;
+        }catch(_){}
         clearTimeout(window.st);
         Promise.resolve(cloudSave()).then(synced=>{
           if(diaryEditRevision!==revision)return;
-          setDiarySaveLabel(synced?"Saved ✓":"Saved locally");
+          setDiarySaveLabel(synced?"Saved ✓":localSaved?"Saved locally":"Save failed");
           if(hadFocus&&diaryActiveDate===date){
             diaryInput.focus({preventScroll:true});
             try{diaryInput.setSelectionRange(selectionStart,selectionEnd);}catch(_){}
@@ -3448,7 +3453,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
             if(diaryEditRevision===revision&&!diaryDraftDirty&&!diarySaveButton.classList.contains("is-saving"))setDiarySaveLabel("Save");
           },1600);
         }).catch(()=>{
-          if(diaryEditRevision===revision)setDiarySaveLabel("Saved locally");
+          if(diaryEditRevision===revision)setDiarySaveLabel(localSaved?"Saved locally":"Save failed");
         });
         return true;
       }
