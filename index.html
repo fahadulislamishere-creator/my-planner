@@ -804,9 +804,13 @@
     .diary-controls{display:flex;align-items:center;gap:8px;margin-top:12px}
     .diary-font-label{font-family:Georgia,serif;font-size:18px;color:#49331d}
     #diaryFont{width:min(100%,190px);min-height:40px;padding:7px 9px;border:1px solid rgba(94,62,30,.45);border-radius:9px;background:rgba(255,238,205,.55);color:#49331d}
-    .diary-save-row{display:flex;justify-content:flex-end;margin-top:12px}
-    #diarySave{min-width:112px;min-height:44px;padding:10px 22px;font-size:15px;font-weight:600}
-    @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}.diary-save-row{margin-top:14px}#diarySave{width:100%;min-height:48px}}
+    .diary-save-row{position:sticky;top:5px;z-index:5;display:flex;justify-content:flex-end;margin:0 0 8px;pointer-events:none}
+    #diarySave{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:78px;min-height:36px;padding:6px 12px;font-size:13px;font-weight:650;border-radius:9px;box-shadow:0 2px 7px rgba(73,51,29,.16)}
+    #diarySave .diary-save-spinner{display:none;width:12px;height:12px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:diary-spin .7s linear infinite}
+    #diarySave.is-saving .diary-save-spinner{display:inline-block}
+    @keyframes diary-spin{to{transform:rotate(360deg)}}
+    #diaryEntry[readonly]{cursor:default;opacity:.9}
+    @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}.diary-save-row{margin-bottom:8px}#diarySave{width:auto;min-width:78px;min-height:36px}}
   
     /* Theme-only dark mode: preserve all existing layout and component geometry. */
     :root[data-theme="dark"] {
@@ -1016,6 +1020,11 @@
           <h2 class="diary-module-title">Moments of Today</h2>
           <div class="diary-page">
             <div class="diary-date-label" id="diaryDateLabel"></div>
+            <div class="diary-save-row">
+              <button type="button" class="primary" id="diarySave" aria-label="Save today's diary">
+                <span class="diary-save-spinner" aria-hidden="true"></span><span id="diarySaveText">Save</span>
+              </button>
+            </div>
             <textarea id="diaryEntry" class="diary-paper" aria-label="Diary entry for selected date" placeholder="What's on your mind today?"></textarea>
             <div class="diary-controls">
               <label class="diary-font-label" for="diaryFont">Font</label>
@@ -1024,9 +1033,6 @@
                 <option value="serif">Classic Serif</option>
                 <option value="handwritten">Handwritten</option>
               </select>
-            </div>
-            <div class="diary-save-row">
-              <button type="button" class="primary" id="diarySave">Save</button>
             </div>
           </div>
         </div>
@@ -3393,7 +3399,10 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       const renderTrackBeforeQuran=renderTracking;
       let diaryActiveDate=$("#trackDate").value||today();
       let diaryDraftDirty=false;
-      let diarySaveTimer=null;
+      let diaryEditRevision=0;
+      const diaryInput=$("#diaryEntry");
+      const diarySaveButton=$("#diarySave");
+      const diarySaveText=$("#diarySaveText");
       function normalizeDiaryEntries(){
         state.tracking=state.tracking||{};
         const raw=state.tracking.diary;
@@ -3403,7 +3412,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         }else if(Array.isArray(raw)){
           const entries={};
           raw.forEach(item=>{
-            if(item&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
+            if(item&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
           });
           state.tracking.diary=entries;
         }else{
@@ -3411,55 +3420,99 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         }
         return state.tracking.diary;
       }
-      function commitDiaryEntry(date){
-        if(!diaryDraftDirty||!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))) return;
-        const entries=normalizeDiaryEntries();
-        entries[date]=$("#diaryEntry").value;
+      function setDiarySaveLabel(label,isSaving=false){
+        diarySaveText.textContent=label;
+        diarySaveButton.classList.toggle("is-saving",isSaving);
+        diarySaveButton.setAttribute("aria-busy",String(isSaving));
+      }
+      function saveDiaryEntry(date=diaryActiveDate){
+        if(date!==today()||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date||""))) return false;
+        const value=diaryInput.value;
+        const revision=diaryEditRevision;
+        const hadFocus=document.activeElement===diaryInput;
+        const selectionStart=diaryInput.selectionStart;
+        const selectionEnd=diaryInput.selectionEnd;
+        normalizeDiaryEntries()[date]=value;
         diaryDraftDirty=false;
-        persist();
+        setDiarySaveLabel("Saving…",true);
+        persist(); // Immediate account-scoped Local Storage save + queued cloud sync.
+        clearTimeout(window.st);
+        Promise.resolve(cloudSave()).then(synced=>{
+          if(diaryEditRevision!==revision)return;
+          setDiarySaveLabel(synced?"Saved ✓":"Saved locally");
+          if(hadFocus&&diaryActiveDate===date){
+            diaryInput.focus({preventScroll:true});
+            try{diaryInput.setSelectionRange(selectionStart,selectionEnd);}catch(_){}
+          }
+          setTimeout(()=>{
+            if(diaryEditRevision===revision&&!diaryDraftDirty&&!diarySaveButton.classList.contains("is-saving"))setDiarySaveLabel("Save");
+          },1600);
+        }).catch(()=>{
+          if(diaryEditRevision===revision)setDiarySaveLabel("Saved locally");
+        });
+        return true;
       }
       function renderDiary(){
-        if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
         const date=$("#trackDate").value||today();
-        diaryActiveDate=date;
+        if(date!==diaryActiveDate){
+          diaryActiveDate=date;
+          diaryDraftDirty=false;
+        }
+        const isToday=date===today();
         const entries=normalizeDiaryEntries();
-        $("#diaryDateLabel").textContent=new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-        $("#diaryEntry").value=entries[date]||"";
-        $("#diaryEntry").readOnly=false;
-        $("#diaryEntry").placeholder="Write your diary entry for this date…";
-        $("#diarySave").classList.toggle("hide",!/^\d{4}-\d{2}-\d{2}$/.test(date));
+        $("#trackDate").max=today();
+        $("#diaryDateLabel").textContent=new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"})+(isToday?" · Today":" · Read only");
+        const savedText=entries[date]||"";
+        // Keep the live draft and caret intact during background cloud-sync renders.
+        if(!diaryDraftDirty&&diaryInput.value!==savedText)diaryInput.value=savedText;
+        diaryInput.readOnly=!isToday;
+        diaryInput.setAttribute("aria-readonly",String(!isToday));
+        diaryInput.placeholder=isToday?"Write your diary entry for today…":"This day's diary is read-only.";
+        diarySaveButton.closest(".diary-save-row").classList.toggle("hide",!isToday);
+        $("#diaryFont").disabled=!isToday;
         const font=state.tracking.diaryFont||"simple";
         $("#diaryFont").value=font;
-        $("#diaryEntry").classList.toggle("font-serif",font==="serif");
-        $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
-        diaryDraftDirty=false;
+        diaryInput.classList.toggle("font-serif",font==="serif");
+        diaryInput.classList.toggle("font-handwritten",font==="handwritten");
+        if(!diaryDraftDirty&&!diarySaveButton.classList.contains("is-saving"))setDiarySaveLabel("Save");
       }
       renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
-      $("#diaryEntry").addEventListener("input",()=>{
+      diaryInput.addEventListener("input",()=>{
+        if(diaryActiveDate!==today())return;
         diaryDraftDirty=true;
-        clearTimeout(diarySaveTimer);
-        const draftDate=diaryActiveDate;
-        diarySaveTimer=setTimeout(()=>commitDiaryEntry(draftDate),700);
+        diaryEditRevision++;
+        setDiarySaveLabel("Save");
       });
-      $("#diarySave").addEventListener("click",()=>{
-        clearTimeout(diarySaveTimer);
-        diaryDraftDirty=true;
-        commitDiaryEntry($("#trackDate").value||today());
+      // Prevent the Save tap from blurring the editor and dismissing the mobile keyboard.
+      diarySaveButton.addEventListener("pointerdown",event=>event.preventDefault());
+      diarySaveButton.addEventListener("click",()=>{
+        if(diaryActiveDate!==today())return;
+        saveDiaryEntry(diaryActiveDate);
       });
       $("#diaryFont").addEventListener("change",()=>{
+        if(diaryActiveDate!==today())return;
         ensure();
         state.tracking.diaryFont=$("#diaryFont").value;
-        $("#diaryEntry").classList.toggle("font-serif",state.tracking.diaryFont==="serif");
-        $("#diaryEntry").classList.toggle("font-handwritten",state.tracking.diaryFont==="handwritten");
+        diaryInput.classList.toggle("font-serif",state.tracking.diaryFont==="serif");
+        diaryInput.classList.toggle("font-handwritten",state.tracking.diaryFont==="handwritten");
         persist();
       });
       $("#trackDate").onchange=null;
       $("#trackDate").addEventListener("change",()=>{
-        clearTimeout(diarySaveTimer);
-        commitDiaryEntry(diaryActiveDate);
+        const nextDate=$("#trackDate").value||today();
+        if(nextDate>today())$("#trackDate").value=today();
+        if(diaryDraftDirty){
+          const saveBeforeLeaving=window.confirm("You have unsaved diary text. Press OK to save it before changing the date, or Cancel to discard the draft and continue.");
+          if(saveBeforeLeaving)saveDiaryEntry(diaryActiveDate);
+          else diaryDraftDirty=false;
+        }
         diaryActiveDate=$("#trackDate").value||today();
-        diaryDraftDirty=false;
         renderTracking();
+      });
+      window.addEventListener("beforeunload",event=>{
+        if(!diaryDraftDirty)return;
+        event.preventDefault();
+        event.returnValue="";
       });
       const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
       ensure();
