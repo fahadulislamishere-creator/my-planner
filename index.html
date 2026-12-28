@@ -902,8 +902,24 @@
         </label>
         <button class="primary full" type="submit">Sign in</button>
         <button type="button" id="signup" style="width: 100%;">Create account</button>
+        <button type="button" id="forgot" style="width: 100%;">Forgot password?</button>
       </form>
       <p id="authmsg" class="muted" style="margin-top: 10px;"></p>
+    </section>
+
+    <section id="recovery" class="card hide" style="max-width: 440px; margin: 36px auto">
+      <h1 style="margin-bottom: 4px;">Set a new password</h1>
+      <p class="muted">Choose a new password for your My Planner account.</p>
+      <form id="recoveryform" class="grid">
+        <label>New password
+          <input id="newpassword" type="password" minlength="6" autocomplete="new-password" required>
+        </label>
+        <label>Confirm new password
+          <input id="confirmnewpassword" type="password" minlength="6" autocomplete="new-password" required>
+        </label>
+        <button class="primary full" type="submit">Save new password</button>
+      </form>
+      <p id="recoverymsg" class="muted" style="margin-top: 10px;" aria-live="polite"></p>
     </section>
 
     <!-- Main Application -->
@@ -1202,6 +1218,7 @@
     };
 
     let db, user;
+    let recoveryMode = /type=recovery/.test(location.hash);
     let state = { tasks: [], tracking: { days: {}, reading: [] } };
     let channel = null;
     let syncPollTimer = null;
@@ -2477,7 +2494,15 @@
       notifiedKeys = new Set();
       if (defaultPlannerState) state = JSON.parse(JSON.stringify(defaultPlannerState));
       $("#app").classList.add("hide");
+      $("#recovery").classList.add("hide");
       $("#auth").classList.remove("hide");
+    }
+
+    function showRecoveryForm() {
+      recoveryMode = true;
+      $("#auth").classList.add("hide");
+      $("#app").classList.add("hide");
+      $("#recovery").classList.remove("hide");
     }
 
     async function enter(u) {
@@ -2556,13 +2581,73 @@
         return;
       }
       db = window.supabase.createClient(SUPABASE_URL, KEY);
+      if (recoveryMode) showRecoveryForm();
       let { data } = await db.auth.getSession();
-      if (data.session) await enter(data.session.user);
+      if (data.session && !recoveryMode) await enter(data.session.user);
       db.auth.onAuthStateChange((ev, s) => {
+        if (ev === "PASSWORD_RECOVERY") {
+          showRecoveryForm();
+          return;
+        }
+        if (recoveryMode) return;
         if (s?.user && user?.id !== s.user.id) enter(s.user);
         if (!s) resetUserSession();
       });
     }
+
+    $("#forgot").onclick = async () => {
+      const email = $("#email").value.trim();
+      if (!email) {
+        $("#authmsg").textContent = "Enter your email first.";
+        $("#email").focus();
+        return;
+      }
+      $("#authmsg").textContent = "Sending reset email…";
+      try {
+        const { error } = await db.auth.resetPasswordForEmail(email, {
+          redirectTo: location.origin + location.pathname
+        });
+        $("#authmsg").textContent = error
+          ? error.message
+          : "If an account exists, a reset link has been sent to your email.";
+      } catch (error) {
+        $("#authmsg").textContent = error?.message || "Could not send the reset email. Please try again.";
+      }
+    };
+
+    $("#recoveryform").onsubmit = async e => {
+      e.preventDefault();
+      const password = $("#newpassword").value;
+      const confirmation = $("#confirmnewpassword").value;
+      if (password.length < 6) {
+        $("#recoverymsg").textContent = "Password must be at least 6 characters.";
+        return;
+      }
+      if (password !== confirmation) {
+        $("#recoverymsg").textContent = "The passwords do not match.";
+        $("#confirmnewpassword").focus();
+        return;
+      }
+      const submit = $("#recoveryform button[type=submit]");
+      submit.disabled = true;
+      $("#recoverymsg").textContent = "Updating password…";
+      try {
+        const { data, error } = await db.auth.updateUser({ password });
+        if (error) {
+          $("#recoverymsg").textContent = error.message;
+          return;
+        }
+        recoveryMode = false;
+        history.replaceState(null, "", location.pathname + location.search);
+        $("#recovery").classList.add("hide");
+        await enter(data.user);
+        plannerAlert("Password updated successfully.");
+      } catch (error) {
+        $("#recoverymsg").textContent = error?.message || "Could not update the password. Please try again.";
+      } finally {
+        submit.disabled = false;
+      }
+    };
 
     $("#authform").onsubmit = async e => {
       e.preventDefault();
