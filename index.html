@@ -804,9 +804,7 @@
     .diary-controls{display:flex;align-items:center;gap:8px;margin-top:12px}
     .diary-font-label{font-family:Georgia,serif;font-size:18px;color:#49331d}
     #diaryFont{width:min(100%,190px);min-height:40px;padding:7px 9px;border:1px solid rgba(94,62,30,.45);border-radius:9px;background:rgba(255,238,205,.55);color:#49331d}
-    .diary-save-row{display:flex;justify-content:flex-end;margin-top:12px}
-    #diarySave{min-width:112px;min-height:44px;padding:10px 22px;font-size:15px;font-weight:600}
-    @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}.diary-save-row{margin-top:14px}#diarySave{width:100%;min-height:48px}}
+    .diary-save-row{display:flex;justify-content:flex-end;margin-top:10px}\n    #diarySave{min-width:82px;min-height:38px;padding:7px 14px;font-size:13px;font-weight:600}\n    @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}.diary-save-row{margin-top:10px}#diarySave{width:auto;min-height:38px;padding:7px 14px}}
   
     /* Theme-only dark mode: preserve all existing layout and component geometry. */
     :root[data-theme="dark"] {
@@ -3390,15 +3388,22 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         });
       };
       const oldRender=render;render=function(){ensure();oldRender();const dl=$("#savedBookOptions");if(dl)dl.innerHTML=state.v8.books.filter(b=>!b.done).map(b=>'<option value="'+safe(b.name)+'"></option>').join("");if(!sec.classList.contains("hide"))renderAll();else renderClasses();};
+      // Diary module: isolated date-based entries, persisted through the app's existing save/sync pipeline.
       const renderTrackBeforeQuran=renderTracking;
       let diaryActiveDate=$("#trackDate").value||today();
       let diaryDraftDirty=false;
       let diarySaveTimer=null;
+
       function normalizeDiaryEntries(){
         state.tracking=state.tracking||{};
         const raw=state.tracking.diary;
-        if(raw&&typeof raw==="object"&&!Array.isArray(raw)) return raw;
-        if(typeof raw==="string"){
+        if(raw&&typeof raw==="object"&&!Array.isArray(raw)){
+          const clean={};
+          Object.keys(raw).forEach(date=>{
+            if(/^\d{4}-\d{2}-\d{2}$/.test(date)) clean[date]=String(raw[date]??"");
+          });
+          state.tracking.diary=clean;
+        }else if(typeof raw==="string"){
           state.tracking.diary=raw?{[today()]:raw}:{};
         }else if(Array.isArray(raw)){
           const entries={};
@@ -3411,42 +3416,59 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         }
         return state.tracking.diary;
       }
-      function commitDiaryEntry(date){
-        if(!diaryDraftDirty||!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))) return;
+
+      function commitDiaryEntry(date,force=false){
+        if(date!==today()||date!==diaryActiveDate) return false;
+        if(!diaryDraftDirty&&!force) return false;
+        clearTimeout(diarySaveTimer);
         const entries=normalizeDiaryEntries();
         entries[date]=$("#diaryEntry").value;
         diaryDraftDirty=false;
         persist();
+        return true;
       }
+
       function renderDiary(){
-        if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
         const date=$("#trackDate").value||today();
-        diaryActiveDate=date;
+        if(date!==diaryActiveDate){
+          if(diaryDraftDirty&&diaryActiveDate===today()) commitDiaryEntry(diaryActiveDate);
+          diaryActiveDate=date;
+          diaryDraftDirty=false;
+        }
         const entries=normalizeDiaryEntries();
+        const isToday=date===today();
         $("#diaryDateLabel").textContent=new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-        $("#diaryEntry").value=entries[date]||"";
-        $("#diaryEntry").readOnly=false;
-        $("#diaryEntry").placeholder="Write your diary entry for this date…";
-        $("#diarySave").classList.toggle("hide",!/^\d{4}-\d{2}-\d{2}$/.test(date));
+        if(!diaryDraftDirty) $("#diaryEntry").value=entries[date]||"";
+        $("#diaryEntry").readOnly=!isToday;
+        $("#diaryEntry").placeholder=isToday?"Write your diary entry for today…":"Past diary entries are read-only.";
+        $("#diarySave").classList.toggle("hide",!isToday);
+        $("#diaryFont").disabled=!isToday;
         const font=state.tracking.diaryFont||"simple";
         $("#diaryFont").value=font;
         $("#diaryEntry").classList.toggle("font-serif",font==="serif");
         $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
-        diaryDraftDirty=false;
       }
+
       renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
+
       $("#diaryEntry").addEventListener("input",()=>{
+        if(diaryActiveDate!==today()) return;
         diaryDraftDirty=true;
         clearTimeout(diarySaveTimer);
-        const draftDate=diaryActiveDate;
-        diarySaveTimer=setTimeout(()=>commitDiaryEntry(draftDate),700);
+        const editedDate=diaryActiveDate;
+        diarySaveTimer=setTimeout(()=>commitDiaryEntry(editedDate),800);
+      });
+      $("#diaryEntry").addEventListener("blur",()=>{
+        if(diaryDraftDirty&&diaryActiveDate===today()) commitDiaryEntry(diaryActiveDate);
       });
       $("#diarySave").addEventListener("click",()=>{
-        clearTimeout(diarySaveTimer);
-        diaryDraftDirty=true;
-        commitDiaryEntry($("#trackDate").value||today());
+        if(diaryActiveDate!==today()) return;
+        commitDiaryEntry(diaryActiveDate,true);
+        plannerAlert("Diary saved");
       });
       $("#diaryFont").addEventListener("change",()=>{
+        if(diaryActiveDate!==today()) return;
+        if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
         ensure();
         state.tracking.diaryFont=$("#diaryFont").value;
         $("#diaryEntry").classList.toggle("font-serif",state.tracking.diaryFont==="serif");
@@ -3456,7 +3478,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       $("#trackDate").onchange=null;
       $("#trackDate").addEventListener("change",()=>{
         clearTimeout(diarySaveTimer);
-        commitDiaryEntry(diaryActiveDate);
+        if(diaryDraftDirty&&diaryActiveDate===today()) commitDiaryEntry(diaryActiveDate);
         diaryActiveDate=$("#trackDate").value||today();
         diaryDraftDirty=false;
         renderTracking();
