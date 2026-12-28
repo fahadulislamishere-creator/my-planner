@@ -3390,61 +3390,102 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         });
       };
       const oldRender=render;render=function(){ensure();oldRender();const dl=$("#savedBookOptions");if(dl)dl.innerHTML=state.v8.books.filter(b=>!b.done).map(b=>'<option value="'+safe(b.name)+'"></option>').join("");if(!sec.classList.contains("hide"))renderAll();else renderClasses();};
+      // Diary: one entry per selected calendar date, saved through the planner's
+      // existing account-scoped Local Storage + Supabase sync pipeline.
       const renderTrackBeforeQuran=renderTracking;
       let diaryActiveDate=$("#trackDate").value||today();
       let diaryDraftDirty=false;
       let diarySaveTimer=null;
+
+      function validDiaryDate(value){
+        if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value||""))) return false;
+        const d=new Date(value+"T12:00:00");
+        return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;
+      }
+
       function normalizeDiaryEntries(){
         state.tracking=state.tracking||{};
         const raw=state.tracking.diary;
         if(raw&&typeof raw==="object"&&!Array.isArray(raw)) return raw;
-        if(typeof raw==="string"){
-          state.tracking.diary=raw?{[today()]:raw}:{};
-        }else if(Array.isArray(raw)){
+        if(Array.isArray(raw)){
           const entries={};
           raw.forEach(item=>{
-            if(item&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
+            if(item&&validDiaryDate(item.date)){
+              entries[item.date]=String(item.text??item.entry??"");
+            }
           });
           state.tracking.diary=entries;
+        }else if(typeof raw==="string"){
+          // Legacy single-entry format had no date field; retain it under its
+          // original assumed date (today) rather than discarding its contents.
+          state.tracking.diary=raw?{[today()]:raw}:{};
         }else{
           state.tracking.diary={};
         }
         return state.tracking.diary;
       }
+
       function commitDiaryEntry(date){
-        if(!diaryDraftDirty||!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))) return;
+        if(!diaryDraftDirty||!validDiaryDate(date)||date!==diaryActiveDate) return false;
         const entries=normalizeDiaryEntries();
         entries[date]=$("#diaryEntry").value;
         diaryDraftDirty=false;
+        clearTimeout(diarySaveTimer);
+        // Use the same save() path as every other planner feature so the entry
+        // is written to the signed-in user's local key and queued for cloud sync.
         persist();
+        return true;
       }
+
+      function scheduleDiarySave(){
+        clearTimeout(diarySaveTimer);
+        const date=diaryActiveDate;
+        diarySaveTimer=setTimeout(()=>{
+          if(date===diaryActiveDate&&diaryDraftDirty) commitDiaryEntry(date);
+        },600);
+      }
+
       function renderDiary(){
-        if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
-        const date=$("#trackDate").value||today();
-        diaryActiveDate=date;
+        const selected=$("#trackDate").value||today();
+        if(!validDiaryDate(selected)) return;
+        if(selected!==diaryActiveDate){
+          if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
+          diaryActiveDate=selected;
+          diaryDraftDirty=false;
+        }
         const entries=normalizeDiaryEntries();
-        $("#diaryDateLabel").textContent=new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-        $("#diaryEntry").value=entries[date]||"";
+        const stored=entries[selected];
+        const textValue=stored&&typeof stored==="object"
+          ?String(stored.text??stored.entry??"")
+          :String(stored??"");
+        $("#diaryDateLabel").textContent=new Date(selected+"T12:00:00").toLocaleDateString(undefined,{
+          weekday:"long",year:"numeric",month:"long",day:"numeric"
+        });
+        if(!diaryDraftDirty) $("#diaryEntry").value=textValue;
+        // Every valid selected date is editable; past dates are not read-only.
         $("#diaryEntry").readOnly=false;
         $("#diaryEntry").placeholder="Write your diary entry for this date…";
-        $("#diarySave").classList.toggle("hide",!/^\d{4}-\d{2}-\d{2}$/.test(date));
+        $("#diarySave").classList.remove("hide");
         const font=state.tracking.diaryFont||"simple";
         $("#diaryFont").value=font;
         $("#diaryEntry").classList.toggle("font-serif",font==="serif");
         $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
-        diaryDraftDirty=false;
       }
+
       renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
+
       $("#diaryEntry").addEventListener("input",()=>{
+        if(!validDiaryDate(diaryActiveDate)) return;
         diaryDraftDirty=true;
-        clearTimeout(diarySaveTimer);
-        const draftDate=diaryActiveDate;
-        diarySaveTimer=setTimeout(()=>commitDiaryEntry(draftDate),700);
+        scheduleDiarySave();
+      });
+      $("#diaryEntry").addEventListener("blur",()=>{
+        if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
       });
       $("#diarySave").addEventListener("click",()=>{
         clearTimeout(diarySaveTimer);
         diaryDraftDirty=true;
-        commitDiaryEntry($("#trackDate").value||today());
+        if(commitDiaryEntry(diaryActiveDate)) plannerAlert("Diary saved");
       });
       $("#diaryFont").addEventListener("change",()=>{
         ensure();
@@ -3456,10 +3497,16 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       $("#trackDate").onchange=null;
       $("#trackDate").addEventListener("change",()=>{
         clearTimeout(diarySaveTimer);
-        commitDiaryEntry(diaryActiveDate);
+        if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
         diaryActiveDate=$("#trackDate").value||today();
         diaryDraftDirty=false;
         renderTracking();
+      });
+      // pagehide is a final local-save safeguard if the tab closes before the
+      // autosave debounce fires. Cloud sync will resume on the next app entry.
+      window.addEventListener("pagehide",()=>{
+        clearTimeout(diarySaveTimer);
+        if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
       });
       const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
       ensure();
