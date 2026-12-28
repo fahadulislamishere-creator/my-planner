@@ -804,13 +804,13 @@
     .diary-controls{display:flex;align-items:center;gap:8px;margin-top:12px}
     .diary-font-label{font-family:Georgia,serif;font-size:18px;color:#49331d}
     #diaryFont{width:min(100%,190px);min-height:40px;padding:7px 9px;border:1px solid rgba(94,62,30,.45);border-radius:9px;background:rgba(255,238,205,.55);color:#49331d}
-    .diary-save-row{position:sticky;top:5px;z-index:5;display:flex;justify-content:flex-end;margin:0 0 8px;pointer-events:none}
+    .diary-save-row{position:sticky;bottom:8px;z-index:5;display:flex;justify-content:flex-end;margin:6px 0 8px;pointer-events:none}
     #diarySave{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:78px;min-height:36px;padding:6px 12px;font-size:13px;font-weight:650;border-radius:9px;box-shadow:0 2px 7px rgba(73,51,29,.16)}
     #diarySave .diary-save-spinner{display:none;width:12px;height:12px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:diary-spin .7s linear infinite}
     #diarySave.is-saving .diary-save-spinner{display:inline-block}
     @keyframes diary-spin{to{transform:rotate(360deg)}}
     #diaryEntry[readonly]{cursor:default;opacity:.9}
-    @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}.diary-save-row{margin-bottom:8px}#diarySave{width:auto;min-width:78px;min-height:36px}}
+    @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}.diary-save-row{margin-top:6px;margin-bottom:8px}#diarySave{width:auto;min-width:78px;min-height:36px}}
   
     /* Theme-only dark mode: preserve all existing layout and component geometry. */
     :root[data-theme="dark"] {
@@ -1020,12 +1020,12 @@
           <h2 class="diary-module-title">Moments of Today</h2>
           <div class="diary-page">
             <div class="diary-date-label" id="diaryDateLabel"></div>
+            <textarea id="diaryEntry" class="diary-paper" aria-label="Diary entry for selected date" placeholder="What's on your mind today?"></textarea>
             <div class="diary-save-row">
               <button type="button" class="primary" id="diarySave" aria-label="Save today's diary">
                 <span class="diary-save-spinner" aria-hidden="true"></span><span id="diarySaveText">Save</span>
               </button>
             </div>
-            <textarea id="diaryEntry" class="diary-paper" aria-label="Diary entry for selected date" placeholder="What's on your mind today?"></textarea>
             <div class="diary-controls">
               <label class="diary-font-label" for="diaryFont">Font</label>
               <select id="diaryFont" aria-label="Diary font">
@@ -3425,7 +3425,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         diarySaveButton.classList.toggle("is-saving",isSaving);
         diarySaveButton.setAttribute("aria-busy",String(isSaving));
       }
-      function saveDiaryEntry(date=diaryActiveDate){
+      async function saveDiaryEntry(date=diaryActiveDate){
         if(date!==today()||!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))) return false;
         const value=diaryInput.value;
         const revision=diaryEditRevision;
@@ -3435,27 +3435,24 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         normalizeDiaryEntries()[date]=value;
         diaryDraftDirty=false;
         setDiarySaveLabel("Saving…",true);
-        persist(); // Immediate account-scoped Local Storage save + queued cloud sync.
-        let localSaved=false;
-        try{
-          const localSnapshot=JSON.parse(localStorage.getItem(userStorageKey("myplanner"))||"null");
-          localSaved=localSnapshot?.tracking?.diary?.[date]===value;
-        }catch(_){}
+        // Use the app's real account-scoped persistence functions; there is no
+        // standalone persist() function in this application.
+        saveRevision++;
+        const localSaved=local();
+        setPendingLocal(true);
         clearTimeout(window.st);
-        Promise.resolve(cloudSave()).then(synced=>{
-          if(diaryEditRevision!==revision)return;
-          setDiarySaveLabel(synced?"Saved ✓":localSaved?"Saved locally":"Save failed");
-          if(hadFocus&&diaryActiveDate===date){
-            diaryInput.focus({preventScroll:true});
-            try{diaryInput.setSelectionRange(selectionStart,selectionEnd);}catch(_){}
-          }
-          setTimeout(()=>{
-            if(diaryEditRevision===revision&&!diaryDraftDirty&&!diarySaveButton.classList.contains("is-saving"))setDiarySaveLabel("Save");
-          },1600);
-        }).catch(()=>{
-          if(diaryEditRevision===revision)setDiarySaveLabel(localSaved?"Saved locally":"Save failed");
-        });
-        return true;
+        let synced=false;
+        try{synced=await cloudSave();}catch(_){}
+        if(diaryEditRevision!==revision)return true;
+        setDiarySaveLabel(synced?"Saved ✓":localSaved?"Saved locally":"Save failed");
+        if(hadFocus&&diaryActiveDate===date){
+          diaryInput.focus({preventScroll:true});
+          try{diaryInput.setSelectionRange(selectionStart,selectionEnd);}catch(_){}
+        }
+        setTimeout(()=>{
+          if(diaryEditRevision===revision&&!diaryDraftDirty&&!diarySaveButton.classList.contains("is-saving"))setDiarySaveLabel("Save");
+        },1600);
+        return synced||localSaved;
       }
       function renderDiary(){
         const date=$("#trackDate").value||today();
