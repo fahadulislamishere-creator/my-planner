@@ -3450,7 +3450,7 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
         diaryDirty=false;
         clearTimeout(diarySaveTimer);
         save();
-        setDiarySaveStatus("Saved on this device · cloud sync queued");
+        setDiarySaveStatus(navigator.onLine?"Saved on this device · cloud sync queued":"Saved on this device · offline");
         return true;
       }
 
@@ -3509,9 +3509,6 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       };
       window.addEventListener("pagehide",()=>commitDiaryEntry());
       window.addEventListener("beforeunload",()=>commitDiaryEntry());
-      ensure();
-      defaultPlannerState=JSON.parse(JSON.stringify(state));
-      renderDiary();
       const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
       ensure();
       defaultPlannerState = JSON.parse(JSON.stringify(state));
