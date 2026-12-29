@@ -1141,8 +1141,8 @@
     installAppBtn.addEventListener("click", async () => { if (!deferredInstallPrompt) return; deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; installAppBtn.classList.add("hide"); });
     window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; installAppBtn.classList.add("hide"); });
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker registration failed:", err)); }); }
-    const SUPABASE_URL = "https://vcngvtvpldmclafiudgr.supabase.co";
-    const KEY = "sb_publishable_87g6L6k6NPPjrHkGuAClDQ_Bf8nOFJZ";
+    const SUPABASE_URL = "https://qapcnluskmyfewssbsfi.supabase.co";
+    const KEY = "sb_publishable_eWl1rL4m_F6VUtFFTubUfw_ZRWo1pgk";
 
     const C = {
       class: "🎓 Academics",
