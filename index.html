@@ -794,19 +794,28 @@
       #quickAddCard:not(.hide){left:0!important;right:0!important;bottom:var(--quick-vv-bottom-gap,0px)!important;max-width:none!important;border-radius:20px 20px 0 0!important;max-height:calc(var(--quick-vv-height,100dvh) - 8px)!important;padding:10px 16px max(14px,env(safe-area-inset-bottom))!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
     }
 
-    .diary-module-title{text-align:center;margin:2px 0 14px}
-    .diary-page{--paper-ink:#49331d;position:relative;overflow:hidden;padding:20px 16px 16px;border:1px solid #c69b60;border-radius:14px;background-color:#e8c58e;background-image:radial-gradient(ellipse at 15% 12%,rgba(255,245,211,.42),transparent 42%),radial-gradient(ellipse at 85% 80%,rgba(151,94,42,.13),transparent 48%),radial-gradient(rgba(115,75,35,.08) .7px,transparent .9px),linear-gradient(115deg,#f0d4a4,#e5bd80 52%,#edcf9c);background-size:auto,auto,5px 5px,auto;box-shadow:inset 0 0 28px rgba(117,73,30,.14),0 2px 8px rgba(0,0,0,.08);color:var(--paper-ink)}
-    .diary-date-label{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Georgia,"Times New Roman",serif;font-size:clamp(12px,3.8vw,16px);font-weight:600;color:#49331d;margin:0 0 16px;padding:0 0 12px;border-bottom:1px solid rgba(94,62,30,.48)}
-    .diary-paper{display:block;width:100%;min-height:420px;resize:vertical;border:0;border-radius:0;padding:4px 2px 8px;background-color:transparent;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,rgba(105,76,43,.34) 30px);background-attachment:local;line-height:30px;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#382817;outline:none;white-space:pre-wrap}
-    .diary-paper::placeholder{color:rgba(76,55,33,.62);opacity:1;font-style:italic}
-    .diary-paper.font-serif{font-family:Georgia,"Times New Roman",serif}
-    .diary-paper.font-handwritten{font-family:"Comic Sans MS","Segoe Print",cursive}
-    .diary-controls{display:flex;align-items:center;gap:8px;margin-top:12px}
-    .diary-font-label{font-family:Georgia,serif;font-size:18px;color:#49331d}
-    #diaryFont{width:min(100%,190px);min-height:40px;padding:7px 9px;border:1px solid rgba(94,62,30,.45);border-radius:9px;background:rgba(255,238,205,.55);color:#49331d}
-    .diary-save-row{display:flex;justify-content:flex-end;margin-top:12px}
-    #diarySave{min-width:112px;min-height:44px;padding:10px 22px;font-size:15px;font-weight:600}
-    @media(max-width:600px){.diary-page{padding:16px 12px 14px}.diary-paper{min-height:380px}.diary-save-row{margin-top:14px}#diarySave{width:100%;min-height:48px}}
+    .diary-module-title{text-align:center;margin:2px 0 12px}
+    .diary-page{position:relative;padding:18px 14px 14px;border:1px solid #c69b60;border-radius:6px 14px 14px 6px;background:radial-gradient(rgba(115,75,35,.09) .7px,transparent .9px) 0 0/5px 5px,linear-gradient(115deg,#f0d4a4,#e5bd80 52%,#edcf9c);box-shadow:inset 0 0 32px rgba(117,73,30,.2),0 2px 8px rgba(0,0,0,.1);color:#49331d;font-family:Georgia,"Times New Roman",serif}
+    .diary-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding-bottom:9px;margin-bottom:8px;border-bottom:3px double rgba(94,62,30,.55)}
+    #diaryDayName{font-size:21px;font-style:italic;font-weight:700}
+    #diaryDateLabel{font-size:13px}
+    .diary-paper{display:block;width:100%;height:clamp(240px,48vh,460px);resize:none;border:0;border-left:2px solid rgba(150,55,40,.45);border-radius:0;margin:0;padding:0 4px 0 12px;background:repeating-linear-gradient(to bottom,transparent 0 29px,rgba(105,76,43,.32) 29px 30px) local;line-height:30px;font-family:Georgia,"Times New Roman",serif;font-size:16px;color:#382817}
+    .diary-paper:focus{outline:none;border-left-color:#8a2f22}
+    .diary-paper.font-simple{font-family:Arial,Helvetica,sans-serif}
+    .diary-paper.font-handwritten{font-family:"Segoe Print","Comic Sans MS",cursive}
+    .diary-bar{display:flex;align-items:center;gap:8px;margin-top:10px}
+    .diary-bar button,#diaryFont{width:auto;min-height:44px;margin:0;touch-action:manipulation}
+    #diaryFont{flex:0 1 130px;min-width:0;border:1px solid rgba(94,62,30,.45);border-radius:9px;background:rgba(255,238,205,.55);color:#49331d;font-size:16px}
+    #diaryDelete{margin-left:auto;background:transparent;border:1px solid rgba(122,42,30,.5);color:#7a2a1e}
+    #diarySave{min-width:100px;background:#5a3a1c;border-color:#5a3a1c;color:#fff3dc;font-weight:700}
+    #diaryDelete:only-of-type{margin-left:auto}
+    #diaryStatus{min-height:18px;margin:6px 0 0;font-size:12px;text-align:right}
+    #diaryAsk{border:1px solid #c69b60;border-radius:12px;padding:18px;max-width:300px;background:#f3dcb2;color:#382817}
+    #diaryAsk::backdrop{background:rgba(0,0,0,.45)}
+    #diaryAsk div{display:flex;gap:8px;margin-top:14px}
+    #diaryAsk button{flex:1;min-height:44px;margin:0}
+    @media(pointer:coarse){body.diary-typing .bottom-nav{display:none}}
+    @media(max-width:600px){.diary-page{padding:14px 10px 12px}#diarySave{flex:1}#diaryDelete{margin-left:0}}
   
     /* Theme-only dark mode: preserve all existing layout and component geometry. */
     :root[data-theme="dark"] {
@@ -884,6 +893,11 @@
       .today-class-info strong{display:block;min-width:0;max-width:100%;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .today-class-check{width:20px;height:20px;min-width:20px;flex:0 0 20px;border-width:1.5px;font-size:11px;padding:0}
     }
+    .e2ee-box{width:min(340px,92vw);border:1px solid var(--bd);border-radius:14px;padding:16px;background:var(--card,Canvas);color:var(--tx,CanvasText)}
+    .e2ee-box::backdrop{background:rgba(0,0,0,.6)}
+    .e2ee-box p{overflow-wrap:anywhere;font-size:13px}
+    .e2ee-box input{width:100%;font-size:16px;margin:4px 0 10px}
+    .e2ee-box div{display:flex;gap:8px}.e2ee-box button{flex:1;min-height:44px}
   </style>
 </head>
 <body>
@@ -901,6 +915,7 @@
           <input id="password" type="password" minlength="6" autocomplete="current-password" required>
         </label>
         <button class="primary full" type="submit">Sign in</button>
+        <button type="button" id="forgot" style="width: 100%;">Forgot password?</button>
         <button type="button" id="signup" style="width: 100%;">Create account</button>
       </form>
       <p id="authmsg" class="muted" style="margin-top: 10px;"></p>
@@ -982,8 +997,7 @@
 
         <div class="card">
           <h2>😴 Sleep</h2>
-          
-          <div class="quick duration-options" id="sleepChoices">
+                    <div class="quick duration-options" id="sleepChoices">
             <button type="button" data-sleep-hours="3">3h</button>
             <button type="button" data-sleep-hours="4">4h</button>
             <button type="button" data-sleep-hours="5">5h</button>
@@ -1013,22 +1027,25 @@
         </div>
 
         <div class="card" id="diaryCard">
-          <h2 class="diary-module-title">Moments of Today</h2>
+          <h2 class="diary-module-title">Diary</h2>
           <div class="diary-page">
-            <div class="diary-date-label" id="diaryDateLabel"></div>
-            <textarea id="diaryEntry" class="diary-paper" aria-label="Diary entry for selected date" placeholder="What's on your mind today?"></textarea>
-            <div class="diary-controls">
-              <label class="diary-font-label" for="diaryFont">Font</label>
+            <div class="diary-head"><span id="diaryDayName"></span><span id="diaryDateLabel"></span></div>
+            <textarea id="diaryEntry" class="diary-paper" aria-label="Diary entry" enterkeyhint="go"></textarea>
+            <div class="diary-bar">
               <select id="diaryFont" aria-label="Diary font">
                 <option value="simple">Simple</option>
                 <option value="serif">Classic Serif</option>
                 <option value="handwritten">Handwritten</option>
               </select>
+              <button type="button" id="diaryDelete">Delete</button>
+              <button type="button" id="diarySave">Save</button>
             </div>
-            <div class="diary-save-row">
-              <button type="button" class="primary" id="diarySave">Save</button>
-            </div>
+            <p id="diaryStatus" role="status"></p>
           </div>
+          <dialog id="diaryAsk">
+            <strong>You have unsaved writing</strong>
+            <div><button type="button" data-ask="save">Save</button><button type="button" data-ask="discard">Discard</button><button type="button" data-ask="cancel">Cancel</button></div>
+          </dialog>
         </div>
 
       </section>
@@ -1089,6 +1106,7 @@
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
             <button id="openLifeModules" type="button" style="min-height:36px;padding:7px 9px;font-size:12px">Life Modules</button>
+            <button id="e2eeBtn" type="button" style="min-height:36px;padding:7px 9px;font-size:12px">End-to-end encryption: Off</button>
             <button id="logout" type="button" class="danger-btn" style="min-height:36px;padding:7px 9px;font-size:12px">Sign out</button>
           </div>
           <p class="muted" style="font-size:11px;margin:8px 0 0">Tip: Add My Planner to your phone's Home Screen for a full-screen app.</p>
@@ -1123,8 +1141,8 @@
     installAppBtn.addEventListener("click", async () => { if (!deferredInstallPrompt) return; deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; installAppBtn.classList.add("hide"); });
     window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; installAppBtn.classList.add("hide"); });
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker registration failed:", err)); }); }
-    const SUPABASE_URL = "https://qapcnluskmyfewssbsfi.supabase.co";
-    const KEY = "sb_publishable_eWl1rL4m_F6VUtFFTubUfw_ZRWo1pgk";
+    const SUPABASE_URL = "https://vcngvtvpldmclafiudgr.supabase.co";
+    const KEY = "sb_publishable_87g6L6k6NPPjrHkGuAClDQ_Bf8nOFJZ";
 
     const C = {
       class: "🎓 Academics",
@@ -1978,8 +1996,7 @@
     }
 
     $("#enableNotifBtn").onclick = async () => {
-      if ("Notification" in window) {
-        await Notification.requestPermission();
+      if ("Notification" in window) {        await Notification.requestPermission();
         checkNotifications();
       }
     };
@@ -2187,15 +2204,136 @@
       });
     }
 
+    /* Optional end-to-end encryption. Each cloud row says itself whether it is encrypted. */
+    let e2eeNext, e2eeOn = false, e2eeUnlocking = null;
+    const b64 = u => { u = new Uint8Array(u); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+    const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    const rand = n => crypto.getRandomValues(new Uint8Array(n));
+    const AES = { name: "AES-GCM", length: 256 };
+    async function passKey(secret, salt) {
+      const raw = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 600000 }, raw, AES, false, ["wrapKey", "unwrapKey"]);
+    }
+    async function wrapWith(dataKey, secret) {
+      const salt = rand(16), iv = rand(12);
+      const k = await crypto.subtle.wrapKey("raw", dataKey, await passKey(secret, salt), { name: "AES-GCM", iv });
+      return { s: b64(salt), iv: b64(iv), k: b64(k) };
+    }
+    const unwrapWith = async (w, secret) => crypto.subtle.unwrapKey("raw", unb64(w.k), await passKey(secret, unb64(w.s)), { name: "AES-GCM", iv: unb64(w.iv) }, AES, false, ["encrypt", "decrypt"]);
+    function keyStore(mode, run) {
+      return new Promise((ok, fail) => {
+        const open = indexedDB.open("myplanner-keys", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("k");
+        open.onerror = () => fail(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction("k", mode), req = run(tx.objectStore("k"));
+          tx.oncomplete = () => { open.result.close(); ok(req.result); };
+          tx.onerror = () => fail(tx.error);
+        };
+      });
+    }
+    function ask(title, note, fields, okText, cancelText) {
+      const box = document.createElement("dialog");
+      box.className = "e2ee-box";
+      box.innerHTML = "<form method=\"dialog\"><h3></h3><p></p>" + fields.map(f => "<label></label>").join("") + "<div><button value=\"ok\" class=\"primary\"></button><button value=\"no\" formnovalidate></button></div></form>";
+      box.querySelector("h3").textContent = title;
+      box.querySelector("p").textContent = note;
+      const inputs = fields.map((f, i) => {
+        const label = box.querySelectorAll("label")[i], input = document.createElement("input");
+        Object.assign(input, { type: "password", required: true }, f.attrs);
+        label.append(f.label, input);
+        return input;
+      });
+      const [okButton, noButton] = box.querySelectorAll("button");
+      okButton.textContent = okText; noButton.textContent = cancelText;
+      box.oncancel = e => e.preventDefault();
+      document.body.append(box); box.showModal();
+      return new Promise(done => box.onclose = () => { box.remove(); done(box.returnValue === "ok" ? inputs.map(i => i.value) : null); });
+    }
+    async function dataKey(head) {
+      const uid = user.id, saved = await keyStore("readonly", s => s.get(uid));
+      if (saved?.id === head.id) return saved.key;
+      if (!e2eeUnlocking) e2eeUnlocking = (async () => {
+        let note = "Your data is end-to-end encrypted. Enter your encryption password or recovery code.";
+        while (user?.id === uid) {
+          const answer = await ask("Unlock your planner", note, [{ label: "Encryption password or recovery code" }], "Unlock", "Sign out");
+          if (!answer) { $("#logout").click(); break; }
+          for (const wrapped of [head.pw, head.rc]) {
+            try {
+              const key = await unwrapWith(wrapped, answer[0].trim());
+              await keyStore("readwrite", s => s.put({ id: head.id, key }, uid));
+              return key;
+            } catch (e) {}
+          }
+          note = "That did not match. Try again.";
+        }
+        throw new Error("Locked");
+      })().finally(() => e2eeUnlocking = null);
+      return e2eeUnlocking;
+    }
+    async function openData(data) {
+      e2eeOn = !!data?.e2ee;
+      showE2ee();
+      if (!e2eeOn) return data;
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(data.iv) }, await dataKey(data.e2ee), unb64(data.ct));
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+    async function sealData(data, head) {
+      if (!head) return data;
+      const iv = rand(12);
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await dataKey(head), new TextEncoder().encode(JSON.stringify(data)));
+      return { e2ee: head, iv: b64(iv), ct: b64(ct) };
+    }
+    function showE2ee() { const b = $("#e2eeBtn"); if (b) b.textContent = "End-to-end encryption: " + (e2eeOn ? "On" : "Off"); }
+
+    async function writeE2ee(head) {
+      e2eeNext = head;
+      saveRevision++; local(); setPendingLocal(true);
+      clearTimeout(window.st);
+      const done = await cloudSave();
+      e2eeNext = undefined;
+      if (done) { e2eeOn = !!head; showE2ee(); }
+      return done;
+    }
+    async function toggleE2ee() {
+      if (!user || !navigator.onLine || saving || hasPendingLocal() || syncConflict) return plannerAlert("Wait until the app is online and shows Synced, then try again.");
+      try { await cloudLoad(); } catch (e) { return plannerAlert("Could not check the cloud. Try again."); }
+      const uid = user.id;
+      if (e2eeOn) {
+        if (!await ask("Turn off encryption?", "Your data will be stored without end-to-end encryption.", [], "Turn off", "Cancel")) return;
+        return plannerAlert(await writeE2ee(null) ? "Encryption is off." : "Could not turn it off. Try again.");
+      }
+      const pass = await ask("Turn on end-to-end encryption", "Choose a password different from your login password. If you lose both this password and the recovery code, your data cannot be recovered.",
+        [{ label: "Encryption password (10+ characters)", attrs: { minLength: 10 } }, { label: "Repeat it", attrs: { minLength: 10 } }], "Continue", "Cancel");
+      if (!pass || user?.id !== uid) return;
+      if (pass[0].trim() !== pass[1].trim()) return plannerAlert("The passwords did not match.");
+      const code = Array.from(rand(16), x => x.toString(16).padStart(2, "0")).join("").match(/.{4}/g).join("-");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob(["My Planner recovery code\n" + code + "\n"], { type: "text/plain" }));
+      link.download = "my-planner-recovery-code.txt";
+      link.click();
+      const typed = await ask("Save your recovery code", code + "  (also downloaded). Keep it somewhere safe, then type its last 4 characters.",
+        [{ label: "Last 4 characters", attrs: { type: "text", pattern: code.slice(-4), autocomplete: "off" } }], "Turn on", "Cancel");
+      if (!typed || user?.id !== uid) return;
+      const key = await crypto.subtle.generateKey(AES, true, ["encrypt", "decrypt"]);
+      const head = { v: 1, id: b64(rand(9)), pw: await wrapWith(key, pass[0].trim()), rc: await wrapWith(key, code) };
+      const usable = await unwrapWith(head.pw, pass[0].trim());
+      await keyStore("readwrite", s => s.put({ id: head.id, key: usable }, uid));
+      plannerAlert(await writeE2ee(head) ? "Encryption is on." : "Could not turn it on. Nothing changed.");
+    }
+
     async function cloudLoad() {
       if (!user || !db || !navigator.onLine) throw new Error("Cloud unavailable");
       const syncUserId = user.id;
       status("Checking sync…");
       const pending = hasPendingLocal();
+      const revisionAtStart = saveRevision;
       const { data, error } = await db.from("planner_data")
         .select("data, updated_at").eq("user_id", syncUserId).maybeSingle();
       if (user?.id !== syncUserId) return;
       if (error) throw error;
+      if (saveRevision !== revisionAtStart) return;
+      if (data) data.data = await openData(data.data);
 
       if (pending && data?.data?.tasks) {
         const conflicts={count:0};
@@ -2301,6 +2439,9 @@
             .select("data, updated_at").eq("user_id",syncUserId).maybeSingle();
           if(user?.id !== syncUserId) return false;
           if(readError) throw readError;
+          const head=e2eeNext!==undefined ? e2eeNext : (current?.data?.e2ee||null);
+          if(current) current.data=await openData(current.data);
+          if(user?.id !== syncUserId) return false;
 
           let snapshot=JSON.parse(JSON.stringify(state));
           let baseline=cloudVersion();
@@ -2316,7 +2457,7 @@
             }
             const nextTime=new Date(Math.max(Date.now(),(Date.parse(current.updated_at)||0)+1)).toISOString();
             const result=await db.from("planner_data")
-              .update({data:snapshot,updated_at:nextTime})
+              .update({data:await sealData(snapshot,head),updated_at:nextTime})
               .eq("user_id",syncUserId).eq("updated_at",current.updated_at)
               .select("data, updated_at").maybeSingle();
             if(user?.id !== syncUserId) return false;
@@ -2331,7 +2472,7 @@
               return;
             }
             const inserted=await db.from("planner_data")
-              .insert({user_id:syncUserId,data:snapshot,updated_at:new Date().toISOString()})
+              .insert({user_id:syncUserId,data:await sealData(snapshot,head),updated_at:new Date().toISOString()})
               .select("data, updated_at").maybeSingle();
             if(user?.id !== syncUserId) return false;
             if(inserted.error) {
@@ -2397,7 +2538,7 @@
       const syncUserId = user.id;
       if (channel) db.removeChannel(channel);
       channel = db.channel("planner-sync")
-        .on("postgres_changes", { event: "*", schema: "public", table: "planner_data", filter: "user_id=eq." + syncUserId }, p => {
+        .on("postgres_changes", { event: "*", schema: "public", table: "planner_data", filter: "user_id=eq." + syncUserId }, async p => {
           if (user?.id !== syncUserId) return;
           if (p.eventType === "DELETE") {
             syncConflict = true;
@@ -2413,7 +2554,11 @@
             }
             return;
           }
-          state = p.new.data;
+          const revision = saveRevision;
+          let incoming;
+          try { incoming = await openData(p.new.data); } catch (e) { return; }
+          if (user?.id !== syncUserId || revision !== saveRevision) return;
+          state = incoming;
           setCloudVersion(p.new.updated_at);
           local();
           render();
@@ -2444,6 +2589,14 @@
         syncRefreshInFlight = true;
         const previousStatus = $("#sync").textContent;
         try {
+          if (!hasPendingLocal() && cloudVersion()) {
+            const { data, error } = await db.from("planner_data").select("updated_at").eq("user_id", user.id).maybeSingle();
+            if (!error && data && data.updated_at === cloudVersion()) {
+              render();
+              if (!channel) subscribe();
+              return;
+            }
+          }
           await cloudLoad();
           if (!channel) subscribe();
         } catch (e) {
@@ -2476,6 +2629,8 @@
       legacyDataCandidate = null;
       notifiedKeys = new Set();
       if (defaultPlannerState) state = JSON.parse(JSON.stringify(defaultPlannerState));
+      e2eeOn = false; e2eeNext = undefined;
+      document.querySelectorAll(".e2ee-box").forEach(box => box.close("no"));
       $("#app").classList.add("hide");
       $("#auth").classList.remove("hide");
     }
@@ -2555,7 +2710,9 @@
         $("#authmsg").textContent = "Supabase library did not load. Check internet and reload.";
         return;
       }
+      const recovering = /type=recovery/.test(location.hash);
       db = window.supabase.createClient(SUPABASE_URL, KEY);
+      if (recovering) setTimeout(newLoginPassword, 0);
       let { data } = await db.auth.getSession();
       if (data.session) await enter(data.session.user);
       db.auth.onAuthStateChange((ev, s) => {
@@ -2563,6 +2720,20 @@
         if (!s) resetUserSession();
       });
     }
+
+    async function newLoginPassword() {
+      const answer = await ask("Set a new login password", "", [{ label: "New password (6+ characters)", attrs: { minLength: 6, autocomplete: "new-password" } }], "Save", "Cancel");
+      if (!answer) return;
+      const { error } = await db.auth.updateUser({ password: answer[0] });
+      plannerAlert(error ? error.message : "Password changed.");
+    }
+    $("#forgot").onclick = async () => {
+      const email = $("#email").value.trim();
+      if (!email) { $("#authmsg").textContent = "Enter your email first."; return; }
+      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      $("#authmsg").textContent = error ? error.message : "If an account exists, a reset link has been sent to your email.";
+    };
+    $("#e2eeBtn").onclick = () => toggleE2ee().catch(() => plannerAlert("Encryption setting was not changed."));
 
     $("#authform").onsubmit = async e => {
       e.preventDefault();
@@ -2589,6 +2760,8 @@
 
     $("#logout").onclick = async () => {
       stopUserSync();
+      const uid = user?.id;
+      if (uid) await keyStore("readwrite", s => s.delete(uid)).catch(() => {});
       await db.auth.signOut();
       resetUserSession();
     };
@@ -2822,8 +2995,7 @@
       // New Quran activity tracking is handled by the Religious Activities module.
 
       let sessions = (state.tracking.reading || []).filter(x => x.date === $("#trackDate").value);
-      const readingTodayEl = $("#readingToday");
-      if (readingTodayEl) {
+      const readingTodayEl = $("#readingToday");      if (readingTodayEl) {
         readingTodayEl.textContent = sessions.length
           ? "Today: " + sessions.map(x => `${x.book} (${x.pages}p)`).join(", ")
           : "No reading sessions recorded for this date yet.";
@@ -3349,9 +3521,9 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       $("#v8ClassForm").onsubmit=e=>{e.preventDefault();let courseCode=$("#v8Code").value.trim();let c={id:editClass||uid(),course:courseCode,code:"",teacher:$("#v8Teacher").value.trim(),day:Number($("#v8Day").value),start:$("#v8Start").value,end:$("#v8End").value};if(c.end<=c.start){plannerAlert("End time must be later than start time.");return;}if(editClass){let i=state.v8.classes.findIndex(x=>x.id===editClass);if(i>=0)state.v8.classes[i]=c;}else state.v8.classes.push(c);editClass=null;$("#v8ClassForm").reset();$("#v8ClassForm").querySelector("button.primary").textContent="Add class";persist();renderClasses();};
       function renderBooks(){ensure();const books=state.v8.books;books.forEach(b=>{if(!Number.isFinite(Number(b.currentPage)))b.currentPage=state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0);if(Number(b.totalPages)>0&&Number(b.currentPage)>=Number(b.totalPages))b.done=true;});const active=books.filter(b=>!b.done);const completed=books.filter(b=>b.done);const dl=$("#savedBookOptions");if(dl)dl.innerHTML=active.map(b=>'<option value="'+safe(b.name)+'"></option>').join("");$("#activeBookSelect").innerHTML=active.map(b=>'<option value="'+b.id+'">'+safe(b.name)+'</option>').join("")||'<option value="">No books currently being read</option>';$("#v8BookList").innerHTML=active.map(b=>{const total=Number(b.totalPages)||0;const current=Math.max(0,Math.min(total||Infinity,Number.isFinite(Number(b.currentPage))?Number(b.currentPage):state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0)));b.currentPage=current;if(total&&current>=total)b.done=true;const pct=total?Math.min(100,Math.round(current/total*100)):0;return '<div class="prayerline v8-book-row"><div class="v8-book-info"><strong>'+safe(b.name)+'</strong><div class="row" style="gap:6px;margin-top:7px;align-items:center"><input type="number" min="0" max="'+total+'" value="'+current+'" data-v8current="'+b.id+'" aria-label="Current page" placeholder="Page" autocomplete="off" style="width:78px;min-height:38px"><span class="muted">/ '+total+' pages</span></div><span style="display:block;height:5px;background:var(--line);border-radius:8px;margin-top:7px;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:var(--ac)"></i></span></div><div class="v8-book-actions"><button type="button" data-v8plus="5" data-book="'+b.id+'">+5</button><button type="button" data-v8plus="10" data-book="'+b.id+'">+10</button><button type="button" data-v8total="'+b.id+'">Total</button><button type="button" data-v8bookdone="'+b.id+'">Done</button><button type="button" class="danger" data-v8bookdelete="'+b.id+'">Delete</button></div></div>';}).join("")||'<p class="muted">No books currently being read.</p>';$("#v8CompletedBooks").innerHTML=completed.map(b=>'<div class="prayerline"><span>'+safe(b.name)+'</span><details class="book-more"><summary aria-label="Book options">⋮</summary><button type="button" data-v8bookundo="'+b.id+'">Undo completion</button></details></div>').join("")||'<p class="muted">No completed books yet.</p>';document.querySelectorAll("[data-v8current]").forEach(input=>input.onchange=()=>{const b=books.find(x=>x.id===input.dataset.v8current);const n=Number(input.value);if(!b||!Number.isInteger(n)||n<0||n>Number(b.totalPages)){plannerAlert("Enter a page between 0 and the total pages.");renderBooks();return;}const delta=n-Number(b.currentPage||0);b.currentPage=n;if(delta>0){state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.readingLog.push({date:today(),book:b.name,pages:delta});}if(n>=Number(b.totalPages))b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8plus]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.book);if(!b)return;const old=Number(b.currentPage||0);b.currentPage=Math.min(Number(b.totalPages),old+Number(btn.dataset.v8plus));const delta=b.currentPage-old;if(delta>0){state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.readingLog.push({date:today(),book:b.name,pages:delta});}if(b.currentPage>=Number(b.totalPages))b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8total]").forEach(btn=>btn.onclick=async()=>{const b=books.find(x=>x.id===btn.dataset.v8total);if(!b)return;const raw=await plannerPrompt("Total pages in "+b.name+":",String(b.totalPages||""));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n<Number(b.currentPage||0)){plannerAlert("Total pages must be at least the current page.");return;}b.totalPages=n;persist();renderBooks();});document.querySelectorAll("[data-v8bookdone]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.v8bookdone);if(b){b.done=true;persist();renderBooks();}});document.querySelectorAll("[data-v8bookundo]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.v8bookundo);if(!b)return;b.done=false;if(Number(b.totalPages)>0&&Number(b.currentPage)>=Number(b.totalPages))b.currentPage=Math.max(0,Number(b.totalPages)-1);persist();renderBooks();});document.querySelectorAll("[data-v8bookdelete]").forEach(btn=>btn.onclick=async()=>{const b=books.find(x=>x.id===btn.dataset.v8bookdelete);if(!b)return;if(!(await plannerConfirm('Permanently delete "'+b.name+'" and all its reading history?')))return;state.v8.books=state.v8.books.filter(x=>x.id!==b.id);state.v8.readingLog=state.v8.readingLog.filter(x=>String(x.book||"").toLowerCase()!==b.name.toLowerCase());state.tracking.reading=state.tracking.reading.filter(x=>x.bookId!==b.id&&String(x.book||"").toLowerCase()!==b.name.toLowerCase());state.tasks=state.tasks.filter(t=>t.bookId!==b.id&&String(t.bookName||"").toLowerCase()!==b.name.toLowerCase());persist();renderBooks();stats();});}
       $("#v8BookForm").onsubmit=e=>{e.preventDefault();let n=$("#v8BookName").value.trim(),total=Number($("#v8BookTotal").value),start=Number($("#v8BookStart").value);if(state.v8.books.some(b=>b.name.toLowerCase()===n.toLowerCase())){plannerAlert("Book already exists.");return;}if(!Number.isInteger(total)||total<1){plannerAlert("Enter the book's total page count.");return;}if(!Number.isInteger(start)||start<0||start>total){plannerAlert("Current page must be between 0 and total pages.");return;}state.v8.books.push({id:uid(),name:n,category:$("#v8BookCat").value,totalPages:total,currentPage:start,done:start>=total});$("#v8BookForm").reset();$("#v8BookStart").value="0";persist();renderBooks();};
-      function renderShop(){let a=state.v8.shopping.filter(x=>!x.purchased),d=state.v8.shopping.filter(x=>x.purchased);const row=(x,isDone)=>'<div class="prayerline" '+(!isDone?'data-reorder-id="'+x.id+'"':'')+'><span>'+safe(x.name)+(isDone&&x.price?'<small class="muted" style="display:block">Price: '+safe(String(x.price))+'</small>':'')+'</span><span class="shop-actions"><button type="button" data-v8buy="'+x.id+'" aria-label="'+(isDone?"Undo purchase":"Mark purchased")+'" title="'+(isDone?"Undo":"Purchased")+'">'+(isDone?"↶":"✓")+'</button>'+(isDone?' <button type="button" data-v8price="'+x.id+'" aria-label="Edit price" title="Price">Price</button>':'')+' <button type="button" data-v8remove="'+x.id+'" aria-label="Delete item" title="Delete">×</button></span></div>';$("#v8Pending").innerHTML=a.map(x=>row(x,false)).join("")||'<p class="muted">Nothing to buy.</p>';$("#v8PurchasedCount").textContent=d.length?"("+d.length+")":"";$("#v8Purchased").innerHTML=d.map(x=>row(x,true)).join("")||'<p class="muted">Nothing purchased yet.</p>';document.querySelectorAll("[data-v8buy]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8buy);if(!x)return;if(!x.purchased){const p=await plannerPrompt("Price (optional). Leave blank to skip:","");if(p!==null&&p.trim())x.price=p.trim();x.purchased=true;x.purchasedOn=today();}else{x.purchased=false;x.purchasedOn="";}persist();renderShop();});document.querySelectorAll("[data-v8price]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8price);if(!x)return;const p=await plannerPrompt("Enter price (leave blank to remove):",String(x.price||""));if(p===null)return;x.price=p.trim();persist();renderShop();});enableLongPressReorder($("#v8Pending"), ".prayerline", ids => { const byId=new Map(state.v8.shopping.map(x=>[x.id,x])); const pending=ids.map(id=>byId.get(id)).filter(Boolean); const purchased=state.v8.shopping.filter(x=>x.purchased); state.v8.shopping=[...pending,...purchased]; persist(); });document.querySelectorAll("[data-v8remove]").forEach(b=>b.onclick=()=>{state.v8.shopping=state.v8.shopping.filter(z=>z.id!==b.dataset.v8remove);persist();renderShop();});}
+      function renderShop(){let a=state.v8.shopping.filter(x=>!x.purchased),d=state.v8.shopping.filter(x=>x.purchased&&(!x.purchasedOn||Date.parse(today())-Date.parse(x.purchasedOn)<=30*864e5));const row=(x,isDone)=>'<div class="prayerline" '+(!isDone?'data-reorder-id="'+x.id+'"':'')+'><span>'+safe(x.name)+(isDone&&x.price?'<small class="muted" style="display:block">Price: '+safe(String(x.price))+'</small>':'')+'</span><span class="shop-actions"><button type="button" data-v8buy="'+x.id+'" aria-label="'+(isDone?"Undo purchase":"Mark purchased")+'" title="'+(isDone?"Undo":"Purchased")+'">'+(isDone?"↶":"✓")+'</button>'+(isDone?' <button type="button" data-v8price="'+x.id+'" aria-label="Edit price" title="Price">Price</button>':'')+' <button type="button" data-v8remove="'+x.id+'" aria-label="Delete item" title="Delete">×</button></span></div>';$("#v8Pending").innerHTML=a.map(x=>row(x,false)).join("")||'<p class="muted">Nothing to buy.</p>';$("#v8PurchasedCount").textContent=d.length?"("+d.length+")":"";$("#v8Purchased").innerHTML=d.map(x=>row(x,true)).join("")||'<p class="muted">Nothing purchased yet.</p>';document.querySelectorAll("[data-v8buy]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8buy);if(!x)return;if(!x.purchased){const p=await plannerPrompt("Price (optional). Leave blank to skip:","");ensure();x=state.v8.shopping.find(z=>z.id===b.dataset.v8buy);if(!x)return;if(p!==null&&p.trim())x.price=p.trim();x.purchased=true;x.purchasedOn=today();}else{x.purchased=false;x.purchasedOn="";}persist();renderShop();});document.querySelectorAll("[data-v8price]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8price);if(!x)return;const p=await plannerPrompt("Enter price (leave blank to remove):",String(x.price||""));if(p===null)return;ensure();x=state.v8.shopping.find(z=>z.id===b.dataset.v8price);if(!x)return;x.price=p.trim();persist();renderShop();});enableLongPressReorder($("#v8Pending"), ".prayerline", ids => { const byId=new Map(state.v8.shopping.map(x=>[x.id,x])); const pending=ids.map(id=>byId.get(id)).filter(Boolean); const purchased=state.v8.shopping.filter(x=>x.purchased); state.v8.shopping=[...pending,...purchased]; persist(); });document.querySelectorAll("[data-v8remove]").forEach(b=>b.onclick=()=>{state.v8.shopping=state.v8.shopping.filter(z=>z.id!==b.dataset.v8remove);persist();renderShop();});}
       window.renderShoppingTab=()=>{ensure();renderShop();};
-      $("#v8ShopForm").onsubmit=e=>{e.preventDefault();let name=$("#v8Item").value.trim();if(!name)return;state.v8.shopping.push({id:uid(),name,purchased:false});$("#v8Item").value="";persist();renderShop();};
+      $("#v8ShopForm").onsubmit=e=>{e.preventDefault();let name=$("#v8Item").value.trim();if(!name)return;state.v8.shopping.unshift({id:uid(),name,purchased:false});$("#v8Item").value="";persist();renderShop();};
 function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       const oldTrack2=renderTracking;
       renderTracking=function(){
@@ -3391,77 +3563,136 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
       };
       const oldRender=render;render=function(){ensure();oldRender();const dl=$("#savedBookOptions");if(dl)dl.innerHTML=state.v8.books.filter(b=>!b.done).map(b=>'<option value="'+safe(b.name)+'"></option>').join("");if(!sec.classList.contains("hide"))renderAll();else renderClasses();};
       const renderTrackBeforeQuran=renderTracking;
-      let diaryActiveDate=$("#trackDate").value||today();
-      let diaryDraftDirty=false;
-      let diarySaveTimer=null;
+      let diaryActiveDate="",diaryOwner="",diaryDirty=false,diaryWatch=null;
+      const diaryBox=$("#diaryEntry"),diaryNote=t=>{$("#diaryStatus").textContent=t;};
       function normalizeDiaryEntries(){
         state.tracking=state.tracking||{};
         const raw=state.tracking.diary;
         if(raw&&typeof raw==="object"&&!Array.isArray(raw)) return raw;
-        if(typeof raw==="string"){
-          state.tracking.diary=raw?{[today()]:raw}:{};
-        }else if(Array.isArray(raw)){
-          const entries={};
-          raw.forEach(item=>{
-            if(item&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
-          });
-          state.tracking.diary=entries;
-        }else{
-          state.tracking.diary={};
-        }
-        return state.tracking.diary;
-      }
-      function commitDiaryEntry(date){
-        if(!diaryDraftDirty||!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))) return;
-        const entries=normalizeDiaryEntries();
-        entries[date]=$("#diaryEntry").value;
-        diaryDraftDirty=false;
-        persist();
+        const entries={};
+        if(typeof raw==="string"&&raw) entries[today()]=raw;
+        if(Array.isArray(raw)) raw.forEach(item=>{
+          if(item&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.date||""))) entries[item.date]=String(item.text??item.entry??"");
+        });
+        return state.tracking.diary=entries;
       }
       function renderDiary(){
-        if(diaryDraftDirty) commitDiaryEntry(diaryActiveDate);
-        const date=$("#trackDate").value||today();
+        const picker=$("#trackDate");
+        picker.max=today();
+        if(!picker.value||picker.value>today()) picker.value=today();
+        const owner=user?user.id:"";
+        if(owner!==diaryOwner){diaryOwner=owner;diaryDirty=false;diaryActiveDate="";}
+        const date=picker.value,moved=date!==diaryActiveDate;
+        if(moved){diaryDirty=false;clearInterval(diaryWatch);diaryNote("");}
         diaryActiveDate=date;
-        const entries=normalizeDiaryEntries();
-        $("#diaryDateLabel").textContent=new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-        $("#diaryEntry").value=entries[date]||"";
-        $("#diaryEntry").readOnly=false;
-        $("#diaryEntry").placeholder="Write your diary entry for this date…";
-        $("#diarySave").classList.toggle("hide",!/^\d{4}-\d{2}-\d{2}$/.test(date));
-        const font=state.tracking.diaryFont||"simple";
+        const saved=normalizeDiaryEntries()[date]||"";
+        // Never replace an unsaved draft, and never move the cursor for unchanged text.
+        if(!diaryDirty&&diaryBox.value!==saved) diaryBox.value=saved;
+        const editable=date===today()||diaryDirty;
+        diaryBox.readOnly=!editable;
+        diaryBox.placeholder=date===today()?"How was your day?":"";
+        $("#diarySave").classList.toggle("hide",!editable);
+        $("#diaryDelete").classList.toggle("hide",!editable||!saved);
+        const d=new Date(date+"T12:00:00");
+        $("#diaryDayName").textContent=d.toLocaleDateString("en-GB",{weekday:"long"});
+        $("#diaryDateLabel").textContent=d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+        const font=state.tracking.diaryFont||"serif";
         $("#diaryFont").value=font;
-        $("#diaryEntry").classList.toggle("font-serif",font==="serif");
-        $("#diaryEntry").classList.toggle("font-handwritten",font==="handwritten");
-        diaryDraftDirty=false;
+        diaryBox.classList.toggle("font-simple",font==="simple");
+        diaryBox.classList.toggle("font-handwritten",font==="handwritten");
       }
-      renderTracking=function(){renderTrackBeforeQuran();renderDailyQuran();renderDiary();};
-      $("#diaryEntry").addEventListener("input",()=>{
-        diaryDraftDirty=true;
-        clearTimeout(diarySaveTimer);
-        const draftDate=diaryActiveDate;
-        diarySaveTimer=setTimeout(()=>commitDiaryEntry(draftDate),700);
+      // "Saved ✓" only once the cloud copy holds exactly this text.
+      function watchCloud(date,text){
+        clearInterval(diaryWatch);
+        const owner=diaryOwner,started=Date.now();
+        const check=()=>{
+          if(!user||user.id!==owner||diaryDirty||diaryActiveDate!==date) return clearInterval(diaryWatch);
+          if((readCloudBase()?.tracking?.diary?.[date]??null)===text){diaryNote("Saved ✓");return clearInterval(diaryWatch);}
+          if(!navigator.onLine||Date.now()-started>8000) diaryNote("Saved locally");
+          if(Date.now()-started>120000) clearInterval(diaryWatch);
+        };
+        diaryWatch=setInterval(check,400);
+        if(!navigator.onLine) diaryNote("Saved locally");
+      }
+      function saveDiary(text=diaryBox.value){
+        const date=diaryActiveDate;
+        if(!user||diaryBox.readOnly) return false;
+        normalizeDiaryEntries()[date]=text;
+        diaryNote("Saving…");
+        persist();
+        let stored=false;
+        try{stored=JSON.parse(localStorage.getItem(userStorageKey("myplanner"))).tracking.diary[date]===text;}catch(e){}
+        if(!stored){diaryNote("Error: not saved on this device. Copy your text to keep it.");return false;}
+        diaryDirty=false;
+        renderDiary();
+        watchCloud(date,text);
+        return true;
+      }
+      function leaveDiary(next){
+        if(!diaryDirty) return next();
+        const box=$("#diaryAsk");
+        box.onclick=e=>{
+          const choice=e.target.dataset.ask;
+          if(!choice) return;
+          box.close();
+          if(choice==="cancel") return;
+          if(choice==="save"){if(!saveDiary()) return;}
+          else{diaryDirty=false;renderDiary();}
+          next();
+        };
+        box.showModal();
+      }
+      renderTracking=function(){renderTrackBeforeQuran();renderDiary();};
+      diaryBox.addEventListener("input",e=>{
+        if(diaryBox.readOnly) return;
+        diaryDirty=true;clearInterval(diaryWatch);diaryNote("Not saved yet");
+        // Phone keyboards have no Shift+Enter: keep the new line and save.
+        if(e.inputType==="insertLineBreak"&&matchMedia("(pointer:coarse)").matches) setTimeout(()=>saveDiary(),0);
       });
-      $("#diarySave").addEventListener("click",()=>{
-        clearTimeout(diarySaveTimer);
-        diaryDraftDirty=true;
-        commitDiaryEntry($("#trackDate").value||today());
+      diaryBox.addEventListener("keydown",e=>{
+        if(e.key!=="Enter"||e.shiftKey||e.isComposing||e.keyCode===229) return;
+        if(!e.metaKey&&!e.ctrlKey&&matchMedia("(pointer:coarse)").matches) return;
+        e.preventDefault();saveDiary();
+      });
+      diaryBox.addEventListener("focus",()=>{
+        if(!matchMedia("(pointer:coarse)").matches||diaryBox.readOnly) return;
+        document.body.classList.add("diary-typing");
+        setTimeout(fitDiary,300);
+      });
+      function fitDiary(){
+        if(!document.body.classList.contains("diary-typing")) return;
+        const h=window.visualViewport?visualViewport.height:innerHeight;
+        diaryBox.style.height=Math.max(120,h-170)+"px";
+        diaryBox.scrollIntoView({block:"start"});
+      }
+      window.visualViewport?.addEventListener("resize",fitDiary);
+      diaryBox.addEventListener("blur",()=>{document.body.classList.remove("diary-typing");diaryBox.style.height="";});
+      // Keeps the keyboard open and the cursor in place while tapping Save.
+      ["#diarySave","#diaryDelete"].forEach(id=>["pointerdown","mousedown"].forEach(t=>$(id).addEventListener(t,e=>e.preventDefault())));
+      $("#diarySave").addEventListener("click",()=>saveDiary());
+      $("#diaryDelete").addEventListener("click",async()=>{
+        const date=diaryActiveDate;
+        const ok=await showPlannerDialog({title:"Diary",message:"Delete this diary entry?",confirm:true,okText:"Delete"});
+        if(ok&&date===diaryActiveDate){diaryBox.value="";saveDiary("");}
       });
       $("#diaryFont").addEventListener("change",()=>{
         ensure();
         state.tracking.diaryFont=$("#diaryFont").value;
-        $("#diaryEntry").classList.toggle("font-serif",state.tracking.diaryFont==="serif");
-        $("#diaryEntry").classList.toggle("font-handwritten",state.tracking.diaryFont==="handwritten");
-        persist();
+        persist();renderDiary();
       });
       $("#trackDate").onchange=null;
       $("#trackDate").addEventListener("change",()=>{
-        clearTimeout(diarySaveTimer);
-        commitDiaryEntry(diaryActiveDate);
-        diaryActiveDate=$("#trackDate").value||today();
-        diaryDraftDirty=false;
-        renderTracking();
+        const picker=$("#trackDate");
+        const target=!picker.value||picker.value>today()?today():picker.value;
+        const go=()=>{picker.value=target;renderTracking();};
+        if(diaryDirty){picker.value=diaryActiveDate;leaveDiary(go);}else go();
       });
-      const oldSwitch=switchTab;switchTab=function(n){sec.classList.add("hide");oldSwitch(n);if(n==="track"){renderDailyQuran();}};
+      window.addEventListener("beforeunload",e=>{if(diaryDirty&&user){e.preventDefault();e.returnValue="";}});
+      const oldSwitch=switchTab;switchTab=function(n){
+        const go=()=>{sec.classList.add("hide");oldSwitch(n);};
+        if(n!=="track"&&!$("#track").classList.contains("hide")) leaveDiary(go);else go();
+      };
+      const oldLogout=$("#logout").onclick;$("#logout").onclick=()=>leaveDiary(oldLogout);
       ensure();
       defaultPlannerState = JSON.parse(JSON.stringify(state));
       renderDiary();setInterval(()=>{if(user&&state.v8&&state.v8.routineEnabled){let n=new Date(),t=pad(n.getHours())+":"+pad(n.getMinutes()),c=state.v8.classes.filter(x=>x.day===n.getDay()&&x.start<=t&&x.end>t);let el=$("#v8CurrentClass");if(!c.length&&el)el.remove();else if(c.length&&!el)renderClasses();}},30000);
