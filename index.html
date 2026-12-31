@@ -618,6 +618,13 @@
     .today-completed-card{padding:8px 4px;color:var(--mu);font-size:13px}.today-completed-card summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:40px}.today-completed-card summary::-webkit-details-marker{display:none}.today-completed-card .done-chevron{margin-left:auto;font-size:20px}.today-completed-card[open] .done-chevron{transform:rotate(90deg)}.today-completed-card #completed{padding:0 10px 8px}
     .quick-add-chips{display:flex;gap:8px;margin-top:2px}.quick-chip{min-height:44px;padding:0 16px;border-radius:99px;font-size:13px}.quick-chip.active{background:var(--ac-soft);border-color:var(--ac);color:var(--ac);font-weight:600}.sheet-handle{display:none}
     @media(max-width:600px){#quickAddCard:not(.hide){left:0;right:0;bottom:0;border-radius:20px 20px 0 0;margin:0;max-width:none;max-height:calc(100dvh - 12px);padding:10px 16px max(20px,env(safe-area-inset-bottom))}.sheet-handle{display:block;width:36px;height:4px;border-radius:2px;background:var(--bd);margin:0 auto 14px}#quickAddCard .activity-label input{height:52px;border:1.5px solid var(--ac);border-radius:14px;font-size:17px;background:#fff}#quickAddCard .quick-add-chips{margin-top:10px}#quickAddCard #submitTask{height:52px;border-radius:14px;margin-top:2px}.today-heading{padding-top:8px}}
+    /* Install app banner — isolated addition; existing planner styles remain unchanged. */
+    .install-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;margin:8px 0 10px;background:var(--ac-soft);border:1px solid #99c9c2;border-radius:13px}
+    .install-banner .install-copy{min-width:0;flex:1}
+    .install-banner strong{display:block;font-size:13px;color:var(--tx)}
+    .install-banner small{display:block;font-size:11px;color:var(--mu);margin-top:2px}
+    .install-banner button{flex:none;padding:8px 12px;font-size:12px}
+
     /* Notification Permission Banner */
     .notif-banner {
       background: var(--ac-soft);
@@ -928,6 +935,11 @@
         <div style="display:flex;align-items:center;gap:8px"><button type="button" id="backupDataBtn" style="padding:6px 9px;font-size:12px">Backup</button><button type="button" id="mergeLegacyBtn" class="hide" style="padding:6px 9px;font-size:12px">Merge local data</button><button type="button" id="installAppBtn" class="primary hide" style="padding:6px 10px;font-size:12px">Install app</button><span class="sync-pill" id="sync">Connecting…</span></div>
       </header>
 
+      <section id="installBanner" class="install-banner hide" aria-label="Install My Planner">
+        <div class="install-copy"><strong>Install My Planner</strong><small id="installBannerHelp">Add it to your device for quick access.</small></div>
+        <button type="button" class="primary" id="installBannerBtn">Install app</button>
+      </section>
+
       <!-- Notification Prompt (shows only if not yet granted) -->
       <div id="notifBanner" class="notif-banner hide">
         <span>🔔 Enable alerts for upcoming tasks?</span>
@@ -1134,12 +1146,44 @@
   <div id="plannerToast" class="planner-toast hide" role="status" aria-live="polite"></div>
 
   <script>
-    // Installable PWA support for Android and desktop Chromium browsers
+    // Installable PWA support and visible install banner.
     let deferredInstallPrompt = null;
     const installAppBtn = document.getElementById("installAppBtn");
-    window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); deferredInstallPrompt = event; installAppBtn.classList.remove("hide"); });
-    installAppBtn.addEventListener("click", async () => { if (!deferredInstallPrompt) return; deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; installAppBtn.classList.add("hide"); });
-    window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; installAppBtn.classList.add("hide"); });
+    const installBanner = document.getElementById("installBanner");
+    const installBannerBtn = document.getElementById("installBannerBtn");
+    const installBannerHelp = document.getElementById("installBannerHelp");
+    const isPlannerInstalled = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    const showInstallBanner = () => {
+      if (isPlannerInstalled()) { installBanner.classList.add("hide"); installAppBtn.classList.add("hide"); return; }
+      installBanner.classList.remove("hide");
+      installAppBtn.classList.add("hide");
+      if (!deferredInstallPrompt) {
+        installBannerBtn.textContent = "How to install";
+        installBannerHelp.textContent = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+          ? "Use Share, then Add to Home Screen."
+          : "Add it to your device from your browser menu.";
+      } else {
+        installBannerBtn.textContent = "Install app";
+        installBannerHelp.textContent = "Add it to your device for quick access.";
+      }
+    };
+    window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); deferredInstallPrompt = event; showInstallBanner(); });
+    installBannerBtn.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        showInstallBanner();
+      } else {
+        const help = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+          ? "To install My Planner: tap Share, then choose Add to Home Screen."
+          : "To install My Planner: open your browser menu (⋮) and choose Install app or Add to Home screen.";
+        window.alert(help);
+      }
+    });
+    installAppBtn.addEventListener("click", () => installBannerBtn.click());
+    window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; installBanner.classList.add("hide"); installAppBtn.classList.add("hide"); });
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showInstallBanner); else showInstallBanner();
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker registration failed:", err)); }); }
     const SUPABASE_URL = "https://qapcnluskmyfewssbsfi.supabase.co";
     const KEY = "sb_publishable_eWl1rL4m_F6VUtFFTubUfw_ZRWo1pgk";
