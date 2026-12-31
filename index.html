@@ -207,7 +207,7 @@
     select:focus {
       outline: 2px solid #99c9c2;
       outline-offset: 1px;
-      background: #fff;
+      background: var(--card);
     }
 
     label {
@@ -899,6 +899,74 @@
     .e2ee-box input{width:100%;font-size:16px;margin:4px 0 10px}
     .e2ee-box div{display:flex;gap:8px}.e2ee-box button{flex:1;min-height:44px}
   </style>
+  <style id="polish">
+    /* Spacing and look only. Today, Up Next and Religious Activities are left as they are. */
+    #app #progress .card, #app #shopping .card, #app #classPage .card, #app #v8modules .card:not(#v8religion) { padding:18px !important; margin:14px 0 !important; border-radius:20px; box-shadow:0 6px 20px rgba(20,40,35,.06); }
+    #app #track > .card { border-radius:20px; box-shadow:0 6px 20px rgba(20,40,35,.06); }
+    #app #progress h2, #app #shopping h2, #app #classPage h2, #app #v8modules .card:not(#v8religion) h2 { font-size:12px; letter-spacing:.08em; margin-bottom:10px; }
+    #app #progress [data-range] { min-height:44px; border-radius:12px; }
+    #app #progress #progressGroups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; overflow:visible; padding:0; }
+    #app #progress #progressGroups button { min-height:48px; padding:10px 12px; font-size:13px; border-radius:14px; text-align:left; white-space:normal; }
+    #app #progress .health-summary { gap:12px; margin-top:14px; }
+    #app #progress .health-metric { padding:14px; border-radius:16px; gap:6px; }
+    #app #progress .health-metric span { font-size:12px; }
+    #app #progress .health-metric strong { font-size:21px; color:var(--ac); }
+    #app #progress .health-metric.reading-average { background:var(--ac-soft); border-color:var(--ac); }
+    #app #progress .salat-summary { gap:16px; margin-top:12px; }
+    #app #progress .salat-counts { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    #app #progress .salat-counts > span { display:flex; flex-direction:column; align-items:center; padding:12px 6px; border:1px solid var(--bd); border-radius:16px; }
+    #app #progress .salat-counts strong { font-size:22px; color:var(--ac); margin:4px 0 0; }
+    #app #progress .stat { margin:12px 0; gap:10px; }
+    #app #progress .bar { height:9px; }
+    #app #shopping .prayerline { padding:11px 2px; gap:10px; }
+    #app #shopping .shop-purchased { margin-top:16px; }
+    #app #v8modules #v8Tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+    #app #v8modules #v8Tabs button { min-height:52px; border-radius:14px; padding:8px 6px; font-size:12px; white-space:normal; }
+    #app #v8modules #v8Tabs button.hide { display:none; }
+    .future-day { margin-top:16px; }
+    .future-day h3 { font-size:13px; color:var(--ac); margin:0 0 8px; }
+    .future-item { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:13px 14px; margin-bottom:8px; border:1px solid var(--bd); border-radius:14px; background:var(--bg); }
+    .future-item strong { min-width:0; overflow-wrap:anywhere; }
+    .future-item span { flex:none; font-size:12px; color:var(--mu); }
+  </style>
+<style id="polish2">
+.hi svg{width:15px;height:15px;vertical-align:-3px;margin-right:6px;color:var(--ac)}
+#app nav.bottom-nav{background:var(--card)}
+.bottom-nav .ico{display:grid;place-items:center;width:46px;height:28px;margin:0 auto;border-radius:99px}
+.bottom-nav .ico svg{width:22px;height:22px}
+.bottom-nav .on .ico{background:var(--ac-soft);color:var(--ac)}
+.bottom-nav button.on{background:transparent;color:var(--ac)}
+#app #progress .card{padding:10px !important;margin:8px 0 !important;border-radius:18px}
+#app #progress h2{margin-bottom:6px}
+#app #progress [data-range]{min-height:38px;padding:6px}
+#app #progress #progressGroups{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:0 !important}
+#app #progress #progressGroups button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:6px 2px;text-align:center;font-size:10.5px;line-height:1.15}
+#progressGroups svg{width:21px;height:21px;flex:none}
+#app #progress .health-summary{gap:7px;margin-top:6px}
+#app #progress .health-metric{padding:9px 11px;gap:2px}
+#app #progress .health-metric strong{font-size:18px}
+#app #progress .salat-summary{gap:8px;margin-top:4px}
+#app #progress .salat-counts>span{padding:7px 4px}
+#app #progress .stat{margin:7px 0}
+#app #accountSettingsCard{padding:14px 14px 8px !important}
+#app #accountSettingsCard>div{gap:0 !important}
+#app #accountSettingsCard>div:last-of-type{display:flex !important;flex-direction:column;gap:0 !important;margin:0 !important}
+#app #accountSettingsCard>div>label,#app #accountSettingsCard>div:first-of-type>div,#app #accountSettingsCard button{display:flex;align-items:center;justify-content:flex-start !important;gap:12px !important;width:100%;min-height:54px !important;margin:0;padding:8px 2px !important;border:0 !important;border-bottom:1px solid var(--bd) !important;border-radius:0 !important;background:transparent;font-size:14px !important;font-weight:500;color:var(--tx);text-align:left}
+#app #accountSettingsCard .v8-switch{margin-left:auto}
+#app #accountSettingsCard #themeSelect{margin-left:auto;width:118px !important}
+#app #accountSettingsCard #logout{color:var(--danger);border-bottom:0 !important}
+#accountSettingsCard>div>label::before,#accountSettingsCard>div:first-of-type>div::before,#accountSettingsCard button::before{content:"";width:20px;height:20px;flex:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#openLifeModules::after{content:"\203A";margin-left:auto;font-size:22px;color:var(--mu)}
+#app #track .card:has(.diary-page){padding:8px !important;margin-inline:-6px}
+#app .diary-page{padding:10px 8px}
+#app .diary-paper:not(:focus){height:clamp(190px,30vh,300px)}
+#app #diaryEntry{padding-left:8px}
+#accountSettingsCard>div>label{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 3v2M12 19v2M3 12h2M19 12h2'/%3E%3C/svg%3E")}
+#accountSettingsCard>div:first-of-type>div{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'%3E%3Cpath d='M12 7c-2-2-5-2.500-8.500-2v13c3.500-.500 6.500 0 8.500 2 2-2 5-2.500 8.500-2V5c-3.500-.500-6.500 0-8.500 2zM12 7v13'/%3E%3C/svg%3E")}
+#openLifeModules{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'%3E%3Cpath d='M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'/%3E%3C/svg%3E")}
+#e2eeBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2.5'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E%3C/svg%3E")}
+#logout{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'%3E%3Cpath d='M10 4H5v16h5M14 8l4 4-4 4M18 12H9'/%3E%3C/svg%3E")}
+</style>
 </head>
 <body>
   <main>
@@ -980,7 +1048,7 @@
         <div id="trackReligiousContent" class="hide">
           <div class="card" id="trackSalatCard">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <h2>🤲 Salat</h2>
+              <h2><span class="hi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10z"/></svg></span>Salat</h2>
               <span id="salatCount" class="muted" style="font-weight:600;color:var(--ac)">0/5</span>
             </div>
             <div id="prayerChecks"></div>
@@ -989,14 +1057,14 @@
 
         <div class="card" id="waterIntakeCard">
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h2>💧 Water intake</h2>
+            <h2><span class="hi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z"/></svg></span>Water intake</h2>
             <span id="waterValue" class="muted" style="font-weight: 600; color: var(--ac);">0 L</span>
           </div>
           <div class="quick" id="waterChoices"></div>
         </div>
 
         <div class="card">
-          <h2>😴 Sleep</h2>
+          <h2><span class="hi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.8"/></svg></span>Sleep</h2>
                     <div class="quick duration-options" id="sleepChoices">
             <button type="button" data-sleep-hours="3">3h</button>
             <button type="button" data-sleep-hours="4">4h</button>
@@ -1009,7 +1077,7 @@
         </div>
 
         <div class="card">
-          <h2>🌙 Nap</h2>
+          <h2><span class="hi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10z"/></svg></span>Nap</h2>
           
           <div class="quick duration-options" id="napChoices">
             <button type="button" data-nap-minutes="10">10m</button>
@@ -1021,7 +1089,7 @@
         </div>
 
         <div class="card">
-          <h2>🏃 Exercise & movement</h2>
+          <h2><span class="hi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="4.500" r="1.800"/><path d="m7 21 3.500-5 3 2v4M10.500 16 12 9l-4 2v3M12 9l3 4h4"/></svg></span>Exercise & movement</h2>
           <div class="quick" id="exerciseChoices"></div>
           <p id="exerciseValue" class="muted" style="margin-top: 8px; margin-bottom: 0;">Nothing recorded yet</p>
         </div>
@@ -1115,11 +1183,11 @@
 
       <!-- Fixed Bottom Navigation -->
       <nav class="bottom-nav">
-        <button class="on" data-tab="today"><span class="ico">📅</span><span>Today</span></button>
-        <button data-tab="class"><span class="ico">🎓</span><span>Class</span></button>
-        <button data-tab="track"><span class="ico">✅</span><span>Track</span></button>
-        <button data-tab="shopping"><span class="ico">🛒</span><span>Shopping</span></button>
-        <button data-tab="progress"><span class="ico">📊</span><span>Progress</span></button>
+        <button class="on" data-tab="today"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></span><span>Today</span></button>
+        <button data-tab="class"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11.5V16c3 2.7 8 2.7 11 0v-4.500M21.500 9v5"/></svg></span><span>Class</span></button>
+        <button data-tab="track"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.300 12.300 2.500 2.500 5-5.300"/></svg></span><span>Track</span></button>
+        <button data-tab="shopping"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.500 8h13l-1 12.500h-11z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></span><span>Shopping</span></button>
+        <button data-tab="progress"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20V9.500"/></svg></span><span>Progress</span></button>
       </nav>
       <button type="button" id="addFab" aria-label="Add activity">+</button>
     </section>
@@ -1246,13 +1314,13 @@
     let legacyDataCandidate = null;
 
     const GROUPS = {
-      salat: { label: "🤲 Salat", cats: ["namaz"], hint: "Track each of the five daily prayers separately" },
-      health: { label: "💪 Health", cats: ["health"], hint: "Water, sleep, naps, exercise and movement" },
-      academic: { label: "🎓 Academics", cats: ["class"], hint: "Class attendance" },
-      religious: { label: "🕌 Religious Activities", cats: [], hint: "Morning and before-sleep Quran and Adhkar" },
-      books: { label: "📖 Reading", cats: ["book", "ir", "history", "rel"], hint: "Books, International Relations, History and religious reading" },
-      other: { label: "🌱 Others", cats: ["food", "fam", "other"], hint: "Completed activities" },
-      shopping: { label: "🛒 Shopping", cats: [], hint: "Purchased items and spending" }
+      salat: { label: "Salat", cats: ["namaz"], hint: "Track each of the five daily prayers separately" },
+      health: { label: "Health", cats: ["health"], hint: "Water, sleep, naps, exercise and movement" },
+      academic: { label: "Academics", cats: ["class"], hint: "Class attendance" },
+      religious: { label: "Religious Activities", cats: [], hint: "Morning and before-sleep Quran and Adhkar" },
+      books: { label: "Reading", cats: ["book", "ir", "history", "rel"], hint: "Books, International Relations, History and religious reading" },
+      other: { label: "Others", cats: ["food", "fam", "other"], hint: "Completed activities" },
+      shopping: { label: "Shopping", cats: [], hint: "Purchased items and spending" }
     };
 
     // Initialize category dropdown & date
@@ -1662,6 +1730,7 @@
       }
 
       stats();
+      if(window.renderFuturePlan)window.renderFuturePlan();
       if(window.syncTrackReligionPlacement)window.syncTrackReligionPlacement();
     }
 
@@ -2185,17 +2254,18 @@
 
       $("#stathead").textContent = g.label + " · " + label;
       $("#groupSummary").innerHTML = summary;
-      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health" || progressGroup === "books" || progressGroup === "academic" || progressGroup === "religious") ? "" : (rows.length
+      $("#stats").innerHTML = (progressGroup === "salat" || progressGroup === "health" || progressGroup === "books" || progressGroup === "academic" || progressGroup === "religious" || progressGroup === "shopping" || progressGroup === "other") ? "" : (rows.length
         ? rows.map(([n, a, b]) => `<div class="stat"><span>${n}</span><div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span>${a}/${b}</span></div>`).join("")
         : '<p class="muted">No records in this period yet.</p>');
     }
 
     function renderProgressGroups() {
+      const PICONS={salat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10z"/></svg>',health:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-8-4.700-8-10.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15.300 12 20 12 20z"/></svg>',academic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11.5V16c3 2.7 8 2.7 11 0v-4.500M21.500 9v5"/></svg>',religious:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-2-2-5-2.500-8.500-2v13c3.500-.500 6.500 0 8.500 2 2-2 5-2.500 8.500-2V5c-3.500-.500-6.500 0-8.500 2zM12 7v13"/></svg>',books:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500h12.500v17H6a2 2 0 0 1 0-4h12.500M4 18.500v-13a2 2 0 0 1 2-2"/></svg>',other:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.500 2.500 5.500 6 .700-4.500 4 1.300 6-5.300-3.100-5.300 3.100 1.300-6-4.500-4 6-.700z"/></svg>',shopping:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.500 8h13l-1 12.500h-11z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>'};
       const religiousEnabled=!!(state.v8&&state.v8.religiousActivitiesEnabled===true);
       const visibleGroups=Object.entries(GROUPS).filter(([k])=>(k!=="salat"&&k!=="religious")||religiousEnabled);
       if(!religiousEnabled&&(progressGroup==="salat"||progressGroup==="religious"))progressGroup="health";
       $("#progressGroups").innerHTML = visibleGroups
-        .map(([k, g]) => `<button class="${progressGroup === k ? 'on' : ''}" data-pgroup="${k}">${g.label}</button>`)
+        .map(([k, g]) => `<button class="${progressGroup === k ? 'on' : ''}" data-pgroup="${k}">${PICONS[k]||""}<span>${g.label}</span></button>`)
         .join("");
       document.querySelectorAll("[data-pgroup]").forEach(b => b.onclick = () => {
         progressGroup = b.dataset.pgroup;
@@ -3256,8 +3326,9 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
 }
 `;document.head.appendChild(routineStyle);
       const sec=document.createElement("section");sec.id="v8modules";sec.className="hide";
-      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="books">📚 Library</button><button data-v8="religion" id="v8ReligionTab">🤲 Religious Activities</button></div></div>'+
+      sec.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>My Planner · Life Modules</h2><p class="muted">Academic, reading and personal management.</p></div><button id="v8Back" type="button">Back</button></div><div class="quick" id="v8Tabs"><button data-v8="future">Future Plan</button><button data-v8="religion" id="v8ReligionTab">Religious Activities</button><button data-v8="books">Library</button></div></div>'+
       '<div class="card v8page" id="v8classes"><h2>Class Routine</h2><div class="v8-routine-toggle"><span>Classes On/Off</span><label class="v8-switch" for="v8Enabled"><input id="v8Enabled" type="checkbox"><i aria-hidden="true"></i></label></div><form id="v8ClassForm" class="grid"><label>Course Code<input id="v8Code" required maxlength="60" placeholder="e.g. NAME 101"></label><label>Teacher<input id="v8Teacher" maxlength="100" placeholder="Teacher name"></label><div class="row-2"><label>Day<select id="v8Day">'+days.map(d=>'<option value="'+d[1]+'">'+d[0]+'</option>').join("")+'</select></label><label>Start<select id="v8Start" required><option value="">Select start</option>'+Array.from({length:9},(_,i)=>{const h=8+i;return '<option value="'+pad(h)+':00">'+((h%12)||12)+":00 "+(h<12?"AM":"PM")+'</option>'}).join("")+'</select></label></div><div class="row-2"><label>End<select id="v8End" required><option value="">Select end</option>'+Array.from({length:9},(_,i)=>{const h=9+i;return '<option value="'+pad(h)+':00">'+((h%12)||12)+":00 "+(h<12?"AM":"PM")+'</option>'}).join("")+'</select></label><button class="primary">Add class</button></div></form><div id="v8Routine"></div><h3>Today</h3><div id="v8Today"></div></div>'+
+      '<div class="card v8page hide" id="v8future"><h2>Future Plan</h2><div id="v8FutureList"></div></div>'+
       '<div class="card v8page hide" id="v8books"><h2>Library</h2><form id="v8BookForm" class="grid" autocomplete="off"><label>Book name<input id="v8BookName" required autocomplete="off"></label><label>Category<select id="v8BookCat"><option>Academic</option><option>General Reading</option><option>International Relations</option><option>History</option><option>Religion</option><option>Fiction</option><option>Biography</option><option>Other</option></select></label><label>Total pages<input id="v8BookTotal" type="number" min="1" step="1" required placeholder="Total pages" autocomplete="off"></label><label>Current page (where you are now)<input id="v8BookStart" type="number" min="0" step="1" value="0" required placeholder="Starting page" autocomplete="off"></label><button class="primary">Add Book</button></form><h3>Currently Reading</h3><div id="v8BookList"></div><h3 style="margin-top:18px">Completed Books</h3><div id="v8CompletedBooks"></div></div>'+
       '<div class="card v8page hide" id="v8religion"><h2>Religious Activities</h2><div class="quick" id="religionModes"><button type="button" data-rmode="morning" class="on">Morning</button><button type="button" data-rmode="before_sleep">Before Sleep</button></div><div id="religionSummary" class="info" style="margin-top:8px"></div><div id="religionSurahList"></div><div id="religionAdhkarList"></div><details class="religion-add-details"><summary>＋ Add Adhkar</summary><form id="religionAdhkarForm" class="grid"><label>Arabic<textarea id="religionAdhkarArabic" class="quran-arabic" dir="rtl" lang="ar" rows="3" required maxlength="5000"></textarea></label><label>বাংলা অর্থ<textarea id="religionAdhkarMeaning" rows="3" maxlength="5000"></textarea></label><label>Routine<select id="religionAdhkarSlot"><option value="morning">Morning</option><option value="before_sleep">Before Sleep</option></select></label><label>Repeat<select id="religionAdhkarRepeat"><option value="daily">Every day</option><option value="friday">Fridays only</option></select></label><button class="primary">Save Adhkar</button></form></details><h3 style="margin-top:14px">Hidden Adhkar</h3><div id="religionHiddenAdhkar"></div><p class="muted" style="font-size:11px;margin-top:10px">Quran text: QUL IndoPak Nastaleeq script. Matching QUL Nastaleeq font is loaded for the reader.</p></div>'+
       '';
@@ -3265,9 +3336,9 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       const classPage=document.createElement("section");classPage.id="classPage";classPage.className="hide";classPage.appendChild($("#v8classes"));$("#app").insertBefore(classPage,sec);
       window.renderClassModule=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8classes").classList.remove("hide");renderClasses();};
       const openBtn=$("#openLifeModules");openBtn.onclick=openModules;
-      function openModules(){if($("#v8religion")){$("#v8modules").appendChild($("#v8religion"));$("#v8religion").classList.add("hide");}["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));const cp=$("#classPage");if(cp)cp.classList.add("hide");sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8books").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="books"));renderBooks();}
+      function openModules(){if($("#v8religion")){$("#v8modules").appendChild($("#v8religion"));$("#v8religion").classList.add("hide");}["today","track","shopping","progress"].forEach(id=>$("#"+id).classList.add("hide"));const cp=$("#classPage");if(cp)cp.classList.add("hide");sec.classList.remove("hide");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("on"));document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8future").classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(b=>b.classList.toggle("on",b.dataset.v8==="future"));renderFuturePlan();}
       $("#v8Back").onclick=()=>switchTab("progress");
-      document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.v8==="religion")renderReligion();});
+      document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".v8page").forEach(p=>p.classList.add("hide"));$("#v8"+b.dataset.v8).classList.remove("hide");document.querySelectorAll("[data-v8]").forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.v8==="religion")renderReligion();if(b.dataset.v8==="future")renderFuturePlan();if(b.dataset.v8==="books")renderBooks();});
       /* Religious Activities — user-scoped completion + custom adhkar. Quran text is loaded from the supplied QUL IndoPak Nastaleeq ayah dataset. */
       let religionMode="morning", quranLines=null, quranLoadPromise=null, religionReaderKey=null, religionFontPromise=null;
       const defaultAdhkar=[
@@ -3316,10 +3387,11 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
         {key:"kursi_evening",name:"Ayatul Kursi",surah:2,startAyah:255,count:1,slot:"before_sleep",excerpt:true},
         {key:"amana_rasul",name:"Amanar Rasul",surah:2,startAyah:285,count:2,slot:"before_sleep",excerpt:true}
       ];
+      function quranFile(name){const get=u=>fetch(u,{cache:"force-cache"}).then(r=>{if(!r.ok)throw new Error("Quran file unavailable (HTTP "+r.status+")");return r;});return get("./quran/"+name).catch(()=>get("https://raw.githubusercontent.com/fahadulislamishere-creator/my-planner/main/quran/"+name));}
       function loadQuranText(){
         if(quranLines)return Promise.resolve(quranLines);
         if(!quranLoadPromise){
-          quranLoadPromise=fetch("./quran/religion-quran.json.gz.b64",{cache:"force-cache"})
+          quranLoadPromise=quranFile("religion-quran.json.gz.b64")
             .then(async response=>{
               if(!response.ok)throw new Error("Arabic Quran dataset unavailable (HTTP "+response.status+")");
               const encoded=(await response.text()).replace(/\s+/g,"");
@@ -3388,7 +3460,7 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       $("#religionAdhkarForm").onsubmit=e=>{e.preventDefault();const arabic=$("#religionAdhkarArabic").value.trim();if(!arabic)return;state.v8.religious.adhkar.push({id:uid(),arabic,meaning:$("#religionAdhkarMeaning").value.trim(),slot:$("#religionAdhkarSlot").value,repeat:$("#religionAdhkarRepeat").value});$("#religionAdhkarForm").reset();persist();renderReligion();};
       function loadReligionFont(){
         if(religionFontPromise)return religionFontPromise;
-        religionFontPromise=fetch("./quran/indopak-religion.woff2.b64",{cache:"force-cache"})
+        religionFontPromise=quranFile("indopak-religion.woff2.b64")
           .then(response=>{if(!response.ok)throw new Error("Local IndoPak font unavailable (HTTP "+response.status+")");return response.text();})
           .then(encoded=>{
             let binary;
@@ -3521,10 +3593,23 @@ const routineStyle=document.createElement("style");routineStyle.textContent=`
       $("#v8ClassForm").onsubmit=e=>{e.preventDefault();let courseCode=$("#v8Code").value.trim();let c={id:editClass||uid(),course:courseCode,code:"",teacher:$("#v8Teacher").value.trim(),day:Number($("#v8Day").value),start:$("#v8Start").value,end:$("#v8End").value};if(c.end<=c.start){plannerAlert("End time must be later than start time.");return;}if(editClass){let i=state.v8.classes.findIndex(x=>x.id===editClass);if(i>=0)state.v8.classes[i]=c;}else state.v8.classes.push(c);editClass=null;$("#v8ClassForm").reset();$("#v8ClassForm").querySelector("button.primary").textContent="Add class";persist();renderClasses();};
       function renderBooks(){ensure();const books=state.v8.books;books.forEach(b=>{if(!Number.isFinite(Number(b.currentPage)))b.currentPage=state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0);if(Number(b.totalPages)>0&&Number(b.currentPage)>=Number(b.totalPages))b.done=true;});const active=books.filter(b=>!b.done);const completed=books.filter(b=>b.done);const dl=$("#savedBookOptions");if(dl)dl.innerHTML=active.map(b=>'<option value="'+safe(b.name)+'"></option>').join("");$("#activeBookSelect").innerHTML=active.map(b=>'<option value="'+b.id+'">'+safe(b.name)+'</option>').join("")||'<option value="">No books currently being read</option>';$("#v8BookList").innerHTML=active.map(b=>{const total=Number(b.totalPages)||0;const current=Math.max(0,Math.min(total||Infinity,Number.isFinite(Number(b.currentPage))?Number(b.currentPage):state.tracking.reading.filter(x=>x.bookId===b.id).reduce((n,x)=>n+(+x.pages||0),0)));b.currentPage=current;if(total&&current>=total)b.done=true;const pct=total?Math.min(100,Math.round(current/total*100)):0;return '<div class="prayerline v8-book-row"><div class="v8-book-info"><strong>'+safe(b.name)+'</strong><div class="row" style="gap:6px;margin-top:7px;align-items:center"><input type="number" min="0" max="'+total+'" value="'+current+'" data-v8current="'+b.id+'" aria-label="Current page" placeholder="Page" autocomplete="off" style="width:78px;min-height:38px"><span class="muted">/ '+total+' pages</span></div><span style="display:block;height:5px;background:var(--line);border-radius:8px;margin-top:7px;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:var(--ac)"></i></span></div><div class="v8-book-actions"><button type="button" data-v8plus="5" data-book="'+b.id+'">+5</button><button type="button" data-v8plus="10" data-book="'+b.id+'">+10</button><button type="button" data-v8total="'+b.id+'">Total</button><button type="button" data-v8bookdone="'+b.id+'">Done</button><button type="button" class="danger" data-v8bookdelete="'+b.id+'">Delete</button></div></div>';}).join("")||'<p class="muted">No books currently being read.</p>';$("#v8CompletedBooks").innerHTML=completed.map(b=>'<div class="prayerline"><span>'+safe(b.name)+'</span><details class="book-more"><summary aria-label="Book options">⋮</summary><button type="button" data-v8bookundo="'+b.id+'">Undo completion</button></details></div>').join("")||'<p class="muted">No completed books yet.</p>';document.querySelectorAll("[data-v8current]").forEach(input=>input.onchange=()=>{const b=books.find(x=>x.id===input.dataset.v8current);const n=Number(input.value);if(!b||!Number.isInteger(n)||n<0||n>Number(b.totalPages)){plannerAlert("Enter a page between 0 and the total pages.");renderBooks();return;}const delta=n-Number(b.currentPage||0);b.currentPage=n;if(delta>0){state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.readingLog.push({date:today(),book:b.name,pages:delta});}if(n>=Number(b.totalPages))b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8plus]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.book);if(!b)return;const old=Number(b.currentPage||0);b.currentPage=Math.min(Number(b.totalPages),old+Number(btn.dataset.v8plus));const delta=b.currentPage-old;if(delta>0){state.v8.readingLog=Array.isArray(state.v8.readingLog)?state.v8.readingLog:[];state.v8.readingLog.push({date:today(),book:b.name,pages:delta});}if(b.currentPage>=Number(b.totalPages))b.done=true;persist();renderBooks();});document.querySelectorAll("[data-v8total]").forEach(btn=>btn.onclick=async()=>{const b=books.find(x=>x.id===btn.dataset.v8total);if(!b)return;const raw=await plannerPrompt("Total pages in "+b.name+":",String(b.totalPages||""));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n<Number(b.currentPage||0)){plannerAlert("Total pages must be at least the current page.");return;}b.totalPages=n;persist();renderBooks();});document.querySelectorAll("[data-v8bookdone]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.v8bookdone);if(b){b.done=true;persist();renderBooks();}});document.querySelectorAll("[data-v8bookundo]").forEach(btn=>btn.onclick=()=>{const b=books.find(x=>x.id===btn.dataset.v8bookundo);if(!b)return;b.done=false;if(Number(b.totalPages)>0&&Number(b.currentPage)>=Number(b.totalPages))b.currentPage=Math.max(0,Number(b.totalPages)-1);persist();renderBooks();});document.querySelectorAll("[data-v8bookdelete]").forEach(btn=>btn.onclick=async()=>{const b=books.find(x=>x.id===btn.dataset.v8bookdelete);if(!b)return;if(!(await plannerConfirm('Permanently delete "'+b.name+'" and all its reading history?')))return;state.v8.books=state.v8.books.filter(x=>x.id!==b.id);state.v8.readingLog=state.v8.readingLog.filter(x=>String(x.book||"").toLowerCase()!==b.name.toLowerCase());state.tracking.reading=state.tracking.reading.filter(x=>x.bookId!==b.id&&String(x.book||"").toLowerCase()!==b.name.toLowerCase());state.tasks=state.tasks.filter(t=>t.bookId!==b.id&&String(t.bookName||"").toLowerCase()!==b.name.toLowerCase());persist();renderBooks();stats();});}
       $("#v8BookForm").onsubmit=e=>{e.preventDefault();let n=$("#v8BookName").value.trim(),total=Number($("#v8BookTotal").value),start=Number($("#v8BookStart").value);if(state.v8.books.some(b=>b.name.toLowerCase()===n.toLowerCase())){plannerAlert("Book already exists.");return;}if(!Number.isInteger(total)||total<1){plannerAlert("Enter the book's total page count.");return;}if(!Number.isInteger(start)||start<0||start>total){plannerAlert("Current page must be between 0 and total pages.");return;}state.v8.books.push({id:uid(),name:n,category:$("#v8BookCat").value,totalPages:total,currentPage:start,done:start>=total});$("#v8BookForm").reset();$("#v8BookStart").value="0";persist();renderBooks();};
-      function renderShop(){let a=state.v8.shopping.filter(x=>!x.purchased),d=state.v8.shopping.filter(x=>x.purchased&&(!x.purchasedOn||Date.parse(today())-Date.parse(x.purchasedOn)<=30*864e5));const row=(x,isDone)=>'<div class="prayerline" '+(!isDone?'data-reorder-id="'+x.id+'"':'')+'><span>'+safe(x.name)+(isDone&&x.price?'<small class="muted" style="display:block">Price: '+safe(String(x.price))+'</small>':'')+'</span><span class="shop-actions"><button type="button" data-v8buy="'+x.id+'" aria-label="'+(isDone?"Undo purchase":"Mark purchased")+'" title="'+(isDone?"Undo":"Purchased")+'">'+(isDone?"↶":"✓")+'</button>'+(isDone?' <button type="button" data-v8price="'+x.id+'" aria-label="Edit price" title="Price">Price</button>':'')+' <button type="button" data-v8remove="'+x.id+'" aria-label="Delete item" title="Delete">×</button></span></div>';$("#v8Pending").innerHTML=a.map(x=>row(x,false)).join("")||'<p class="muted">Nothing to buy.</p>';$("#v8PurchasedCount").textContent=d.length?"("+d.length+")":"";$("#v8Purchased").innerHTML=d.map(x=>row(x,true)).join("")||'<p class="muted">Nothing purchased yet.</p>';document.querySelectorAll("[data-v8buy]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8buy);if(!x)return;if(!x.purchased){const p=await plannerPrompt("Price (optional). Leave blank to skip:","");ensure();x=state.v8.shopping.find(z=>z.id===b.dataset.v8buy);if(!x)return;if(p!==null&&p.trim())x.price=p.trim();x.purchased=true;x.purchasedOn=today();}else{x.purchased=false;x.purchasedOn="";}persist();renderShop();});document.querySelectorAll("[data-v8price]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8price);if(!x)return;const p=await plannerPrompt("Enter price (leave blank to remove):",String(x.price||""));if(p===null)return;ensure();x=state.v8.shopping.find(z=>z.id===b.dataset.v8price);if(!x)return;x.price=p.trim();persist();renderShop();});enableLongPressReorder($("#v8Pending"), ".prayerline", ids => { const byId=new Map(state.v8.shopping.map(x=>[x.id,x])); const pending=ids.map(id=>byId.get(id)).filter(Boolean); const purchased=state.v8.shopping.filter(x=>x.purchased); state.v8.shopping=[...pending,...purchased]; persist(); });document.querySelectorAll("[data-v8remove]").forEach(b=>b.onclick=()=>{state.v8.shopping=state.v8.shopping.filter(z=>z.id!==b.dataset.v8remove);persist();renderShop();});}
+      function renderShop(){let a=state.v8.shopping.filter(x=>!x.purchased),d=state.v8.shopping.filter(x=>x.purchased&&x.purchasedOn&&Date.parse(today())-Date.parse(x.purchasedOn)<=30*864e5);const row=(x,isDone)=>'<div class="prayerline" '+(!isDone?'data-reorder-id="'+x.id+'"':'')+'><span>'+safe(x.name)+(isDone&&x.price?'<small class="muted" style="display:block">Price: '+safe(String(x.price))+'</small>':'')+'</span><span class="shop-actions"><button type="button" data-v8buy="'+x.id+'" aria-label="'+(isDone?"Undo purchase":"Mark purchased")+'" title="'+(isDone?"Undo":"Purchased")+'">'+(isDone?"↶":"✓")+'</button>'+(isDone?' <button type="button" data-v8price="'+x.id+'" aria-label="Edit price" title="Price">Price</button>':'')+' <button type="button" data-v8remove="'+x.id+'" aria-label="Delete item" title="Delete">×</button></span></div>';$("#v8Pending").innerHTML=a.map(x=>row(x,false)).join("")||'<p class="muted">Nothing to buy.</p>';$("#v8PurchasedCount").textContent=d.length?"("+d.length+")":"";$("#v8Purchased").innerHTML=d.map(x=>row(x,true)).join("")||'<p class="muted">Nothing purchased yet.</p>';document.querySelectorAll("[data-v8buy]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8buy);if(!x)return;if(!x.purchased){const p=await plannerPrompt("Price (optional). Leave blank to skip:","");ensure();x=state.v8.shopping.find(z=>z.id===b.dataset.v8buy);if(!x)return;if(p!==null&&p.trim())x.price=p.trim();x.purchased=true;x.purchasedOn=today();}else{x.purchased=false;x.purchasedOn="";}persist();renderShop();});document.querySelectorAll("[data-v8price]").forEach(b=>b.onclick=async()=>{let x=state.v8.shopping.find(z=>z.id===b.dataset.v8price);if(!x)return;const p=await plannerPrompt("Enter price (leave blank to remove):",String(x.price||""));if(p===null)return;ensure();x=state.v8.shopping.find(z=>z.id===b.dataset.v8price);if(!x)return;x.price=p.trim();persist();renderShop();});enableLongPressReorder($("#v8Pending"), ".prayerline", ids => { const byId=new Map(state.v8.shopping.map(x=>[x.id,x])); const pending=ids.map(id=>byId.get(id)).filter(Boolean); const purchased=state.v8.shopping.filter(x=>x.purchased); state.v8.shopping=[...pending,...purchased]; persist(); });document.querySelectorAll("[data-v8remove]").forEach(b=>b.onclick=()=>{state.v8.shopping=state.v8.shopping.filter(z=>z.id!==b.dataset.v8remove);persist();renderShop();});}
       window.renderShoppingTab=()=>{ensure();renderShop();};
       $("#v8ShopForm").onsubmit=e=>{e.preventDefault();let name=$("#v8Item").value.trim();if(!name)return;state.v8.shopping.unshift({id:uid(),name,purchased:false});$("#v8Item").value="";persist();renderShop();};
-function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
+function renderFuturePlan(){
+        const list=$("#v8FutureList"); if(!list)return;
+        const td=today();
+        const items=state.tasks.filter(t=>!t.done&&t.date>td).sort((a,b)=>(a.date+(a.time||"99")).localeCompare(b.date+(b.time||"99")));
+        let last="",html="";
+        items.forEach(t=>{
+          if(t.date!==last){if(last)html+="</div>";last=t.date;html+='<div class="future-day"><h3>'+esc(new Date(t.date+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",day:"numeric",month:"short",year:"numeric"}))+'</h3>';}
+          html+='<div class="future-item"><strong>'+esc(t.title||"")+'</strong><span>'+(t.time?esc(formatClassTime(t.time)):"Any time")+'</span></div>';
+        });
+        if(last)html+="</div>";
+        list.innerHTML=html||'<p class="muted">No future plans yet.</p>';
+      }
+      window.renderFuturePlan=renderFuturePlan;
+      function renderAll(){ensure();renderClasses();renderBooks();renderShop();renderFuturePlan();}
       const oldTrack2=renderTracking;
       renderTracking=function(){
         oldTrack2();
@@ -3700,6 +3785,23 @@ function renderAll(){ensure();renderClasses();renderBooks();renderShop();}
 
     start();
   </script>
+<script>
+(() => {
+  const btn = document.getElementById("installAppBtn");
+  if (!btn || matchMedia("(display-mode: standalone)").matches || navigator.standalone) return;
+  btn.classList.remove("hide");
+  btn.addEventListener("click", () => {
+    if (deferredInstallPrompt) return;
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    alert(/FBAN|FBAV|Instagram|; wv\)/.test(ua) ? "Open this link in Safari or Chrome first."
+      : ios ? "Tap the Share button, then Add to Home Screen."
+      : /Android/.test(ua) ? "Open the browser menu (⋮), then tap Install app or Add to Home screen."
+      : /Macintosh/.test(ua) && !/Chrome|Edg|Firefox/.test(ua) ? "In Safari, choose File, then Add to Dock."
+      : "In Chrome or Edge, click the install icon in the address bar.");
+  });
+})();
+</script>
 </body>
 </html>
 
