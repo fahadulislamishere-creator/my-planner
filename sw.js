@@ -1,5 +1,5 @@
-const CACHE_NAME = "my-planner-shell-v12";
-const APP_SHELL = ["./", "./index.html", "./app.webmanifest", "./icon.svg"];
+const CACHE_NAME = "my-planner-shell-v13";
+const APP_SHELL = ["./", "./index.html", "./app.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
