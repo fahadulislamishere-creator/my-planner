@@ -969,6 +969,14 @@
 </style>
 </head>
 <body>
+    <div id="getApp" hidden style="max-width:560px;margin:0 auto 12px;padding:10px 12px;background:#e6f4f2;color:#1d1d1b;border:1px solid #0f766e;border-radius:12px">
+    <div style="display:flex;gap:8px;align-items:center">
+      <strong style="flex:1">Get the My Planner app</strong>
+      <button type="button" id="getAppBtn" style="background:#0f766e;color:#fff;border:0;border-radius:8px;padding:8px 14px">Install App</button>
+      <button type="button" id="getAppClose" aria-label="Close" style="background:none;border:0;color:#1d1d1b;font-size:20px">×</button>
+    </div>
+    <p id="getAppHelp" role="status" hidden style="margin:8px 0 0"></p>
+  </div>
   <main>
     <!-- Authentication Screen -->
     <section id="auth" class="card" style="max-width: 440px; margin: 36px auto">
@@ -3782,6 +3790,28 @@ function renderFuturePlan(){
 
     start();
   </script>
+<script>
+(() => {
+  const box = document.getElementById("getApp"), help = document.getElementById("getAppHelp");
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) return;
+  let prompt = null;
+  box.hidden = false;
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; box.hidden = false; });
+  addEventListener("appinstalled", () => box.hidden = true);
+  document.getElementById("getAppClose").onclick = () => box.hidden = true;
+  document.getElementById("getAppBtn").onclick = async () => {
+    if (prompt) { const p = prompt; prompt = null; p.prompt(); await p.userChoice; return; }
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    help.textContent = /FBAN|FBAV|Instagram|Line\/|; wv\)/.test(ua) ? "Open this link in Safari or Chrome first, then tap Install App."
+      : ios ? "Tap the Share button, then Add to Home Screen."
+      : /Android/.test(ua) ? "Open the browser menu (⋮), then tap Install app or Add to Home screen."
+      : /Macintosh/.test(ua) && !/Chrome|Edg|Firefox/.test(ua) ? "In Safari, choose File, then Add to Dock."
+      : "In Chrome or Edge, click the install icon in the address bar. If it is missing, the app may already be installed.";
+    help.hidden = false;
+  };
+})();
+</script>
 </body>
 </html>
 
